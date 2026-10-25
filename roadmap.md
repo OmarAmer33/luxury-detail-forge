@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Make persisted bookings succeed despite CRM/email failures; verify offline only.
+- [x] Make persisted bookings succeed despite CRM/email failures; 17 offline tests passed, no live submissions.
 
 - [x] Fix 1: Sunday empties time dropdown (book.tsx)
 - [x] Fix 2: Clear field errors on change (book.tsx)

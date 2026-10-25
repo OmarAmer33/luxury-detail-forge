@@ -24,14 +24,20 @@ const originalEmailKey = process.env.RESEND_API_KEY;
 const originalCrmKey = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
 const logs = spyOn(console, "error").mockImplementation(() => {});
 const payload = {
-  name: "Offline Test", phone: "2025550100", email: "offline@example.com",
-  vehicle: "Test vehicle", condition: "Good", service: "Full Detail",
-  date: "2099-11-02", time: "11:00 AM",
+  name: "Offline Test",
+  phone: "2025550100",
+  email: "offline@example.com",
+  vehicle: "Test vehicle",
+  condition: "Good",
+  service: "Full Detail",
+  date: "2099-11-02",
+  time: "11:00 AM",
 };
 
 beforeAll(async () => {
   const module = await import("../src/routes/api/public/send-booking-email");
-  post = (module.Route as unknown as { server: { handlers: { POST: typeof post } } }).server.handlers.POST;
+  post = (module.Route as unknown as { server: { handlers: { POST: typeof post } } }).server
+    .handlers.POST;
 });
 
 function setup() {
@@ -50,7 +56,8 @@ function setup() {
     if (url === "https://api.resend.com/emails") {
       expect(insert).toHaveBeenCalledTimes(1);
       expect(init?.signal).toBeDefined();
-      if (emailMode === "timeout") throw new DOMException("Email deadline exceeded", "TimeoutError");
+      if (emailMode === "timeout")
+        throw new DOMException("Email deadline exceeded", "TimeoutError");
       if (emailMode === "throw") throw new Error("Email network unavailable");
       return emailMode === "reject"
         ? Response.json({ message: "Provider unavailable" }, { status: 503 })
@@ -61,12 +68,15 @@ function setup() {
     }
     if (crmMode === "throw") throw new Error("CRM network unavailable");
     if (url.endsWith("/contacts/upsert")) {
-      return crmMode === "reject" ? new Response("Unauthorized", { status: 401 }) : Response.json({ contact: { id: "offline-contact" } });
+      return crmMode === "reject"
+        ? new Response("Unauthorized", { status: 401 })
+        : Response.json({ contact: { id: "offline-contact" } });
     }
     if (url.endsWith("/calendars/events/appointments")) {
       appointmentCalls++;
       if (crmMode === "contact-only") return new Response("Unauthorized", { status: 401 });
-      if (crmMode === "retry" && appointmentCalls === 1) return new Response("Slot conflict", { status: 400 });
+      if (crmMode === "retry" && appointmentCalls === 1)
+        return new Response("Slot conflict", { status: 400 });
       return Response.json({ id: "offline-appointment" }, { status: 201 });
     }
     return Response.json({ success: true });
@@ -82,7 +92,12 @@ afterEach(() => {
 });
 
 async function run(body: unknown = payload) {
-  return post({ request: new Request("https://offline.invalid/", { method: "POST", body: JSON.stringify(body) }) });
+  return post({
+    request: new Request("https://offline.invalid/", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  });
 }
 
 describe("persisted booking success boundary (offline)", () => {
@@ -170,7 +185,9 @@ describe("persisted booking success boundary (offline)", () => {
 
   test("invalid JSON remains 400 without a save", async () => {
     setup();
-    const res = await post({ request: new Request("https://offline.invalid/", { method: "POST", body: "{" }) });
+    const res = await post({
+      request: new Request("https://offline.invalid/", { method: "POST", body: "{" }),
+    });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ success: false, error: "Invalid JSON" });
     expect(insert).not.toHaveBeenCalled();
