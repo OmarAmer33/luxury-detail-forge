@@ -152,12 +152,12 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           return Response.json({ success: true });
         }
 
-        // Record the submission. This must never block, delay, or fail the
-        // email — any error is logged and swallowed so the HTTP response is
-        // identical whether the insert succeeded or not.
+        // Persistence is the point of no return; downstream work is best-effort.
+        const bookingId = crypto.randomUUID();
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin.from("booking_submissions").insert({
+            id: bookingId,
             name: d.name,
             phone: d.phone,
             email: d.email,
@@ -175,12 +175,17 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           });
           if (error) {
             console.error("booking_submissions insert failed:", error.message);
+            return Response.json({ success: false, error: "Unable to save booking" }, { status: 500 });
           }
         } catch (err) {
           console.error("booking_submissions insert threw:", err);
+          return Response.json({ success: false, error: "Unable to save booking" }, { status: 500 });
         }
 
-        // GoHighLevel contact sync. Same never-block pattern as the insert:
+        let crmSynced = false;
+        let emailSent = false;
+
+        // GoHighLevel contact sync. Best-effort after persistence:
         // every error is logged and swallowed; the response and email are
         // unaffected whether the CRM succeeds, fails, or hangs. Each fetch
         // is capped at 4s and the whole block at a 10s budget, so the Resend
@@ -285,6 +290,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                   let retry = false;
                   try {
                     const res = await ghlFetch(apptUrl, { method: "POST", headers, body: JSON.stringify(apptBody) });
+                    crmSynced = res.ok;
                     if (!res.ok) {
                       const txt = await res.text().catch(() => "");
                       if (res.status === 401 || res.status === 403) {
@@ -315,6 +321,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                           body: JSON.stringify({ ...apptBody, assignedUserId: GHL_ASSIGNED_USER_ID, ignoreFreeSlotValidation: true, ignoreDateRange: true }),
                         });
                         created = res.ok;
+                        crmSynced = created;
                         if (!res.ok) {
                           console.error("GHL appointment retry failed:", res.status, await res.text().catch(() => ""));
                         }
@@ -347,13 +354,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           console.error("GHL sync threw:", err);
         }
 
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-          return Response.json(
-            { success: false, error: "Email service not configured" },
-            { status: 500 },
-          );
-        }
+        try {
+          const apiKey = process.env.RESEND_API_KEY;
+          if (!apiKey) throw new Error("Email service not configured");
 
         const subject = `New booking request — ${d.service} — ${d.name}`;
 
@@ -402,9 +405,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
   <p style="margin:0;white-space:pre-wrap;font-size:14px;">${escapeHtml(d.notes || "—")}</p>
 </body></html>`;
 
-        try {
           const res = await fetch("https://api.resend.com/emails", {
             method: "POST",
+            signal: AbortSignal.timeout(4000),
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey}`,
@@ -420,25 +423,15 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           });
 
           if (!res.ok) {
-            let errMsg = `Resend error ${res.status}`;
-            try {
-              const errBody = (await res.json()) as { message?: string };
-              if (errBody?.message) errMsg = errBody.message;
-            } catch {
-              /* ignore */
-            }
-            console.error("Resend send failed:", errMsg);
-            return Response.json({ success: false, error: errMsg }, { status: 502 });
+            const errorBody = await res.text();
+            throw new Error(`Resend error ${res.status}: ${errorBody}`);
           }
 
-          return Response.json({ success: true });
+          emailSent = true;
         } catch (err) {
-          console.error("Resend request threw:", err);
-          return Response.json(
-            { success: false, error: "Email service unavailable" },
-            { status: 502 },
-          );
+          console.error("[booking][email-failed]", { bookingId, email: d.email, error: err });
         }
+        return Response.json({ success: true, emailSent, crmSynced });
       },
     },
   },
