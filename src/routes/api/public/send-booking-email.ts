@@ -10,28 +10,35 @@ import {
   slotMinutes,
 } from "@/lib/booking-rules";
 
-const schema = z.object({
-  name: z.string().trim().min(2).max(100),
-  phone: z.string().trim().min(7).max(30),
-  email: z.string().trim().email().max(255),
-  vehicle: z.string().trim().min(2).max(120),
-  condition: z.string().min(1).max(50),
-  service: z.string().min(1).max(100),
-  date: z.string().max(20).default(""),
-  time: z.string().max(20).default(""),
-  hearAbout: z.string().max(50).optional().default(""),
-  notes: z.string().max(1000).optional().default(""),
-  _hp_url_check: z.string().optional().default(""),
-  gclid: z.string().max(200).optional().default(""),
-  marketingConsent: z.boolean().optional().default(false),
-  transactionalConsent: z.boolean().optional().default(false),
-}).superRefine((data, ctx) => {
-  // Same date/time rules as the /book form (shared module).
-  // Server allows slightly less notice than the form offers (grace for slow fills).
-  for (const issue of dateTimeIssues(data.date, data.time, new Date(), MIN_NOTICE_MINUTES - SERVER_GRACE_MINUTES)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.path], message: issue.message });
-  }
-});
+const schema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    phone: z.string().trim().min(7).max(30),
+    email: z.string().trim().email().max(255),
+    vehicle: z.string().trim().min(2).max(120),
+    condition: z.string().min(1).max(50),
+    service: z.string().min(1).max(100),
+    date: z.string().max(20).default(""),
+    time: z.string().max(20).default(""),
+    hearAbout: z.string().max(50).optional().default(""),
+    notes: z.string().max(1000).optional().default(""),
+    _hp_url_check: z.string().optional().default(""),
+    gclid: z.string().max(200).optional().default(""),
+    marketingConsent: z.boolean().optional().default(false),
+    transactionalConsent: z.boolean().optional().default(false),
+  })
+  .superRefine((data, ctx) => {
+    // Same date/time rules as the /book form (shared module).
+    // Server allows slightly less notice than the form offers (grace for slow fills).
+    for (const issue of dateTimeIssues(
+      data.date,
+      data.time,
+      new Date(),
+      MIN_NOTICE_MINUTES - SERVER_GRACE_MINUTES,
+    )) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.path], message: issue.message });
+    }
+  });
 
 function escapeHtml(s: string) {
   return s
@@ -86,8 +93,18 @@ const GHL_CUSTOM_FIELDS: { key: string; value: (d: BookingData) => string }[] = 
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 // "2026-10-16" -> "Friday, October 16". Built from parts (UTC math) so it
@@ -126,7 +143,6 @@ function buildGhlUpsertBody(d: BookingData) {
   };
 }
 
-
 export const Route = createFileRoute("/api/public/send-booking-email")({
   server: {
     handlers: {
@@ -140,10 +156,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
 
         const parsed = schema.safeParse(body);
         if (!parsed.success) {
-          return Response.json(
-            { success: false, error: "Invalid submission" },
-            { status: 400 },
-          );
+          return Response.json({ success: false, error: "Invalid submission" }, { status: 400 });
         }
         const d = parsed.data;
 
@@ -152,12 +165,12 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           return Response.json({ success: true });
         }
 
-        // Record the submission. This must never block, delay, or fail the
-        // email — any error is logged and swallowed so the HTTP response is
-        // identical whether the insert succeeded or not.
+        // Persistence is the point of no return; downstream work is best-effort.
+        const bookingId = crypto.randomUUID();
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin.from("booking_submissions").insert({
+            id: bookingId,
             name: d.name,
             phone: d.phone,
             email: d.email,
@@ -175,12 +188,23 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           });
           if (error) {
             console.error("booking_submissions insert failed:", error.message);
+            return Response.json(
+              { success: false, error: "Unable to save booking" },
+              { status: 500 },
+            );
           }
         } catch (err) {
           console.error("booking_submissions insert threw:", err);
+          return Response.json(
+            { success: false, error: "Unable to save booking" },
+            { status: 500 },
+          );
         }
 
-        // GoHighLevel contact sync. Same never-block pattern as the insert:
+        let crmSynced = false;
+        let emailSent = false;
+
+        // GoHighLevel contact sync. Best-effort after persistence:
         // every error is logged and swallowed; the response and email are
         // unaffected whether the CRM succeeds, fails, or hangs. Each fetch
         // is capped at 4s and the whole block at a 10s budget, so the Resend
@@ -215,9 +239,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                 headers,
                 body: JSON.stringify(buildGhlUpsertBody(d)),
               });
-              const upsertJson = (await upsertRes.json().catch(() => null)) as
-                | { contact?: { id?: string } }
-                | null;
+              const upsertJson = (await upsertRes.json().catch(() => null)) as {
+                contact?: { id?: string };
+              } | null;
               contactId = upsertJson?.contact?.id;
               if (!upsertRes.ok || !contactId) {
                 console.error("GHL upsert failed:", upsertRes.status, JSON.stringify(upsertJson));
@@ -251,10 +275,17 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                     body: tagBody,
                   });
                   if (!addRes.ok) {
-                    console.error("GHL tag add failed:", addRes.status, await addRes.text().catch(() => ""));
+                    console.error(
+                      "GHL tag add failed:",
+                      addRes.status,
+                      await addRes.text().catch(() => ""),
+                    );
                   }
                 } catch (err) {
-                  console.error(isTimeout(err) ? "GHL tag add timed out:" : "GHL tag add threw:", err);
+                  console.error(
+                    isTimeout(err) ? "GHL tag add timed out:" : "GHL tag add threw:",
+                    err,
+                  );
                 }
 
                 // ---- Calendar appointment (unconfirmed request) ----------
@@ -284,23 +315,39 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                   const apptUrl = `${GHL_BASE_URL}/calendars/events/appointments`;
                   let retry = false;
                   try {
-                    const res = await ghlFetch(apptUrl, { method: "POST", headers, body: JSON.stringify(apptBody) });
+                    const res = await ghlFetch(apptUrl, {
+                      method: "POST",
+                      headers,
+                      body: JSON.stringify(apptBody),
+                    });
+                    crmSynced = res.ok;
                     if (!res.ok) {
                       const txt = await res.text().catch(() => "");
                       if (res.status === 401 || res.status === 403) {
                         console.error("GHL appointment auth/scope error:", res.status, txt);
                       } else if (res.status === 404) {
                         // Bypass flags can't fix a missing path or calendar.
-                        console.error("GHL appointment not found (path/calendar):", res.status, txt);
+                        console.error(
+                          "GHL appointment not found (path/calendar):",
+                          res.status,
+                          txt,
+                        );
                       } else if (res.status >= 400 && res.status < 500) {
-                        console.error("GHL appointment rejected, retrying with bypass:", res.status, txt);
+                        console.error(
+                          "GHL appointment rejected, retrying with bypass:",
+                          res.status,
+                          txt,
+                        );
                         retry = true;
                       } else {
                         console.error("GHL appointment failed:", res.status, txt);
                       }
                     }
                   } catch (err) {
-                    console.error(isTimeout(err) ? "GHL appointment timed out:" : "GHL appointment threw:", err);
+                    console.error(
+                      isTimeout(err) ? "GHL appointment timed out:" : "GHL appointment threw:",
+                      err,
+                    );
                   }
 
                   if (retry) {
@@ -312,28 +359,56 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                         const res = await ghlFetch(apptUrl, {
                           method: "POST",
                           headers,
-                          body: JSON.stringify({ ...apptBody, assignedUserId: GHL_ASSIGNED_USER_ID, ignoreFreeSlotValidation: true, ignoreDateRange: true }),
+                          body: JSON.stringify({
+                            ...apptBody,
+                            assignedUserId: GHL_ASSIGNED_USER_ID,
+                            ignoreFreeSlotValidation: true,
+                            ignoreDateRange: true,
+                          }),
                         });
                         created = res.ok;
+                        crmSynced = created;
                         if (!res.ok) {
-                          console.error("GHL appointment retry failed:", res.status, await res.text().catch(() => ""));
+                          console.error(
+                            "GHL appointment retry failed:",
+                            res.status,
+                            await res.text().catch(() => ""),
+                          );
                         }
                       } catch (err) {
-                        console.error(isTimeout(err) ? "GHL appointment retry timed out:" : "GHL appointment retry threw:", err);
+                        console.error(
+                          isTimeout(err)
+                            ? "GHL appointment retry timed out:"
+                            : "GHL appointment retry threw:",
+                          err,
+                        );
                       }
                       if (created) {
                         if (budgetLeft() < GHL_MIN_CALL_MS) {
                           console.error("GHL conflict tag skipped: budget");
                         } else {
                           try {
-                            const res = await ghlFetch(`${GHL_BASE_URL}/contacts/${contactId}/tags`, {
-                              method: "POST",
-                              headers,
-                              body: JSON.stringify({ tags: [GHL_CONFLICT_TAG] }),
-                            });
-                            if (!res.ok) console.error("GHL conflict tag failed:", res.status, await res.text().catch(() => ""));
+                            const res = await ghlFetch(
+                              `${GHL_BASE_URL}/contacts/${contactId}/tags`,
+                              {
+                                method: "POST",
+                                headers,
+                                body: JSON.stringify({ tags: [GHL_CONFLICT_TAG] }),
+                              },
+                            );
+                            if (!res.ok)
+                              console.error(
+                                "GHL conflict tag failed:",
+                                res.status,
+                                await res.text().catch(() => ""),
+                              );
                           } catch (err) {
-                            console.error(isTimeout(err) ? "GHL conflict tag timed out:" : "GHL conflict tag threw:", err);
+                            console.error(
+                              isTimeout(err)
+                                ? "GHL conflict tag timed out:"
+                                : "GHL conflict tag threw:",
+                              err,
+                            );
                           }
                         }
                       }
@@ -347,46 +422,42 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           console.error("GHL sync threw:", err);
         }
 
-        const apiKey = process.env.RESEND_API_KEY;
-        if (!apiKey) {
-          return Response.json(
-            { success: false, error: "Email service not configured" },
-            { status: 500 },
-          );
-        }
+        try {
+          const apiKey = process.env.RESEND_API_KEY;
+          if (!apiKey) throw new Error("Email service not configured");
 
-        const subject = `New booking request — ${d.service} — ${d.name}`;
+          const subject = `New booking request — ${d.service} — ${d.name}`;
 
-        const textBody = [
-          `New booking request from topeliteauto.com`,
-          ``,
-          `Name:       ${d.name}`,
-          `Phone:      ${d.phone}`,
-          `Email:      ${d.email}`,
-          `Vehicle:    ${d.vehicle}`,
-          `Condition:  ${d.condition}`,
-          `Service:    ${d.service}`,
-          `Date:       ${d.date}`,
-          `Time:       ${d.time}`,
-          `Heard via:  ${d.hearAbout || "—"}`,
-          ``,
-          `Notes:`,
-          d.notes || "—",
-        ].join("\n");
+          const textBody = [
+            `New booking request from topeliteauto.com`,
+            ``,
+            `Name:       ${d.name}`,
+            `Phone:      ${d.phone}`,
+            `Email:      ${d.email}`,
+            `Vehicle:    ${d.vehicle}`,
+            `Condition:  ${d.condition}`,
+            `Service:    ${d.service}`,
+            `Date:       ${d.date}`,
+            `Time:       ${d.time}`,
+            `Heard via:  ${d.hearAbout || "—"}`,
+            ``,
+            `Notes:`,
+            d.notes || "—",
+          ].join("\n");
 
-        const rows: [string, string][] = [
-          ["Name", d.name],
-          ["Phone", d.phone],
-          ["Email", d.email],
-          ["Vehicle", d.vehicle],
-          ["Condition", d.condition],
-          ["Service", d.service],
-          ["Date", d.date],
-          ["Time", d.time],
-          ["Heard via", d.hearAbout || "—"],
-        ];
+          const rows: [string, string][] = [
+            ["Name", d.name],
+            ["Phone", d.phone],
+            ["Email", d.email],
+            ["Vehicle", d.vehicle],
+            ["Condition", d.condition],
+            ["Service", d.service],
+            ["Date", d.date],
+            ["Time", d.time],
+            ["Heard via", d.hearAbout || "—"],
+          ];
 
-        const htmlBody = `<!doctype html>
+          const htmlBody = `<!doctype html>
 <html><body style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0a0a0a;background:#ffffff;padding:24px;">
   <h2 style="margin:0 0 16px;font-size:20px;">New booking request</h2>
   <p style="margin:0 0 20px;color:#555;font-size:14px;">From the topeliteauto.com booking form.</p>
@@ -402,9 +473,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
   <p style="margin:0;white-space:pre-wrap;font-size:14px;">${escapeHtml(d.notes || "—")}</p>
 </body></html>`;
 
-        try {
           const res = await fetch("https://api.resend.com/emails", {
             method: "POST",
+            signal: AbortSignal.timeout(4000),
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${apiKey}`,
@@ -420,25 +491,15 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           });
 
           if (!res.ok) {
-            let errMsg = `Resend error ${res.status}`;
-            try {
-              const errBody = (await res.json()) as { message?: string };
-              if (errBody?.message) errMsg = errBody.message;
-            } catch {
-              /* ignore */
-            }
-            console.error("Resend send failed:", errMsg);
-            return Response.json({ success: false, error: errMsg }, { status: 502 });
+            const errorBody = await res.text();
+            throw new Error(`Resend error ${res.status}: ${errorBody}`);
           }
 
-          return Response.json({ success: true });
+          emailSent = true;
         } catch (err) {
-          console.error("Resend request threw:", err);
-          return Response.json(
-            { success: false, error: "Email service unavailable" },
-            { status: 502 },
-          );
+          console.error("[booking][email-failed]", { bookingId, email: d.email, error: err });
         }
+        return Response.json({ success: true, emailSent, crmSynced });
       },
     },
   },
