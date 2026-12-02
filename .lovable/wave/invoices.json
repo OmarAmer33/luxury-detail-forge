@@ -1,0 +1,5310 @@
+[
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2ODYzNzE4MzIxNjI0MDExNg==",
+    "invoiceNumber": "231",
+    "status": "PAID",
+    "invoiceDate": "2026-12-01",
+    "total": {
+      "value": "53.31"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2Nzk1NTUyOTY2OTcyNDAzNw==",
+    "invoiceNumber": "230",
+    "status": "OVERDUE",
+    "invoiceDate": "2026-12-01",
+    "total": {
+      "value": "300.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "300.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2NjUwNDMyMDgyODA5ODQwNw==",
+    "invoiceNumber": "229",
+    "status": "PAID",
+    "invoiceDate": "2026-11-30",
+    "total": {
+      "value": "275.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "225",
+        "total": {
+          "value": "225.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2MzY1MTQ4NzI0MjA0NDY4OQ==",
+    "invoiceNumber": "228",
+    "status": "PAID",
+    "invoiceDate": "2026-11-24",
+    "total": {
+      "value": "642.96"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "430",
+        "total": {
+          "value": "387.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NTMwMjkx",
+          "name": "Ozone Treatment"
+        },
+        "description": "Ozone generator designed to purify the air and remove any airborne particles, cigarette smoke,\nchemicals, mold, viruses, bacteria and odors in vehicle interior and ventilation system.",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "108.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "108.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2MzY1MTMzNDQ2ODcxNTcxMA==",
+    "invoiceNumber": "227",
+    "status": "PAID",
+    "invoiceDate": "2026-11-24",
+    "total": {
+      "value": "561.38"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2MDM0NTMz",
+          "name": "Tint Removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "85",
+        "total": {
+          "value": "76.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1OTMy",
+          "name": "Window Tint Ceramic SUV"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2Mjk0OTY2MTM2NjYwMTE2Ng==",
+    "invoiceNumber": "226",
+    "status": "PAID",
+    "invoiceDate": "2026-11-23",
+    "total": {
+      "value": "319.88"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "300",
+        "total": {
+          "value": "300.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2MDU5Nzg2OTM3OTExMDQ3OA==",
+    "invoiceNumber": "225",
+    "status": "PAID",
+    "invoiceDate": "2026-11-20",
+    "total": {
+      "value": "373.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "350.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY2MDIyMzQ5OTE1ODczNDQ3NQ==",
+    "invoiceNumber": "224",
+    "status": "OVERDUE",
+    "invoiceDate": "2026-11-20",
+    "total": {
+      "value": "430.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+          "name": "Elite Union County Full Detail"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out\r\n**Additional $100 for Black vehicles**",
+        "quantity": "1",
+        "unitPrice": "430",
+        "total": {
+          "value": "430.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1ODc1ODQzNTUzMjc1MjYzMA==",
+    "invoiceNumber": "223",
+    "status": "OVERDUE",
+    "invoiceDate": "2026-11-17",
+    "total": {
+      "value": "675.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+          "name": "Elite Union County Full Detail"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out\r\n**Additional $100 for Black vehicles**",
+        "quantity": "1",
+        "unitPrice": "300",
+        "total": {
+          "value": "300.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+          "name": "Elite Union County Full Detail"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out\r\n**Additional $100 for Black vehicles**",
+        "quantity": "1",
+        "unitPrice": "375",
+        "total": {
+          "value": "375.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1ODMzNzQ1NjY5NjM3OTIwNQ==",
+    "invoiceNumber": "222",
+    "status": "PAID",
+    "invoiceDate": "2026-11-17",
+    "total": {
+      "value": "327.23"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "260",
+        "total": {
+          "value": "260.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1ODMxODI5ODQ2NjI3MzE2MA==",
+    "invoiceNumber": "221",
+    "status": "PAID",
+    "invoiceDate": "2026-11-17",
+    "total": {
+      "value": "275.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "225",
+        "total": {
+          "value": "225.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1NTYyNDk5MzU2MzUyNjc3Mg==",
+    "invoiceNumber": "220",
+    "status": "PAID",
+    "invoiceDate": "2026-11-10",
+    "total": {
+      "value": "213.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1NDcwNTQzMzE0NjYwNzE5Mg==",
+    "invoiceNumber": "219",
+    "status": "PAID",
+    "invoiceDate": "2026-11-12",
+    "total": {
+      "value": "450.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "*Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant\n\n*Interior Detail",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1MzQ1MjY2MTA3MTg1NzMzNA==",
+    "invoiceNumber": "217",
+    "status": "DRAFT",
+    "invoiceDate": "2026-11-10",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1MzQ0ODIwODQ4MjYxNjQzMA==",
+    "invoiceNumber": "216",
+    "status": "PAID",
+    "invoiceDate": "2026-11-10",
+    "total": {
+      "value": "399.84"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxMTUwNDY3",
+          "name": "Vinyl wrap (hood only)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "375.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY1MjY3NTM2NzAwMDY1NTIwOQ==",
+    "invoiceNumber": "215",
+    "status": "PAID",
+    "invoiceDate": "2026-11-09",
+    "total": {
+      "value": "351.86"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "330",
+        "total": {
+          "value": "330.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY0NjE2NTkxNDkxOTE1OTA0NA==",
+    "invoiceNumber": "214",
+    "status": "PAID",
+    "invoiceDate": "2026-10-31",
+    "total": {
+      "value": "383.85"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "360.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjY0NjE2MTQ3NDI5MjA3NDI1MQ==",
+    "invoiceNumber": "213",
+    "status": "PAID",
+    "invoiceDate": "2026-10-31",
+    "total": {
+      "value": "458.49"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "330",
+        "total": {
+          "value": "330.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwNzY1MjQ2",
+          "name": "Seat removal"
+        },
+        "description": "",
+        "quantity": "2",
+        "unitPrice": "50",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzODk1MTYxOTM3ODU5NTQxMg==",
+    "invoiceNumber": "212",
+    "status": "PAID",
+    "invoiceDate": "2026-10-21",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant, light interior cleaning, windows inside and out",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzODg5OTI3NDk4NDc2ODU4Mw==",
+    "invoiceNumber": "211",
+    "status": "PAID",
+    "invoiceDate": "2026-10-21",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzNzM2MTk2MDE4NTgwODIyNg==",
+    "invoiceNumber": "210",
+    "status": "PAID",
+    "invoiceDate": "2026-10-19",
+    "total": {
+      "value": "85.30"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwMTE3NTQ5",
+          "name": "Trunk cleaning and ozone treatment"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "80",
+        "total": {
+          "value": "80.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzNjc4MDI2OTQxMTAyNjE1OQ==",
+    "invoiceNumber": "209",
+    "status": "PAID",
+    "invoiceDate": "2026-10-18",
+    "total": {
+      "value": "799.69"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the vehicle for 12hrs after the ceramic is applied.",
+        "quantity": "1",
+        "unitPrice": "750",
+        "total": {
+          "value": "750.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzNjEzMDM0NTk0MjA0MjA0Nw==",
+    "invoiceNumber": "208",
+    "status": "PAID",
+    "invoiceDate": "2026-10-17",
+    "total": {
+      "value": "409.44"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\n-PASSENGER SEAT REMOVAL\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "480",
+        "total": {
+          "value": "384.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzNTI2NDc0NTE4NzM2MjcyOQ==",
+    "invoiceNumber": "206",
+    "status": "PAID",
+    "invoiceDate": "2026-10-16",
+    "total": {
+      "value": "463.82"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "385",
+        "total": {
+          "value": "385.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwMTEwMzA2",
+          "name": "Sap Removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzMjk2NzQwNDA1NzA1MjYxNQ==",
+    "invoiceNumber": "204",
+    "status": "PAID",
+    "invoiceDate": "2026-10-13",
+    "total": {
+      "value": "1,012.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the vehicle for 12hrs after the ceramic is applied.",
+        "quantity": "1",
+        "unitPrice": "950",
+        "total": {
+          "value": "950.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYzMDI3Mjc2NzI3ODIzNzE2OA==",
+    "invoiceNumber": "201",
+    "status": "PAID",
+    "invoiceDate": "2026-10-09",
+    "total": {
+      "value": "63.98"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYyOTUxNDM5OTIzMjA4MzI1NA==",
+    "invoiceNumber": "200",
+    "status": "PAID",
+    "invoiceDate": "2026-10-08",
+    "total": {
+      "value": "200.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTY4",
+          "name": "Adhesive removal."
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "200",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYyODYxNjU0MTY4NzU2MzM0Mw==",
+    "invoiceNumber": "199",
+    "status": "PAID",
+    "invoiceDate": "2026-10-07",
+    "total": {
+      "value": "213.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "2",
+        "unitPrice": "100",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYyMzc4ODM4MjA5Mzg4NzI3Nw==",
+    "invoiceNumber": "197",
+    "status": "PAID",
+    "invoiceDate": "2026-09-30",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant, light interior cleaning, windows inside and out",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYyMjExNDA2NzY2MTI0NDA2OQ==",
+    "invoiceNumber": "196",
+    "status": "PAID",
+    "invoiceDate": "2026-09-28",
+    "total": {
+      "value": "850.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2MjcyMzE3",
+          "name": "Flood Damage"
+        },
+        "description": "Take seats out,, all Interior moldings out, remove carpets (when necessary). Extract all water sitting on metal floor. Clean and disinfect areas that were affected by mold, mud and water. Reassemble interior.....",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "850.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYxNTczNjE3ODYzMjA4MjQ2Ng==",
+    "invoiceNumber": "195",
+    "status": "PAID",
+    "invoiceDate": "2026-09-19",
+    "total": {
+      "value": "810.35"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "2",
+        "unitPrice": "380",
+        "total": {
+          "value": "760.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYxMzUwNDgwNTI0NjY0OTc0NA==",
+    "invoiceNumber": "194",
+    "status": "PAID",
+    "invoiceDate": "2026-09-16",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYxMjc2NDkzNjU4MDk0MTE0NA==",
+    "invoiceNumber": "193",
+    "status": "PAID",
+    "invoiceDate": "2026-09-15",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYxMjA3MDY4NzczMjQ1MDkwMw==",
+    "invoiceNumber": "192",
+    "status": "PAID",
+    "invoiceDate": "2026-09-14",
+    "total": {
+      "value": "250.57"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "235",
+        "total": {
+          "value": "235.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwNzkzMjkxOTAyNDUwMjc3Mg==",
+    "invoiceNumber": "190",
+    "status": "PAID",
+    "invoiceDate": "2026-09-09",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwNTQ4MDQ4MjUzMTQ5MzIwOA==",
+    "invoiceNumber": "188",
+    "status": "PAID",
+    "invoiceDate": "2026-09-05",
+    "total": {
+      "value": "639.75"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyNTI0",
+          "name": "VIP Showroom Detail (cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Hand Wash\r\n-Clay Bar\r\n-Wipe Down Doors and Trunk\r\n-Elite High End Polish\r\n-6 Month Spray Ceramic Coating\r\n-Exterior Trim Shine Coating\r\n-Clean Wheels and Tires\r\n-Apply Tire Shine\r\n-Engine Bay Clean and Shine\r\n-Clean Windows Inside and Out\r\nINTERIOR\r\n-VACUUM INTERIOR\r\n-CLEAN INTERIOR WINDOWS\r\n-CLEAN AIR VENTS AND DOOR PANELS\r\n-SHAMPOO MATS AND CARPETS\r\n-CLEAN AND CONDITION LEATHER\r\n-APPLY FABRIC AND PLASTIC PROTECTION\r\n-STEAM CLEANING\r\n-OZONE GENERATOR ODOR REMOVAL",
+        "quantity": "1",
+        "unitPrice": "600",
+        "total": {
+          "value": "600.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwNDMxODU1MDM1NzIzMDg1NA==",
+    "invoiceNumber": "186",
+    "status": "PAID",
+    "invoiceDate": "2026-09-04",
+    "total": {
+      "value": "959.62"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2MjcyMzE3",
+          "name": "Flood Damage"
+        },
+        "description": "Take seats out,, all Interior moldings out, remove carpets. Extract all water sitting on metal floor. Clean and disinfect areas that were affected by water. Reassemble interior.....",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "850.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwNDE5ODgxMzc1NzM5MjIzMA==",
+    "invoiceNumber": "185",
+    "status": "PAID",
+    "invoiceDate": "2026-09-03",
+    "total": {
+      "value": "159.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwMTIzNzEyMzI4NTY5NzU3OA==",
+    "invoiceNumber": "183",
+    "status": "PAID",
+    "invoiceDate": "2026-08-30",
+    "total": {
+      "value": "282.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "265",
+        "total": {
+          "value": "265.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjYwMTE1MTI3MDI0NDg5NDU5OA==",
+    "invoiceNumber": "182",
+    "status": "PAID",
+    "invoiceDate": "2026-08-30",
+    "total": {
+      "value": "1,066.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\nClean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "400.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4MzUzNzU3",
+          "name": "Interior vacuum and wipe down"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "600",
+        "total": {
+          "value": "600.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5OTk4MDc4MDA5NjYzNjY3NA==",
+    "invoiceNumber": "181",
+    "status": "PAID",
+    "invoiceDate": "2026-08-29",
+    "total": {
+      "value": "671.74"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMTQ1",
+          "name": "Windshield Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "200",
+        "total": {
+          "value": "200.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxNzAw",
+          "name": "Caliper Painting"
+        },
+        "description": "$75 per caliper",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "350.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3MjM5NTY4",
+          "name": "Headlight Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "80",
+        "total": {
+          "value": "80.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5ODg2NzA2NjA4NTc1NDc0OA==",
+    "invoiceNumber": "179",
+    "status": "PAID",
+    "invoiceDate": "2026-08-27",
+    "total": {
+      "value": "337.50"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "255",
+        "total": {
+          "value": "229.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NTMwMjkx",
+          "name": "Ozone Treatment"
+        },
+        "description": "Ozone generator designed to purify the air and remove any airborne particles,\nchemicals, mold, viruses, bacteria and odors in vehicle interior and ventilation system.",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "108.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5ODI2NjQ3NzE4NjQzNDA2Mw==",
+    "invoiceNumber": "178",
+    "status": "PAID",
+    "invoiceDate": "2026-08-26",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "*20%\n*50% Windshield \nCarbon film",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5NjkzMzAyNDI5MzYzNTQ2NA==",
+    "invoiceNumber": "177",
+    "status": "PAID",
+    "invoiceDate": "2026-08-24",
+    "total": {
+      "value": "127.95"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+          "name": "Elite Wash (Cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)",
+        "quantity": "2",
+        "unitPrice": "60",
+        "total": {
+          "value": "120.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5Njg0OTg1MDUzMjI4NDE2Mw==",
+    "invoiceNumber": "176",
+    "status": "PAID",
+    "invoiceDate": "2026-08-24",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5NTM5Mzc4OTE4MjkxOTkzNQ==",
+    "invoiceNumber": "175",
+    "status": "PAID",
+    "invoiceDate": "2026-08-21",
+    "total": {
+      "value": "53.31"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMwNTkzNzQ0",
+          "name": "Remove dent in bumper"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5MjQ4NDQ1MzU5MDgxMTkxMQ==",
+    "invoiceNumber": "173",
+    "status": "PAID",
+    "invoiceDate": "2026-08-18",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant\n\n(Ceramic for Peter)",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5MDQwMzg3MzgwNjAxMDI2OA==",
+    "invoiceNumber": "172",
+    "status": "PAID",
+    "invoiceDate": "2026-08-15",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5MDM1MDI4Mjk1NzMwOTU3NA==",
+    "invoiceNumber": "171",
+    "status": "PAID",
+    "invoiceDate": "2026-08-15",
+    "total": {
+      "value": "1,012.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1OTg2OTk1",
+          "name": "Paint correction and 5 Year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, ceramic coating to get maximum depth, shine and protectection..",
+        "quantity": "1",
+        "unitPrice": "950",
+        "total": {
+          "value": "950.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU5MDI0MDY3NTE5MDU4ODQ2Ng==",
+    "invoiceNumber": "170",
+    "status": "PAID",
+    "invoiceDate": "2026-08-15",
+    "total": {
+      "value": "85.30"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3NzkwOTg5",
+          "name": "Paint transfer removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "80",
+        "total": {
+          "value": "80.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU4OTc0NzMzMzQxOTgxMjI0Nw==",
+    "invoiceNumber": "169",
+    "status": "PAID",
+    "invoiceDate": "2026-08-14",
+    "total": {
+      "value": "458.49"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "430",
+        "total": {
+          "value": "430.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU4OTYwNDgwNzM1NDQwMTkwMA==",
+    "invoiceNumber": "167",
+    "status": "PAID",
+    "invoiceDate": "2026-08-14",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU4ODgzMzM2MjkyNzk5NDA5Ng==",
+    "invoiceNumber": "166",
+    "status": "PAID",
+    "invoiceDate": "2026-08-13",
+    "total": {
+      "value": "373.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "350.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU4NzQxODU0NDc1NzA2NDk3Mg==",
+    "invoiceNumber": "165",
+    "status": "PAID",
+    "invoiceDate": "2026-08-11",
+    "total": {
+      "value": "218.58"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "205.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU4NTE1ODkzMTA5NzYzNDU3Ng==",
+    "invoiceNumber": "164",
+    "status": "PAID",
+    "invoiceDate": "2026-08-08",
+    "total": {
+      "value": "245.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "230",
+        "total": {
+          "value": "230.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3OTQyNTA2Mjk1MjE1ODU1OQ==",
+    "invoiceNumber": "162",
+    "status": "PAID",
+    "invoiceDate": "2026-07-31",
+    "total": {
+      "value": "350.27"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "184.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "108.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3MjA0NTQz",
+          "name": "Wheel cleaning"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "40",
+        "total": {
+          "value": "36.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3OTM5ODE1OTYwNDE3MjQxMA==",
+    "invoiceNumber": "161",
+    "status": "PAID",
+    "invoiceDate": "2026-07-31",
+    "total": {
+      "value": "159.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "Front windows (carbon)",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3OTMzMzk3OTM1NDIyMDI5Mg==",
+    "invoiceNumber": "160",
+    "status": "PAID",
+    "invoiceDate": "2026-07-31",
+    "total": {
+      "value": "159.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzMjI4Njc5",
+          "name": "Rim curb rash repair"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3ODAxNjAyOTA4NzE1NTY4OA==",
+    "invoiceNumber": "158",
+    "status": "PAID",
+    "invoiceDate": "2026-07-29",
+    "total": {
+      "value": "282.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "205.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1ODY0NDEx",
+          "name": "Heat Extraction"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3NTEwMDkyNzIyNDYyODI5OA==",
+    "invoiceNumber": "156",
+    "status": "PAID",
+    "invoiceDate": "2026-07-25",
+    "total": {
+      "value": "266.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjQ4",
+          "name": "Elite Maint. Detail (SUVs/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Are Cleaning\r\n-Clay Decontamination\r\n-Hand Wax\r\n-Tar and Bug Removal\r\nINTERIOR\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Window Cleaning In and Out\r\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "250.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MzcyMzA0NTczMDUwMjI4OQ==",
+    "invoiceNumber": "155",
+    "status": "PAID",
+    "invoiceDate": "2026-07-23",
+    "total": {
+      "value": "133.28"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "-Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant\n\n-Interior cleaning ",
+        "quantity": "1",
+        "unitPrice": "175",
+        "total": {
+          "value": "125.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MzAyODU2NzIyNzA5MDU3OQ==",
+    "invoiceNumber": "153",
+    "status": "PAID",
+    "invoiceDate": "2026-07-22",
+    "total": {
+      "value": "736.44"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "2 Year ",
+        "quantity": "1",
+        "unitPrice": "170",
+        "total": {
+          "value": "170.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMjc0",
+          "name": "Window Tint (front windows)"
+        },
+        "description": "Carbon 20%",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MTUyNDkzNTAyOTY3MTMzMA==",
+    "invoiceNumber": "151",
+    "status": "PAID",
+    "invoiceDate": "2026-07-20",
+    "total": {
+      "value": "453.16"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU2NDAw",
+          "name": "Window Tint Ceramic SUV FW"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "212.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NjU0",
+          "name": "Window Tint (front windshield)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "212.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MDIyNTk3NTQ5NzM3NzMzNA==",
+    "invoiceNumber": "150",
+    "status": "PAID",
+    "invoiceDate": "2026-07-18",
+    "total": {
+      "value": "1,306.16"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxNzAw",
+          "name": "Caliper Painting"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "525",
+        "total": {
+          "value": "525.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the vehicle for 12hrs after the ceramic is applied.",
+        "quantity": "1",
+        "unitPrice": "700",
+        "total": {
+          "value": "700.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MDA3NjE3OTgwNTU1NDE2NA==",
+    "invoiceNumber": "149",
+    "status": "PAID",
+    "invoiceDate": "2026-07-18",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU3MDA2NDY3NDQxODY0MDE2NA==",
+    "invoiceNumber": "148",
+    "status": "PAID",
+    "invoiceDate": "2026-07-18",
+    "total": {
+      "value": "261.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjA3",
+          "name": "Elite Maint. Detail (cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Are Cleaning\r\n-Clay Decontamination\r\n-Hand Wax\r\n-Tar and Bug Removal\r\nINTERIOR\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Window Cleaning In and Out\r",
+        "quantity": "1",
+        "unitPrice": "180",
+        "total": {
+          "value": "180.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+          "name": "Pet Hair removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "65",
+        "total": {
+          "value": "65.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2OTM2NjkzMjY5NjM4NTMwNw==",
+    "invoiceNumber": "146",
+    "status": "PAID",
+    "invoiceDate": "2026-07-17",
+    "total": {
+      "value": "159.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2OTI1MTAwNDUwNzgwMDc1Mg==",
+    "invoiceNumber": "145",
+    "status": "PAID",
+    "invoiceDate": "2026-07-17",
+    "total": {
+      "value": "540.82"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "435",
+        "total": {
+          "value": "435.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzMDMwNjI1",
+          "name": "Pin Stripe Removal (real paint))"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NjE1OTI1",
+          "name": "NJ State inspection"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "77",
+        "total": {
+          "value": "77.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2NzEzMDQyOTA1NjQwMjUyNQ==",
+    "invoiceNumber": "144",
+    "status": "PAID",
+    "invoiceDate": "2026-07-14",
+    "total": {
+      "value": "325.21"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "205.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4Mjky",
+          "name": "Headlight Restoration"
+        },
+        "description": "Wetsand headlight lens, Polish headlight lens, Seal Headlight lens",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2NTcwOTEwNjA5ODc4MzQ1OA==",
+    "invoiceNumber": "142",
+    "status": "PAID",
+    "invoiceDate": "2026-07-12",
+    "total": {
+      "value": "1,535.40"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Wash/foam bath, medium polish, fine polish and then the 5yr ceramic coating goes on. Water should not touch the vehicle for 12hrs after the ceramic is applied.",
+        "quantity": "1",
+        "unitPrice": "950",
+        "total": {
+          "value": "760.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1OTMy",
+          "name": "Window Tint Ceramic SUV"
+        },
+        "description": "20% Ceramic (front windows and rear of truck)",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "400.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2Mzc2MTkx",
+          "name": "Ceramic coating on rims"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "80.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2Mzk3ODYx",
+          "name": "Interior vac and wipe down"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NjU0",
+          "name": "Window Tint (front windshield)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2NTA2NDU2OTg3Nzc0MzM4NA==",
+    "invoiceNumber": "141",
+    "status": "PAID",
+    "invoiceDate": "2026-07-11",
+    "total": {
+      "value": "245.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "230",
+        "total": {
+          "value": "230.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU2NDkzNTU4MTQ4MjE0MDg3MA==",
+    "invoiceNumber": "140",
+    "status": "PAID",
+    "invoiceDate": "2026-07-11",
+    "total": {
+      "value": "229.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "166.32"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1ODY0NDEx",
+          "name": "Heat Extraction"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "48.68"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1OTA1NTQzMjk3NDkxMDY2NQ==",
+    "invoiceNumber": "139",
+    "status": "PAID",
+    "invoiceDate": "2026-07-03",
+    "total": {
+      "value": "50.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxMjQ0NDg5",
+          "name": "Deposit"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1NjkzMzIxNjkzODI3OTk5OQ==",
+    "invoiceNumber": "138",
+    "status": "PAID",
+    "invoiceDate": "2026-06-30",
+    "total": {
+      "value": "375.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "375",
+        "total": {
+          "value": "375.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1NjMxMzM1NDAwNDEyMTI2NA==",
+    "invoiceNumber": "136",
+    "status": "PAID",
+    "invoiceDate": "2026-06-29",
+    "total": {
+      "value": "400.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "400.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1NjMwOTMzNDMwMDYwNzg0Nw==",
+    "invoiceNumber": "135",
+    "status": "PAID",
+    "invoiceDate": "2026-06-29",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3NDk4",
+          "name": "Elite Exterior detail (cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "205.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the vehicle for 12hrs after the ceramic is applied.",
+        "quantity": "1",
+        "unitPrice": "245",
+        "total": {
+          "value": "245.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1MjcyMzMwMzk3ODU1MDc1Mw==",
+    "invoiceNumber": "134",
+    "status": "PAID",
+    "invoiceDate": "2026-06-24",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1MjYyNzQ3NDEwNjIwNTYxOA==",
+    "invoiceNumber": "132",
+    "status": "PAID",
+    "invoiceDate": "2026-06-24",
+    "total": {
+      "value": "405.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1MTk1ODc0NzMyMDczMTQ4Ng==",
+    "invoiceNumber": "131",
+    "status": "PAID",
+    "invoiceDate": "2026-06-23",
+    "total": {
+      "value": "400.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+          "name": "Elite Union County Full Detail"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out\r",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "400.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU1MTkyNTk0MjQwMjQ2NzcwMQ==",
+    "invoiceNumber": "130",
+    "status": "PAID",
+    "invoiceDate": "2026-06-23",
+    "total": {
+      "value": "218.58"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "205",
+        "total": {
+          "value": "164.80"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+          "name": "Pet Hair removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "40.20"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0OTA2Njk0NjA1MDA0OTYxMQ==",
+    "invoiceNumber": "128",
+    "status": "PAID",
+    "invoiceDate": "2026-06-19",
+    "total": {
+      "value": "533.12"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "208.33"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "291.67"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0NjcxMjQzOTEzMTUyMzAxMw==",
+    "invoiceNumber": "127",
+    "status": "PAID",
+    "invoiceDate": "2026-06-16",
+    "total": {
+      "value": "908.13"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "500.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1MjY2NzAw",
+          "name": "Chrome Around windows"
+        },
+        "description": "Bring back to life and polish…",
+        "quantity": "1",
+        "unitPrice": "375",
+        "total": {
+          "value": "375.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0Mzk0NDI2MzY2MjYxODUwMA==",
+    "invoiceNumber": "125",
+    "status": "PAID",
+    "invoiceDate": "2026-06-12",
+    "total": {
+      "value": "298.55"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "280",
+        "total": {
+          "value": "280.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0MzI2NTAyMTY4MTUxNzg1OQ==",
+    "invoiceNumber": "124",
+    "status": "PAID",
+    "invoiceDate": "2026-06-11",
+    "total": {
+      "value": "1,492.75"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1NzQx",
+          "name": "Window Tint Ceramic Sedan"
+        },
+        "description": "35% sides and back.  50% windshield ",
+        "quantity": "1",
+        "unitPrice": "750",
+        "total": {
+          "value": "750.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "Foam bath, hand wash, claybar treatment, fine polish, ceramic coating. ",
+        "quantity": "1",
+        "unitPrice": "650",
+        "total": {
+          "value": "650.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0MzE5NzQ3MjIxNDI3MTc2NA==",
+    "invoiceNumber": "123",
+    "status": "PAID",
+    "invoiceDate": "2026-06-11",
+    "total": {
+      "value": "639.75"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "20% all the way around including the windshield",
+        "quantity": "1",
+        "unitPrice": "750",
+        "total": {
+          "value": "600.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjU0MTczNTE5OTM3NzUwNzkwMQ==",
+    "invoiceNumber": "121",
+    "status": "PAID",
+    "invoiceDate": "2026-06-09",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant, light interior cleaning, windows inside and out",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzODY4NTYxNTA1OTI4OTk4OA==",
+    "invoiceNumber": "120",
+    "status": "PAID",
+    "invoiceDate": "2026-06-05",
+    "total": {
+      "value": "458.49"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "430",
+        "total": {
+          "value": "430.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzNzQ3NjM0NjY3NDcyNjAzMg==",
+    "invoiceNumber": "119",
+    "status": "PAID",
+    "invoiceDate": "2026-06-03",
+    "total": {
+      "value": "450.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Claybar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzNTc4OTMzMjkzODE0NzA2OQ==",
+    "invoiceNumber": "117",
+    "status": "PAID",
+    "invoiceDate": "2026-06-01",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzNDQ5MjkxODYyNjk2MDk0Ng==",
+    "invoiceNumber": "116",
+    "status": "PAID",
+    "invoiceDate": "2026-05-30",
+    "total": {
+      "value": "63.98"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzMzcxNDg5NzI0NjY2ODI0OA==",
+    "invoiceNumber": "115",
+    "status": "PAID",
+    "invoiceDate": "2026-05-29",
+    "total": {
+      "value": "527.80"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+          "name": "Pet Hair removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "65",
+        "total": {
+          "value": "65.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUzMjM1NzIwMjQwMDgyMzI0OQ==",
+    "invoiceNumber": "114",
+    "status": "PAID",
+    "invoiceDate": "2026-05-27",
+    "total": {
+      "value": "757.04"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "380",
+        "total": {
+          "value": "380.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning \r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "330",
+        "total": {
+          "value": "330.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyOTQ2ODk0MDA2NTc1MjU2MA==",
+    "invoiceNumber": "113",
+    "status": "PAID",
+    "invoiceDate": "2026-05-23",
+    "total": {
+      "value": "607.77"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzUzODIx",
+          "name": "Mud Flap installation"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "260",
+        "total": {
+          "value": "260.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NzI1MTg2",
+          "name": "Carseat Cleaning"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "260",
+        "total": {
+          "value": "260.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyOTMyMzkzNTY2OTk5NTMxMQ==",
+    "invoiceNumber": "111",
+    "status": "PAID",
+    "invoiceDate": "2026-05-23",
+    "total": {
+      "value": "1,012.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+          "name": "Paint Correction and 2 year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, and ceramic to lock in that maximum shine.",
+        "quantity": "1",
+        "unitPrice": "950",
+        "total": {
+          "value": "950.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyODc4NjQ2MTc4NDg1MjIzMw==",
+    "invoiceNumber": "110",
+    "status": "PAID",
+    "invoiceDate": "2026-05-22",
+    "total": {
+      "value": "202.59"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "190",
+        "total": {
+          "value": "190.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyODEyOTYxNjU1NjY0MDIzMg==",
+    "invoiceNumber": "109",
+    "status": "PAID",
+    "invoiceDate": "2026-05-21",
+    "total": {
+      "value": "202.59"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "190",
+        "total": {
+          "value": "190.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyNDM2NDk2NjIwMzU0MTQ3Nw==",
+    "invoiceNumber": "108",
+    "status": "PAID",
+    "invoiceDate": "2026-05-16",
+    "total": {
+      "value": "662.21"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MTEzMDM1",
+          "name": "Compound and polish (scratches)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "190.48"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+          "name": "Ceramic Coating"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "304.76"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "190",
+        "total": {
+          "value": "144.76"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyMzc0NzM3ODg4OTAxNjM3NQ==",
+    "invoiceNumber": "107",
+    "status": "PAID",
+    "invoiceDate": "2026-05-15",
+    "total": {
+      "value": "757.04"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "260",
+        "total": {
+          "value": "260.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4NzEx",
+          "name": "Leather Seat Conditioning"
+        },
+        "description": "Clean leather seats, condition leather seats",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyMTQ3OTUxNzUwODI1NzA1OA==",
+    "invoiceNumber": "106",
+    "status": "PAID",
+    "invoiceDate": "2026-05-12",
+    "total": {
+      "value": "426.50"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "400.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUyMDc2MDAzOTU3NzI3MzQwNQ==",
+    "invoiceNumber": "104",
+    "status": "PAID",
+    "invoiceDate": "2026-05-11",
+    "total": {
+      "value": "229.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNzgzODY3NzE3MDc2NzgyMg==",
+    "invoiceNumber": "103",
+    "status": "PAID",
+    "invoiceDate": "2026-05-07",
+    "total": {
+      "value": "831.67"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "415",
+        "total": {
+          "value": "415.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNzc5NjkyMjc0MDIyOTE3NA==",
+    "invoiceNumber": "102",
+    "status": "PAID",
+    "invoiceDate": "2026-05-07",
+    "total": {
+      "value": "186.58"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzNjA1NjQx",
+          "name": "Elite Wash (SUV)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "99.99",
+        "total": {
+          "value": "77.77"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4NzEx",
+          "name": "Leather Seat Conditioning"
+        },
+        "description": "Clean leather seats, condition leather seats",
+        "quantity": "1",
+        "unitPrice": "125",
+        "total": {
+          "value": "97.22"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNjQ0MTIxMDg1MjI2MzA1MQ==",
+    "invoiceNumber": "101",
+    "status": "PAID",
+    "invoiceDate": "2026-05-05",
+    "total": {
+      "value": "373.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "350.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNTg1NzUyMTUxNjc5MTU4OQ==",
+    "invoiceNumber": "100",
+    "status": "PAID",
+    "invoiceDate": "2026-05-04",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNDI5ODQyNzcyNzIwMTcxMg==",
+    "invoiceNumber": "98",
+    "status": "PAID",
+    "invoiceDate": "2026-05-02",
+    "total": {
+      "value": "533.13"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "500.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxNDE5MjMxMjYwNzc1MzUyNg==",
+    "invoiceNumber": "97",
+    "status": "PAID",
+    "invoiceDate": "2026-05-02",
+    "total": {
+      "value": "106.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "2",
+        "unitPrice": "50",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUxMjIyMzk4OTA1Nzc2NzQxNQ==",
+    "invoiceNumber": "95",
+    "status": "PAID",
+    "invoiceDate": "2026-04-29",
+    "total": {
+      "value": "58.64"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzNTA1NzAy",
+          "name": "Decal removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "55",
+        "total": {
+          "value": "55.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwNzY4ODYzODM4MTM0NDU2Mg==",
+    "invoiceNumber": "92",
+    "status": "PAID",
+    "invoiceDate": "2026-04-23",
+    "total": {
+      "value": "458.49"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "65",
+        "total": {
+          "value": "65.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwNjMzNzgyMjY2MzgyMTEyNw==",
+    "invoiceNumber": "91",
+    "status": "PAID",
+    "invoiceDate": "2026-04-21",
+    "total": {
+      "value": "106.61"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+          "name": "Elite Wash (Cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "99.99",
+        "total": {
+          "value": "99.99"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwNTU5ODQ2OTI1MTU4MTA3NQ==",
+    "invoiceNumber": "90",
+    "status": "PAID",
+    "invoiceDate": "2026-04-20",
+    "total": {
+      "value": "469.02"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1ODY4",
+          "name": "Window Tint Ceramic Coupe"
+        },
+        "description": "20% Ceramic \nNo windshield ",
+        "quantity": "1",
+        "unitPrice": "425",
+        "total": {
+          "value": "425.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwNDA4OTQ4Njk0MjU4NjM5OQ==",
+    "invoiceNumber": "89",
+    "status": "PAID",
+    "invoiceDate": "2026-04-18",
+    "total": {
+      "value": "266.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NzI1MTg2",
+          "name": "Carseat Cleaning"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "35",
+        "total": {
+          "value": "35.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwMTk4MjIwNjUxMjEyMTgyMg==",
+    "invoiceNumber": "88",
+    "status": "PAID",
+    "invoiceDate": "2026-04-15",
+    "total": {
+      "value": "1,706.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+          "name": "Paint Correction and 2 year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, and ceramic to lock in that maximum shine.",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "850.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1OTMy",
+          "name": "Window Tint Ceramic SUV"
+        },
+        "description": "2 Front windows only",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "250.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxNzAw",
+          "name": "Caliper Painting"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "500",
+        "total": {
+          "value": "500.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjUwMTMxMjIxMzY3NTk4NDMzOA==",
+    "invoiceNumber": "87",
+    "status": "PAID",
+    "invoiceDate": "2026-04-14",
+    "total": {
+      "value": "506.48"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNzg4NDQw",
+          "name": "Transport fee"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "30",
+        "total": {
+          "value": "30.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyODkzMDI0",
+          "name": "Gas"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "20",
+        "total": {
+          "value": "20.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5ODQyMjk5NjE3MjA2NDIxMA==",
+    "invoiceNumber": "86",
+    "status": "PAID",
+    "invoiceDate": "2026-04-10",
+    "total": {
+      "value": "1,396.80"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "315",
+        "total": {
+          "value": "315.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "Standard Window Tint ",
+        "quantity": "1",
+        "unitPrice": "300",
+        "total": {
+          "value": "300.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjYzODQ1",
+          "name": "PPF Removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjYzODgz",
+          "name": "Rear diffuser repair"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjczMzQy",
+          "name": "Replace center trim piece"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjczNDM4",
+          "name": "Remove PPF from door cups"
+        },
+        "description": "*Heat PPF up with steam and remove. \n*Remove adhesive left behind",
+        "quantity": "1",
+        "unitPrice": "20",
+        "total": {
+          "value": "20.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNTk1OTY2",
+          "name": "Chrome delete (widows)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMzQ2NzA4",
+          "name": "PDR (Paintless Dent Removal)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "525",
+        "total": {
+          "value": "525.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5NjgxMjU3MTk0NDg2MzE0Mw==",
+    "invoiceNumber": "85",
+    "status": "PAID",
+    "invoiceDate": "2026-04-08",
+    "total": {
+      "value": "810.35"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "2",
+        "unitPrice": "380",
+        "total": {
+          "value": "760.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5NTQwNTEwMDE3Mjg4Nzk2Mg==",
+    "invoiceNumber": "84",
+    "status": "PAID",
+    "invoiceDate": "2026-04-06",
+    "total": {
+      "value": "282.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "265",
+        "total": {
+          "value": "265.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5MzI0OTAzNjk5MjE2OTc5Nw==",
+    "invoiceNumber": "83",
+    "status": "PAID",
+    "invoiceDate": "2026-04-03",
+    "total": {
+      "value": "213.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjU4NzY2",
+          "name": "Touch up paint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "0",
+        "total": {
+          "value": "0.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMzQ2NzA4",
+          "name": "PDR (Paintless Dent Removal)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "200",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5MjUwODM2MzU5MDUxODMwOQ==",
+    "invoiceNumber": "82",
+    "status": "PAID",
+    "invoiceDate": "2026-04-02",
+    "total": {
+      "value": "450.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5MjQ3MjY4OTU0MTgyNTcyOA==",
+    "invoiceNumber": "80",
+    "status": "OVERDUE",
+    "invoiceDate": "2026-04-02",
+    "total": {
+      "value": "319.88"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "300.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5MTYxNzE5MDU3NTM5MjQ2Ng==",
+    "invoiceNumber": "77",
+    "status": "PAID",
+    "invoiceDate": "2026-04-01",
+    "total": {
+      "value": "373.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "350.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ5MDM5OTk1NjA5MTg0ODQ5MQ==",
+    "invoiceNumber": "76",
+    "status": "PAID",
+    "invoiceDate": "2026-03-30",
+    "total": {
+      "value": "255.90"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "240",
+        "total": {
+          "value": "240.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4NzU5MDUwMjY0MDE3NDk5Ng==",
+    "invoiceNumber": "75",
+    "status": "PAID",
+    "invoiceDate": "2026-03-26",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "*Wash, Clatbar Treatment, Med Polish, Fine Polish\n\n*Ceramic coating (Nanolex Carbide)",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4NzM5MjczNTE2Njc3NjgzNg==",
+    "invoiceNumber": "74",
+    "status": "PAID",
+    "invoiceDate": "2026-03-26",
+    "total": {
+      "value": "421.17"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Mild Stain Removal\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "315",
+        "total": {
+          "value": "315.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjU4NzY2",
+          "name": "Touch up paint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "30",
+        "total": {
+          "value": "30.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4NjkzNjg5NjA1MjE4NDU0Mw==",
+    "invoiceNumber": "72",
+    "status": "PAID",
+    "invoiceDate": "2026-03-25",
+    "total": {
+      "value": "319.88"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "300.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4NjA2ODIyODQ4OTUyOTA0Ng==",
+    "invoiceNumber": "71",
+    "status": "PAID",
+    "invoiceDate": "2026-03-24",
+    "total": {
+      "value": "389.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4NjA0OTgyMTAwNjI4Mzc5NA==",
+    "invoiceNumber": "70",
+    "status": "PAID",
+    "invoiceDate": "2026-03-24",
+    "total": {
+      "value": "906.31"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2MjcyMzE3",
+          "name": "Flood Damage"
+        },
+        "description": "Take seats out,, all Interior moldings out, remove carpets. Extract all water sitting on metal floor. Clean and disinfect areas that were affected by mud and water. Reassemble interior.....",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "850.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ4MzA5ODAxMTI2NjIzNzg4NA==",
+    "invoiceNumber": "69",
+    "status": "PAID",
+    "invoiceDate": "2026-03-20",
+    "total": {
+      "value": "255.90"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "240",
+        "total": {
+          "value": "240.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3ODc0MDQ1NTcxMDMxMTcyNw==",
+    "invoiceNumber": "66",
+    "status": "PAID",
+    "invoiceDate": "2026-03-14",
+    "total": {
+      "value": "220.71"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxNjYyMzAw",
+          "name": "Paint clean up in Tuscan SUV"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "200",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3ODczMTEzMTQyODU4NzAyOQ==",
+    "invoiceNumber": "65",
+    "status": "PAID",
+    "invoiceDate": "2026-03-14",
+    "total": {
+      "value": "202.59"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "190",
+        "total": {
+          "value": "190.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3ODA3NDQ3NDExMzU4MjUxMw==",
+    "invoiceNumber": "64",
+    "status": "PAID",
+    "invoiceDate": "2026-03-13",
+    "total": {
+      "value": "267.89"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDQ1",
+          "name": "Elite Wash (XL SUVs/Pick Up Trucks)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "70",
+        "total": {
+          "value": "52.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "161.25"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "37.50"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3NjYzODQyNzE5NDM3NzUzNg==",
+    "invoiceNumber": "62",
+    "status": "PAID",
+    "invoiceDate": "2026-03-11",
+    "total": {
+      "value": "53.31"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDQ1",
+          "name": "Elite Wash (XL SUVs/Pick Up Trucks)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3NTkxOTcyODcxNjA3MjYxMw==",
+    "invoiceNumber": "61",
+    "status": "PAID",
+    "invoiceDate": "2026-03-10",
+    "total": {
+      "value": "863.66"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+          "name": "Paint Correction and 2 year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, and ceramic to lock in that maximum shine.",
+        "quantity": "1",
+        "unitPrice": "900",
+        "total": {
+          "value": "810.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3NTgwMDUwODg4ODA0MDg3NQ==",
+    "invoiceNumber": "60",
+    "status": "PAID",
+    "invoiceDate": "2026-03-10",
+    "total": {
+      "value": "159.94"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDUx",
+          "name": "Scratch Removal"
+        },
+        "description": "Compound and polish imperfections",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3MzA5MjYyNTcyNTQ0MTE2MA==",
+    "invoiceNumber": "59",
+    "status": "PAID",
+    "invoiceDate": "2026-03-09",
+    "total": {
+      "value": "229.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3Mjk2MzE0NjcwNTMyMzUzMA==",
+    "invoiceNumber": "58",
+    "status": "PAID",
+    "invoiceDate": "2026-03-06",
+    "total": {
+      "value": "183.40"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "172.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3MTQ5MDUzNjI1MTM3NzE2Nw==",
+    "invoiceNumber": "56",
+    "status": "PAID",
+    "invoiceDate": "2026-03-04",
+    "total": {
+      "value": "50.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxMjQ0NDg5",
+          "name": "Deposit"
+        },
+        "description": "Deposit for Navigator Int.",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ3MDA3ODY2NTAwNjgyNzMyMw==",
+    "invoiceNumber": "54",
+    "status": "PAID",
+    "invoiceDate": "2026-03-02",
+    "total": {
+      "value": "302.28"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1Njc2MDM5",
+          "name": "Biohard fee"
+        },
+        "description": "Bio hazards include but are not limited to vomit, blood, urine, feces, etc etc.  (bodily fluids)",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "90.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "193.50"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ2ODYyMDI5NDM5MTEyMTUzNQ==",
+    "invoiceNumber": "53",
+    "status": "PAID",
+    "invoiceDate": "2026-02-28",
+    "total": {
+      "value": "266.56"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "250.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ2MzUzNjAwNTMzNzEwNTgzNA==",
+    "invoiceNumber": "52",
+    "status": "PAID",
+    "invoiceDate": "2026-02-21",
+    "total": {
+      "value": "229.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ1OTg3MDY4ODU1OTgxMDExMg==",
+    "invoiceNumber": "50",
+    "status": "PAID",
+    "invoiceDate": "2026-02-16",
+    "total": {
+      "value": "156.63"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4Mjky",
+          "name": "Headlight Restoration"
+        },
+        "description": "Wetsand headlight lens, Polish headlight lens, Seal Headlight lens",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMwNTkzNzQ0",
+          "name": "Remove dent in bumper"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ1OTgwMTY2NTc1MTAwODg2Ng==",
+    "invoiceNumber": "49",
+    "status": "PAID",
+    "invoiceDate": "2026-02-16",
+    "total": {
+      "value": "154.61"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDQ1",
+          "name": "Elite Wash (XL SUVs/Pick Up Trucks)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "125",
+        "total": {
+          "value": "116.94"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4NzEx",
+          "name": "Leather Seat Conditioning"
+        },
+        "description": "Clean leather seats, condition leather seats",
+        "quantity": "1",
+        "unitPrice": "30",
+        "total": {
+          "value": "28.06"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ1Njg4NTE1NTIyMzA5NDMxMw==",
+    "invoiceNumber": "48",
+    "status": "PAID",
+    "invoiceDate": "2026-02-12",
+    "total": {
+      "value": "271.90"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjQ4",
+          "name": "Elite Maint. Detail (SUVs/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Are Cleaning\r\n-Clay Decontamination\r\n-Hand Wax\r\n-Tar and Bug Removal\r\nINTERIOR\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Window Cleaning In and Out\r\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "195",
+        "total": {
+          "value": "195.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ0NjgzMjA1NDI1NjU4NDUxMg==",
+    "invoiceNumber": "46",
+    "status": "PAID",
+    "invoiceDate": "2026-01-29",
+    "total": {
+      "value": "234.58"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+          "name": "Elite interior detail (Cars)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "190",
+        "total": {
+          "value": "190.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning. ",
+        "quantity": "1",
+        "unitPrice": "30",
+        "total": {
+          "value": "30.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ0MzM5MTI2NDE2NzYwOTcyOQ==",
+    "invoiceNumber": "45",
+    "status": "PAID",
+    "invoiceDate": "2025-10-23",
+    "total": {
+      "value": "426.50"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "400.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQ0MTA2NDQ1NzY2NTgyNDM3NQ==",
+    "invoiceNumber": "44",
+    "status": "PAID",
+    "invoiceDate": "2026-01-21",
+    "total": {
+      "value": "362.53"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "240",
+        "total": {
+          "value": "240.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+          "name": "Pet Hair removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "100.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzNzk5MDA4ODExNDc1MDc2Mg==",
+    "invoiceNumber": "43",
+    "status": "PAID",
+    "invoiceDate": "2026-01-17",
+    "total": {
+      "value": "277.23"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+          "name": "Wash and wax"
+        },
+        "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDUx",
+          "name": "Scratch Removal"
+        },
+        "description": "Compound and polish imperfections ",
+        "quantity": "1",
+        "unitPrice": "60",
+        "total": {
+          "value": "60.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MDMwNzQ3",
+          "name": "Vinyl Lettering"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzNTI5NzU3NTgxODAyMDMzNA==",
+    "invoiceNumber": "41",
+    "status": "PAID",
+    "invoiceDate": "2026-01-13",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzNDUwNDI5MDI3NDk1MjU5MA==",
+    "invoiceNumber": "40",
+    "status": "PAID",
+    "invoiceDate": "2026-01-12",
+    "total": {
+      "value": "495.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "315",
+        "total": {
+          "value": "315.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MTEzMDM1",
+          "name": "Compound and polish (scratches)"
+        },
+        "description": "This service was done to remove etching on the front end",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMzA5NjQzOTEzNjU2OTE5NQ==",
+    "invoiceNumber": "39",
+    "status": "PAID",
+    "invoiceDate": "2026-01-10",
+    "total": {
+      "value": "549.12"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Seat Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MDMwNzQ3",
+          "name": "Vinyl Lettering"
+        },
+        "description": "",
+        "quantity": "2",
+        "unitPrice": "150",
+        "total": {
+          "value": "300.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMzAyNjMyNDc0MzM3NDA5Mw==",
+    "invoiceNumber": "38",
+    "status": "PAID",
+    "invoiceDate": "2026-01-10",
+    "total": {
+      "value": "250.57"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjQ4",
+          "name": "Elite Maint. Detail (SUVs/Pick Ups)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Gas Cap Are Cleaning\n-Clay Decontamination\n-Hand Wax\n-Tar and Bug Removal\nINTERIOR\n-Steam Clean Console, Door Panels and Seats\n-Full Vacuum (Trunk Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Window Cleaning In and Out\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "235",
+        "total": {
+          "value": "235.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMTY5Nzg1ODQ0MTgyMzM3OQ==",
+    "invoiceNumber": "37",
+    "status": "PAID",
+    "invoiceDate": "2026-01-08",
+    "total": {
+      "value": "815.68"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+          "name": "Paint Correction and 2 year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, and ceramic to lock in that maximum shine.",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "765.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMTY0MjM2NTM2NzIwNzcxNw==",
+    "invoiceNumber": "36",
+    "status": "PAID",
+    "invoiceDate": "2026-01-08",
+    "total": {
+      "value": "357.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NTMwMjkx",
+          "name": "Ozone Treatment"
+        },
+        "description": "Ozone generator designed to purify the air and remove any airborne particles,\nchemicals, mold, viruses, bacteria and odors in vehicle interior and ventilation system.",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "120.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMTU2MzE3ODcwMjg0OTkyNw==",
+    "invoiceNumber": "35",
+    "status": "PAID",
+    "invoiceDate": "2026-01-08",
+    "total": {
+      "value": "106.61"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+          "name": "Elite Wash (Cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum \n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning",
+        "quantity": "1",
+        "unitPrice": "99.99",
+        "total": {
+          "value": "99.99"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQzMDA2MTc3NjExMzU1MDgxMQ==",
+    "invoiceNumber": "34",
+    "status": "PAID",
+    "invoiceDate": "2026-01-06",
+    "total": {
+      "value": "469.15"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "75",
+        "total": {
+          "value": "75.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQyOTU4ODY0OTc3MjM2OTIzNA==",
+    "invoiceNumber": "33",
+    "status": "PAID",
+    "invoiceDate": "2026-01-07",
+    "total": {
+      "value": "1,540.72"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "415",
+        "total": {
+          "value": "415.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+          "name": "Elite Full Detail (3 Row SUVs)"
+        },
+        "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "415",
+        "total": {
+          "value": "415.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MTEzMDM1",
+          "name": "Compound and polish (scratches)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "250",
+        "total": {
+          "value": "250.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQyODEzNTg5Mzc3NzgyNzM0NA==",
+    "invoiceNumber": "32",
+    "status": "PAID",
+    "invoiceDate": "2026-01-03",
+    "total": {
+      "value": "298.55"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "280",
+        "total": {
+          "value": "280.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQyODAzODE1MzQ2NzExODg1Ng==",
+    "invoiceNumber": "31",
+    "status": "PAID",
+    "invoiceDate": "2026-01-03",
+    "total": {
+      "value": "858.33"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+          "name": "Paint Correction and 2 year Ceramic Coating"
+        },
+        "description": "Wash, claybar treatment, fine polish, and ceramic to lock in that maximum shine.",
+        "quantity": "1",
+        "unitPrice": "850",
+        "total": {
+          "value": "642.49"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2ODM3",
+          "name": "Elite Exterior Detail  (Suv/Pick up trucks)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "162.51"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQxOTIzNDkzNzY2MTA4MTQwNg==",
+    "invoiceNumber": "29",
+    "status": "PAID",
+    "invoiceDate": "2025-12-23",
+    "total": {
+      "value": "373.19"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjU4NzAw",
+          "name": "Paintless Dent Removal (PDR)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "350",
+        "total": {
+          "value": "288.23"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+          "name": "Elite Wash (Cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "41.18"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NzI1MTg2",
+          "name": "Carseat Cleaning"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "25",
+        "total": {
+          "value": "20.59"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQxNjQxOTAxNzI4MDUwNTQwMw==",
+    "invoiceNumber": "28",
+    "status": "PAID",
+    "invoiceDate": "2025-12-18",
+    "total": {
+      "value": "362.53"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "240",
+        "total": {
+          "value": "177.39"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1Njc2MDM5",
+          "name": "Biohard fee"
+        },
+        "description": "Bio hazards include but are not limited to vomit, blood, urine, feces, etc etc.  (bodily fluids)",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "73.91"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NTMwMjkx",
+          "name": "Ozone Treatment"
+        },
+        "description": "Ozone generator designed to purify the air and remove any airborne particles,\nchemicals, mold, viruses, bacteria and odors in vehicle interior and ventilation system.",
+        "quantity": "1",
+        "unitPrice": "120",
+        "total": {
+          "value": "88.70"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQxNTAyNDk5MTc5Mjg0MjczOQ==",
+    "invoiceNumber": "27",
+    "status": "PAID",
+    "invoiceDate": "2025-12-16",
+    "total": {
+      "value": "271.89"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NDYzMzUx",
+          "name": "Stain removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "40",
+        "total": {
+          "value": "40.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQwNTY3MTkxNjM4MDY2OTA1Nw==",
+    "invoiceNumber": "26",
+    "status": "PAID",
+    "invoiceDate": "2025-12-03",
+    "total": {
+      "value": "53.31"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+          "name": "Elite Wash (Cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQwNTU2MzAxOTk1MTEyOTY1NA==",
+    "invoiceNumber": "25",
+    "status": "PAID",
+    "invoiceDate": "2025-12-03",
+    "total": {
+      "value": "282.55"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "180.87"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1Njc2MDM5",
+          "name": "Biohard fee"
+        },
+        "description": "Bio hazards include but are not limited to vomit, blood, urine, feces, etc etc.  (bodily fluids)",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "84.13"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQwNDA0MjI4ODk5Mzk3NzY4NQ==",
+    "invoiceNumber": "24",
+    "status": "PAID",
+    "invoiceDate": "2025-12-01",
+    "total": {
+      "value": "498.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "400",
+        "total": {
+          "value": "280.61"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "105.22"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3NTM3ODI2",
+          "name": "Undercarriage cleaning"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "35.07"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3ODc2MTAw",
+          "name": "Bumper repair"
+        },
+        "description": "Pop Dent out in rear passenger bumper. ",
+        "quantity": "1",
+        "unitPrice": "70",
+        "total": {
+          "value": "49.10"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQwMjAzMjQ5MzgwMTgxNzc2Nw==",
+    "invoiceNumber": "23",
+    "status": "PAID",
+    "invoiceDate": "2025-11-28",
+    "total": {
+      "value": "282.55"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+          "name": "Elite Interior Detail (3 Row SUVs)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "240",
+        "total": {
+          "value": "174.25"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4NzEx",
+          "name": "Leather Seat Conditioning"
+        },
+        "description": "Clean leather seats, condition leather seats",
+        "quantity": "1",
+        "unitPrice": "125",
+        "total": {
+          "value": "90.75"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjQwMDQxMjg3Nzc1NzQwMDExMQ==",
+    "invoiceNumber": "22",
+    "status": "PAID",
+    "invoiceDate": "2025-11-26",
+    "total": {
+      "value": "234.58"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "220",
+        "total": {
+          "value": "220.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM5OTA3NDM2NTA5OTUyNTY5Nw==",
+    "invoiceNumber": "21",
+    "status": "PAID",
+    "invoiceDate": "2025-11-24",
+    "total": {
+      "value": "127.95"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3NDgx",
+          "name": "Mobile Elite Wash and Wax (Coupes/Sedans)"
+        },
+        "description": "1-1.5 hours\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells\n\n-Doors/Trunk Jams Clean\n\n-Clean windows, tires, and wheels\n\n-Spray Sealant",
+        "quantity": "2",
+        "unitPrice": "60",
+        "total": {
+          "value": "120.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM5NjkxMTQ3MTY4NzY4MTQwOQ==",
+    "invoiceNumber": "20",
+    "status": "PAID",
+    "invoiceDate": "2025-11-21",
+    "total": {
+      "value": "389.18"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM5NTQ1NDA4ODc2MzQ1OTI2OQ==",
+    "invoiceNumber": "19",
+    "status": "PAID",
+    "invoiceDate": "2025-11-19",
+    "total": {
+      "value": "479.81"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+          "name": "Revive Polish"
+        },
+        "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "450.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM5NDg5MjEyNDE0NDMyMjUyMw==",
+    "invoiceNumber": "18",
+    "status": "PAID",
+    "invoiceDate": "2025-11-19",
+    "total": {
+      "value": "213.25"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+          "name": "Window Tint"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "290",
+        "total": {
+          "value": "200.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM5Mzk4NDA4MDAyNzg5NDk1MA==",
+    "invoiceNumber": "17",
+    "status": "PAID",
+    "invoiceDate": "2025-11-17",
+    "total": {
+      "value": "1,188.87"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MTI1NDI4",
+          "name": "5% Ceramic tint for box truck"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "550",
+        "total": {
+          "value": "550.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MTI1NTI0",
+          "name": "Remove vinyl lettering"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "75",
+        "total": {
+          "value": "75.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "215.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MjE4ODI4",
+          "name": "Adhesive removal (Box Truck)"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "275",
+        "total": {
+          "value": "275.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM3NTIxMjUxOTgzNzk3NjEwNg==",
+    "invoiceNumber": "16",
+    "status": "PAID",
+    "invoiceDate": "2025-10-23",
+    "total": {
+      "value": "599.12"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "365.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTQz",
+          "name": "Remove ghost lettering"
+        },
+        "description": "Compound faded paint to match the paint that was behind the vinyl lettering. ",
+        "quantity": "1",
+        "unitPrice": "150",
+        "total": {
+          "value": "150.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTY4",
+          "name": "Adhesive removal."
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM2NzgyMTAyODk0NTYxMDYxNQ==",
+    "invoiceNumber": "11",
+    "status": "PAID",
+    "invoiceDate": "2025-10-12",
+    "total": {
+      "value": "229.24"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+          "name": "Pet Hair removal"
+        },
+        "description": "",
+        "quantity": "1",
+        "unitPrice": "50",
+        "total": {
+          "value": "50.00"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjA3",
+          "name": "Elite Maint. Detail (cars)"
+        },
+        "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Gas Cap Are Cleaning\n-Clay Decontamination\n-Hand Wax\n-Tar and Bug Removal\nINTERIOR\n-Steam Clean Console, Door Panels and Seats\n-Full Vacuum (Trunk Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Window Cleaning In and Out\n-Odor Eliminator",
+        "quantity": "1",
+        "unitPrice": "165",
+        "total": {
+          "value": "165.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM2MjA5NDY1MDk2MzA1MjE0Nw==",
+    "invoiceNumber": "6",
+    "status": "PAID",
+    "invoiceDate": "2025-10-04",
+    "total": {
+      "value": "458.49"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2ODM3",
+          "name": "Elite Exterior Detail  (Suv/Pick up trucks)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+        "quantity": "2",
+        "unitPrice": "215",
+        "total": {
+          "value": "430.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM2MTQwNjgwNjYxNTQ0MzA3Mw==",
+    "invoiceNumber": "5",
+    "status": "PAID",
+    "invoiceDate": "2025-10-03",
+    "total": {
+      "value": "302.28"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+          "name": "Elite Interior Detail (SUVs/Pick Ups)"
+        },
+        "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "215",
+        "total": {
+          "value": "193.50"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1Njc2MDM5",
+          "name": "Biohard fee"
+        },
+        "description": "Bio hazard include bodily fluids",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "90.00"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM1NzEyOTY4MjU0Mjk3MDIzNA==",
+    "invoiceNumber": "4",
+    "status": "PAID",
+    "invoiceDate": "2025-09-28",
+    "total": {
+      "value": "451.62"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+          "name": "Elite Full Detail (Cars)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "450",
+        "total": {
+          "value": "346.55"
+        }
+      },
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+          "name": "Engine bay Detail"
+        },
+        "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+        "quantity": "1",
+        "unitPrice": "100",
+        "total": {
+          "value": "77.01"
+        }
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO0ludm9pY2U6MjM1MzIyMzU3OTIxMTk3NDIzNQ==",
+    "invoiceNumber": "3",
+    "status": "PAID",
+    "invoiceDate": "2025-09-22",
+    "total": {
+      "value": "200.00"
+    },
+    "items": [
+      {
+        "product": {
+          "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+          "name": "Elite Full Detail (SUV/Pick Ups)"
+        },
+        "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning and Conditioning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+        "quantity": "1",
+        "unitPrice": "365",
+        "total": {
+          "value": "187.57"
+        }
+      }
+    ]
+  }
+]

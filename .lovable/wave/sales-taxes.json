@@ -1,0 +1,23 @@
+[
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjgwNzQzNjk=",
+    "name": "Amex",
+    "abbreviation": "Amex",
+    "rate": "0.05",
+    "isArchived": false
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjY5OTU0MDk=",
+    "name": "CC Fee",
+    "abbreviation": "CC-F",
+    "rate": "0.035",
+    "isArchived": false
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+    "name": "State Tax",
+    "abbreviation": "State Tax",
+    "rate": "0.06625",
+    "isArchived": false
+  }
+]

@@ -1,0 +1,2479 @@
+[
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxODcyNTE5",
+    "name": "PPF (full body)",
+    "description": "",
+    "unitPrice": "5500",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-12-01T19:18:28.000Z",
+    "modifiedAt": "2026-12-01T19:18:28.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxNTQ5NDQ3",
+    "name": "Plastic trim restoration",
+    "description": "",
+    "unitPrice": "95",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-11-21T23:00:51.000Z",
+    "modifiedAt": "2026-11-21T23:00:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxNDM0NTE4",
+    "name": "Caliper Painting (full set)",
+    "description": "",
+    "unitPrice": "575",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-11-18T16:34:49.000Z",
+    "modifiedAt": "2026-11-18T16:34:49.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxNDM0NDE1",
+    "name": "Bent rim repair",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-11-18T16:32:51.000Z",
+    "modifiedAt": "2026-11-18T16:32:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQxMTUwNDY3",
+    "name": "Vinyl wrap (hood only)",
+    "description": "",
+    "unitPrice": "500",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-11-10T19:37:27.000Z",
+    "modifiedAt": "2026-11-10T19:37:27.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwNzY1MjQ2",
+    "name": "Seat removal",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-31T14:35:20.000Z",
+    "modifiedAt": "2026-10-31T14:35:20.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwNjU4NTQ4",
+    "name": "Ceramic Coat wheel face",
+    "description": "Apply ceramic to face of wheels",
+    "unitPrice": "175",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-28T20:09:03.000Z",
+    "modifiedAt": "2026-10-28T20:09:03.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwNjU4Mzcx",
+    "name": "Ceramic Coating wheels and Calipers (wheels off)",
+    "description": "-Remove wheels\n-Thoroughly clean wheels\n-IPA Wipe\n-Apply Ceramic",
+    "unitPrice": "375",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-28T20:04:43.000Z",
+    "modifiedAt": "2026-10-28T20:04:43.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwMTE3NTQ5",
+    "name": "Trunk cleaning and ozone treatment",
+    "description": "",
+    "unitPrice": "80",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-14T15:38:54.000Z",
+    "modifiedAt": "2026-10-14T15:38:54.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQwMTEwMzA2",
+    "name": "Sap Removal",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-14T12:37:19.000Z",
+    "modifiedAt": "2026-10-14T12:37:19.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM5OTkwNzMy",
+    "name": "Rim repair (bent)",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-10T22:52:47.000Z",
+    "modifiedAt": "2026-10-10T22:52:47.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM5NzE0MTAz",
+    "name": "Pain and Suffering",
+    "description": "Money owed for blood sweat and tears…",
+    "unitPrice": "1000",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-10-03T16:56:56.000Z",
+    "modifiedAt": "2026-10-03T16:56:56.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM5MDA4MDcw",
+    "name": "Elite APC",
+    "description": "",
+    "unitPrice": "15",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-09-16T00:34:33.000Z",
+    "modifiedAt": "2026-09-16T00:34:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM5MDA4MDQ5",
+    "name": "Cherry Bomb",
+    "description": "PH balanced Soap",
+    "unitPrice": "15",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-09-16T00:33:44.000Z",
+    "modifiedAt": "2026-09-16T00:33:44.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4ODUzNDAy",
+    "name": "Elite UFD SUVs XL",
+    "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out\r\n**Additional $100 for Black vehicles**",
+    "unitPrice": "415",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-09-11T15:08:57.000Z",
+    "modifiedAt": "2026-09-11T15:08:57.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4ODUzMzU4",
+    "name": "Elite UFD SUVs",
+    "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out",
+    "unitPrice": "375",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-09-11T15:07:48.000Z",
+    "modifiedAt": "2026-09-11T15:07:48.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4NDY3NTk0",
+    "name": "Ghost letter/Ahesive removal",
+    "description": "",
+    "unitPrice": "120",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-09-01T19:11:04.000Z",
+    "modifiedAt": "2026-09-01T19:11:04.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4MzkyOTg1",
+    "name": "Headliner reset",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-08-31T15:20:29.000Z",
+    "modifiedAt": "2026-08-31T15:20:29.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4MzUzNzU3",
+    "name": "Interior vacuum and wipe down",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-08-30T15:50:00.000Z",
+    "modifiedAt": "2026-08-30T15:50:00.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3NzkwOTg5",
+    "name": "Paint transfer removal",
+    "description": "",
+    "unitPrice": "80",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-08-15T14:36:15.000Z",
+    "modifiedAt": "2026-08-15T14:36:15.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3MjM5NTY4",
+    "name": "Headlight Tint",
+    "description": "",
+    "unitPrice": "80",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-08-01T15:23:35.000Z",
+    "modifiedAt": "2026-08-01T15:23:35.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM3MjA0NTQz",
+    "name": "Wheel cleaning",
+    "description": "",
+    "unitPrice": "30",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-31T16:27:08.000Z",
+    "modifiedAt": "2026-07-31T16:27:08.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NjE1OTI1",
+    "name": "NJ State inspection",
+    "description": "",
+    "unitPrice": "75",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-16T19:29:33.000Z",
+    "modifiedAt": "2026-07-16T19:29:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NDY1ODM2",
+    "name": "Fire Rig",
+    "description": "-Foam bath\n-Hand wash \n-Clay mit treatment\n-Clean/polish chrome\n-clean all diamond plated aluminum",
+    "unitPrice": "475",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-13T16:03:10.000Z",
+    "modifiedAt": "2026-07-13T16:03:10.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NDU3NzIx",
+    "name": "Mobile Fee",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-13T13:01:50.000Z",
+    "modifiedAt": "2026-07-13T13:01:50.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NDU3Njg4",
+    "name": "Elite Full Detail (Flat Bed Tow truck)",
+    "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "330",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-13T13:00:46.000Z",
+    "modifiedAt": "2026-07-13T13:00:46.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2Mzk3ODYx",
+    "name": "Interior vac and wipe down",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-10T21:14:43.000Z",
+    "modifiedAt": "2026-07-10T21:14:43.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2Mzc2MTkx",
+    "name": "Ceramic coating on rims",
+    "description": "",
+    "unitPrice": "100",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-10T13:08:33.000Z",
+    "modifiedAt": "2026-07-10T13:08:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2MjQzNTU2",
+    "name": "Glass Coating",
+    "description": "",
+    "unitPrice": "100",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-07T13:59:15.000Z",
+    "modifiedAt": "2026-07-07T13:59:15.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2MDM0Njk4",
+    "name": "Tint removal (windshield)",
+    "description": "",
+    "unitPrice": "65",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-01T18:00:15.000Z",
+    "modifiedAt": "2026-07-01T18:00:15.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2MDM0NTMz",
+    "name": "Tint Removal",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-07-01T17:56:16.000Z",
+    "modifiedAt": "2026-07-01T17:56:16.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1ODY0NDEx",
+    "name": "Heat Extraction",
+    "description": "",
+    "unitPrice": "60",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-27T16:11:23.000Z",
+    "modifiedAt": "2026-06-27T16:11:23.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1NTk1NDc0",
+    "name": "Odor remediation Tier 3",
+    "description": "Full Remediation (carcass in hard-to-reach area) — $950–$1,200+, 6-10+ hrs, possibly multi-day\nPartial disassembly (kick panels, seats, possibly carpet pull), physical removal, sanitizing affected foam/padding, ozone treatment, follow-up odor check a day or two later.",
+    "unitPrice": "950",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-20T13:51:51.000Z",
+    "modifiedAt": "2026-06-20T13:51:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1NTk1NDIy",
+    "name": "Order remediation. Tier 2",
+    "description": "Tier 1 plus Odor Treatment — $350–$550, 3–5 hrs\nIncludes Tier 1, plus full interior decon: extraction/shampoo of carpet and seats, enzyme/odor-neutralizer application, ozone or hydroxyl treatment (ideally overnight or 2-3 hr run).",
+    "unitPrice": "425",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-20T13:49:09.000Z",
+    "modifiedAt": "2026-06-20T13:49:09.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1NTk1Mzkw",
+    "name": "Order remediation Tier 1",
+    "description": "Diagnostic + Cabin Filter/HVAC Check — $150–$250, 1–1.5 hrs\nPull cabin air filter, inspect housing/cowl drain area, check frunk drains and seals, sniff-test to localize source.",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-20T13:46:51.000Z",
+    "modifiedAt": "2026-06-20T13:46:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1NTk0ODYz",
+    "name": "Disassemble/Search for cause of oder",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-20T13:09:26.000Z",
+    "modifiedAt": "2026-06-20T13:09:26.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1MjY2NzAw",
+    "name": "Chrome Around windows",
+    "description": "Bring back to life and polish…",
+    "unitPrice": "375",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-11T19:28:54.000Z",
+    "modifiedAt": "2026-06-11T19:28:54.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1MTE0MDM5",
+    "name": "Full Detail w/ceramic coating.",
+    "description": "",
+    "unitPrice": "950",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-06-08T16:41:30.000Z",
+    "modifiedAt": "2026-06-08T16:41:30.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMjc0",
+    "name": "Window Tint (front windows)",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-21T14:39:24.000Z",
+    "modifiedAt": "2026-05-21T14:39:24.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMTQ1",
+    "name": "Windshield Tint",
+    "description": "",
+    "unitPrice": "160",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-21T14:36:25.000Z",
+    "modifiedAt": "2026-05-21T14:36:25.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMDQ4",
+    "name": "Tail light tint",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-21T14:34:22.000Z",
+    "modifiedAt": "2026-05-21T14:34:22.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzUzODIx",
+    "name": "Mud Flap installation",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-20T16:35:28.000Z",
+    "modifiedAt": "2026-05-20T16:35:28.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzUzNzky",
+    "name": "PPF installation (1 Panel)",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-20T16:34:32.000Z",
+    "modifiedAt": "2026-05-25T23:48:13.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MDI4MzUz",
+    "name": "Ceramic Coating",
+    "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the vehicle for 12hrs after the ceramic is applied.",
+    "unitPrice": "650",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-12T15:12:46.000Z",
+    "modifiedAt": "2026-06-10T13:53:09.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzNjA1NjQx",
+    "name": "Elite Wash (SUV)",
+    "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning",
+    "unitPrice": "115",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-05-01T20:04:45.000Z",
+    "modifiedAt": "2026-05-25T23:43:44.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzNTA1NzAy",
+    "name": "Decal removal",
+    "description": "",
+    "unitPrice": "55",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-29T23:09:30.000Z",
+    "modifiedAt": "2026-04-29T23:09:30.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzMjI4Njc5",
+    "name": "Rim curb rash repair",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-22T23:27:19.000Z",
+    "modifiedAt": "2026-04-22T23:27:19.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMzMDMwNjI1",
+    "name": "Pin Stripe Removal (real paint))",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-17T19:54:29.000Z",
+    "modifiedAt": "2026-04-17T19:54:29.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyODkzMDI0",
+    "name": "Gas",
+    "description": "",
+    "unitPrice": "20",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-14T21:51:15.000Z",
+    "modifiedAt": "2026-04-14T21:51:15.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNzg4NDQw",
+    "name": "Transport fee",
+    "description": "",
+    "unitPrice": "30",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-12T16:13:42.000Z",
+    "modifiedAt": "2026-04-12T16:13:42.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjczNDM4",
+    "name": "Remove PPF from door cups",
+    "description": "*Heat PPF up with steam and remove. \n*Remove adhesive left behind",
+    "unitPrice": "20",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-09T03:40:57.000Z",
+    "modifiedAt": "2026-04-09T03:40:57.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjczMzQy",
+    "name": "Replace center trim piece",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-09T03:37:43.000Z",
+    "modifiedAt": "2026-04-09T03:37:43.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjYzODgz",
+    "name": "Rear diffuser repair",
+    "description": "",
+    "unitPrice": "0",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-08T22:32:37.000Z",
+    "modifiedAt": "2026-04-08T22:32:37.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNjYzODQ1",
+    "name": "PPF Removal",
+    "description": "",
+    "unitPrice": "800",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-08T22:31:56.000Z",
+    "modifiedAt": "2026-06-09T17:31:50.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyNTk1OTY2",
+    "name": "Chrome delete (widows)",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-07T15:36:21.000Z",
+    "modifiedAt": "2026-04-09T22:23:12.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMzQ2NzA4",
+    "name": "PDR (Paintless Dent Removal)",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-04-01T01:10:53.000Z",
+    "modifiedAt": "2026-04-01T01:10:53.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMzM2NTY4",
+    "name": "Side by Side Detail",
+    "description": "-EXTERIOR \n*Prewash *Foam bath *Clay bar treatment *3 month spray sealant\n\n-INTERIOR \n*Pressure clean floors *Clean door panels and seats *Door jamb cleaning *Window cleaning in/out",
+    "unitPrice": "350",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-31T21:32:49.000Z",
+    "modifiedAt": "2026-05-25T23:50:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMjU5MjI2",
+    "name": "Vinyl wrap",
+    "description": "",
+    "unitPrice": "3500",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-30T15:50:50.000Z",
+    "modifiedAt": "2026-03-30T15:50:50.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMjU4ODA1",
+    "name": "Vinyl wrap (car)",
+    "description": "",
+    "unitPrice": "3800",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-30T15:44:16.000Z",
+    "modifiedAt": "2026-03-30T15:44:16.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMTAwODkx",
+    "name": "Fender Flare Removal",
+    "description": "Removal of fender flares",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-26T04:54:43.000Z",
+    "modifiedAt": "2026-03-26T04:54:43.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMTAwODI3",
+    "name": "Vinyl Wrap XL",
+    "description": "",
+    "unitPrice": "750",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-26T04:50:50.000Z",
+    "modifiedAt": "2026-03-26T04:53:11.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMyMDc3MTUz",
+    "name": "PPF (front end)",
+    "description": "",
+    "unitPrice": "3000",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-25T18:10:32.000Z",
+    "modifiedAt": "2026-03-25T18:10:32.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxNjkwNTMx",
+    "name": "Shop Rental",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-16T00:12:09.000Z",
+    "modifiedAt": "2026-03-16T00:12:09.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxNjYyMzAw",
+    "name": "Paint clean up in Tuscan SUV",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-14T18:25:15.000Z",
+    "modifiedAt": "2026-03-14T18:25:15.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjY5OTU0MDk=",
+        "name": "CC Fee",
+        "rate": "0.035"
+      },
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxMjQ0NDg5",
+    "name": "Deposit",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-04T15:16:44.000Z",
+    "modifiedAt": "2026-03-04T15:16:44.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMxMTMxMDc1",
+    "name": "PPF front clip",
+    "description": "Front fenders forward",
+    "unitPrice": "2400",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-03-02T14:45:27.000Z",
+    "modifiedAt": "2026-03-02T14:45:27.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMwNzg4Njc5",
+    "name": "Powder Coat Rim",
+    "description": "",
+    "unitPrice": "225",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-02-21T10:39:08.000Z",
+    "modifiedAt": "2026-02-21T10:39:08.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMwNTkzNzQ0",
+    "name": "Remove dent in bumper",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-02-16T17:34:19.000Z",
+    "modifiedAt": "2026-05-25T23:48:58.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTMwMzAxMjQ1",
+    "name": "Mobile Elite Exterior Detail (3 Row SUVs)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+    "unitPrice": "290",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-02-08T12:23:53.000Z",
+    "modifiedAt": "2026-02-08T12:25:52.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5ODU1MzE1",
+    "name": "Remove seats",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-28T14:42:34.000Z",
+    "modifiedAt": "2026-01-28T14:42:34.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDcwNTM2",
+    "name": "Fine/Medium polish (panel)",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-17T15:50:53.000Z",
+    "modifiedAt": "2026-01-17T15:50:53.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDUx",
+    "name": "Scratch Removal",
+    "description": "Compound and polish imperfections in panel",
+    "unitPrice": "60",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-17T13:01:06.000Z",
+    "modifiedAt": "2026-05-25T23:50:10.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5NDY4NDM0",
+    "name": "Wash and wax",
+    "description": "Foam bath, claybar treatment, wheel cleaning, tire shine, 3 month sealant",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-17T12:58:29.000Z",
+    "modifiedAt": "2026-01-17T12:58:29.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5Mjc0ODE4",
+    "name": "PPF",
+    "description": "2026 Denali XL",
+    "unitPrice": "9000",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-12T19:15:46.000Z",
+    "modifiedAt": "2026-01-12T19:15:46.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MTEzMDM1",
+    "name": "Compound and polish (scratches)",
+    "description": "",
+    "unitPrice": "250",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-07T19:51:24.000Z",
+    "modifiedAt": "2026-01-07T19:51:24.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5MDMwNzQ3",
+    "name": "Vinyl Lettering",
+    "description": "",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-05T20:46:04.000Z",
+    "modifiedAt": "2026-01-05T20:46:04.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4OTg1MzE5",
+    "name": "Limo revive polish",
+    "description": "Wash/foam bath, claybar treatment, medium polish, fine polish, premium wax.",
+    "unitPrice": "400",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2026-01-04T16:24:27.000Z",
+    "modifiedAt": "2026-05-25T23:44:26.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4ODg2NDEy",
+    "name": "School Bus Interior (sm)",
+    "description": "-Pressure Clean Rubber Mats\r\n-Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning (Inside)",
+    "unitPrice": "300",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-31T15:57:46.000Z",
+    "modifiedAt": "2025-12-31T15:59:28.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4ODg1Nzg4",
+    "name": "School Bus Interior cleaning (Lrg)",
+    "description": "-Pressure Clean Rubber Mats\r\n-Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Stain Removal\r\n-Air Freshener\r\n-Window Cleaning (Inside)",
+    "unitPrice": "600",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-31T15:38:50.000Z",
+    "modifiedAt": "2025-12-31T15:58:45.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NzI1MTg2",
+    "name": "Carseat Cleaning",
+    "description": "",
+    "unitPrice": "25",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-24T16:31:40.000Z",
+    "modifiedAt": "2026-03-04T17:15:26.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjU4NzY2",
+    "name": "Touch up paint",
+    "description": "",
+    "unitPrice": "75",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-22T15:56:49.000Z",
+    "modifiedAt": "2025-12-22T15:56:49.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjU4NzAw",
+    "name": "Paintless Dent Removal (PDR)",
+    "description": "",
+    "unitPrice": "300",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-22T15:55:23.000Z",
+    "modifiedAt": "2025-12-22T15:55:23.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjIwNjQ3",
+    "name": "Ceramic coating (motorcycle)",
+    "description": "Wash/foam bath, medium polish, fine polish and then the ceramic goes on. Water can not touch the bike for 12hrs after the ceramic is applied.",
+    "unitPrice": "300",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-20T20:26:14.000Z",
+    "modifiedAt": "2025-12-20T20:26:14.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NDYzMzUx",
+    "name": "Stain removal",
+    "description": "",
+    "unitPrice": "40",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-16T19:21:01.000Z",
+    "modifiedAt": "2025-12-16T19:21:01.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4MTU1OTE0",
+    "name": "Metal Polishing",
+    "description": "$100/hr",
+    "unitPrice": "100",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-08T16:59:58.000Z",
+    "modifiedAt": "2025-12-08T16:59:58.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4MDAzNTE3",
+    "name": "Mold Removal Service",
+    "description": "",
+    "unitPrice": "275",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-04T00:22:58.000Z",
+    "modifiedAt": "2026-03-04T17:14:56.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3ODc2MTAw",
+    "name": "Bumper repair",
+    "description": "Pop Dent out.",
+    "unitPrice": "70",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-12-01T16:52:07.000Z",
+    "modifiedAt": "2026-05-25T23:36:01.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3NTM4NDcw",
+    "name": "PPF (full) F-350",
+    "description": "",
+    "unitPrice": "6800",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-20T21:44:24.000Z",
+    "modifiedAt": "2026-03-25T18:09:36.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3NTM3ODI2",
+    "name": "Undercarriage cleaning",
+    "description": "",
+    "unitPrice": "75",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-20T21:30:11.000Z",
+    "modifiedAt": "2026-05-25T23:51:12.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MjE4ODI4",
+    "name": "Adhesive removal (Box Truck)",
+    "description": "",
+    "unitPrice": "275",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-12T17:06:53.000Z",
+    "modifiedAt": "2025-11-12T17:06:53.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MTI1NTI0",
+    "name": "Remove vinyl lettering",
+    "description": "",
+    "unitPrice": "65",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-10T16:04:49.000Z",
+    "modifiedAt": "2025-11-10T16:04:49.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI3MTI1NDI4",
+    "name": "5% Ceramic tint for box truck",
+    "description": "",
+    "unitPrice": "400",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-10T16:02:57.000Z",
+    "modifiedAt": "2025-11-10T16:02:57.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU2NDAw",
+    "name": "Window Tint Ceramic SUV FW",
+    "description": "",
+    "unitPrice": "815",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:23:34.000Z",
+    "modifiedAt": "2025-11-03T18:23:34.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU2MzA1",
+    "name": "Window Tint Ceramic Coupe FW",
+    "description": "",
+    "unitPrice": "660",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:22:11.000Z",
+    "modifiedAt": "2025-11-03T18:22:11.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU2MjE5",
+    "name": "Window Tint Ceramic Sedan FW",
+    "description": "",
+    "unitPrice": "760",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:21:18.000Z",
+    "modifiedAt": "2025-11-03T18:21:18.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1OTMy",
+    "name": "Window Tint Ceramic SUV",
+    "description": "",
+    "unitPrice": "600",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:17:27.000Z",
+    "modifiedAt": "2025-11-03T18:17:27.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1ODY4",
+    "name": "Window Tint Ceramic Coupe",
+    "description": "",
+    "unitPrice": "560",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:16:40.000Z",
+    "modifiedAt": "2025-11-03T18:16:40.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1NzQx",
+    "name": "Window Tint Ceramic Sedan",
+    "description": "",
+    "unitPrice": "575",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:14:31.000Z",
+    "modifiedAt": "2025-11-03T18:14:31.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2ODU1NTc5",
+    "name": "Window Tint SUV",
+    "description": "",
+    "unitPrice": "415",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-11-03T18:11:51.000Z",
+    "modifiedAt": "2025-11-03T18:11:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NTMwMjkx",
+    "name": "Ozone Treatment",
+    "description": "Ozone generator designed to purify the air and remove any airborne particles, cigarette smoke,\nchemicals, mold, viruses, bacteria and odors in vehicle interior and ventilation system.",
+    "unitPrice": "120",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-26T16:08:41.000Z",
+    "modifiedAt": "2026-09-04T19:15:52.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDYwOTE2",
+    "name": "Revive Polish",
+    "description": "Wash, Clatbar Treatment, Med Polish, Fine Polish, Premium Sealant",
+    "unitPrice": "450",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-23T23:41:45.000Z",
+    "modifiedAt": "2025-10-23T23:41:45.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTY4",
+    "name": "Adhesive removal.",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-22T22:13:08.000Z",
+    "modifiedAt": "2025-10-22T22:13:08.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTQz",
+    "name": "Remove ghost lettering",
+    "description": "Compound and polish faded paint to match the paint that was behind the vinyl lettering.",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-22T22:12:19.000Z",
+    "modifiedAt": "2025-12-19T01:57:31.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2MjcyMzE3",
+    "name": "Flood Damage",
+    "description": "Take seats out,, all Interior moldings out, remove carpets. Extract all water sitting on metal floor. Clean and disinfect areas that were affected by mud and water. Reassemble interior.....",
+    "unitPrice": "850",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-19T13:25:16.000Z",
+    "modifiedAt": "2026-05-25T23:44:06.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1OTg2OTk1",
+    "name": "Paint correction and 5 Year Ceramic Coating",
+    "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, ceramic coating to get maximum depth, shine and protectection..",
+    "unitPrice": "1600",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-10T22:39:07.000Z",
+    "modifiedAt": "2026-05-25T23:34:38.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1OTM1NDU1",
+    "name": "Elite Tractor Detail",
+    "description": "EXTERIOR\r\n-Foam Hand Wash\r\n-Clay Bar\r\n-Wipe Down Doors and Trunk\r\n-Elite High End Polish\r\n-6 Month Spray Ceramic Coating\r\n-Exterior Trim Shine Coating\r\n-Clean Wheels and Tires\r\n-Apply Wheel Sealant\r\n-Apply Tire Shine\r\n-Engine Bay Clean and Shine\r\n-Clean Windows Inside and Out\r\n-Apply Window Shield Coating\r\n\nINTERIOR\r\n-VACUUM INTERIOR\r\n-CLEAN INTERIOR WINDOWS\r\n-CLEAN AIR VENTS AND DOOR PANELS\r\n-SHAMPOO MATS AND CARPETS\r\n-CLEAN LEATHER\r\n-APPLY FABRIC AND PLASTIC PROTECTION\r\n-STEAM CLEANING\r\n-AIR FRESHENER\r\n-OZONE GENERATOR ODOR REMOVAL",
+    "unitPrice": "950",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-09T19:02:25.000Z",
+    "modifiedAt": "2025-10-09T19:02:25.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1Njc2MDM5",
+    "name": "Biohard fee",
+    "description": "Bio hazards include but are not limited to vomit, blood, urine, feces, etc etc.  (bodily fluids)",
+    "unitPrice": "100",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-10-03T16:25:14.000Z",
+    "modifiedAt": "2025-11-03T18:03:18.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc4MTc4",
+    "name": "Mobile Elite Full Detail (3rd row vehicles)",
+    "description": "4.5-5 Hour\n\nInterior\n\n-Thoroughly Vacuum Seats, Mats, Floor & Crevices\n\n-Vents & Cup Holders,Switches/Gauges/Screens \n\n-Door Panels\n\n-Leather Clean & Protected\n\n-Steam Clean \n\n-Deep Shampoo Carpet & Seats \n\n-Stain Removal & Extraction\n\n-Interior Glass\n\n-1 Set Of Floor Mats Shampoo & Extracted\n\n-Rubber cleaned \n\nExterior\n\n​-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheels Wells\n\n-Doors/Trunk Jams Clean\n\n-Clean windows, tires, & wheels \n\n-3 month Ceramic Sealant",
+    "unitPrice": "450",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:55:46.000Z",
+    "modifiedAt": "2025-09-19T00:55:46.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc4MTEz",
+    "name": "Mobile Elite Full Detail (Suv/Trucks)",
+    "description": "4.5-5 Hour\n\nInterior\n\n-Thoroughly Vacuum Seats, Mats, Floor & Crevices\n\n-Vents & Cup Holders,Switches/Gauges/Screens \n\n-Door Panels\n\n-Leather Clean & Protected\n\n-Steam Clean \n\n-Deep Shampoo Carpet & Seats \n\n-Stain Removal & Extraction\n\n-Interior Glass\n\n-1 Set Of Floor Mats Shampoo & Extracted\n\n-Rubber mats cleaned\n\nExterior\n\n​-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheels Wells\n\n-Doors/Trunk Jams Clean\n\n-Clean windows, tires, & wheels \n\n-3 months Ceramic Sealant",
+    "unitPrice": "425",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:53:18.000Z",
+    "modifiedAt": "2025-09-19T00:53:18.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc4MDQ1",
+    "name": "Mobile Elite Full Detail (Coupes/Sedans)",
+    "description": "4.5-5 Hour\n\nInterior\n\n-Thoroughly Vacuum Seats, Mats, Floor & Crevices\n\n-Vents & Cup Holders,Switches/Gauges/Screens \n\n-Door Panels\n\n-Leather Clean & Protected\n\n-Steam Clean \n\n-Deep Shampoo Carpet & Seats \n\n-Stain Removal & Extraction\n\n-Interior Glass\n\n-1 Set Of Floor Mats Shampoo & Extracted\n\n-Clean rubber mats\n\nExterior\n\n​-Pre Rinse\n\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheels Wells\n\n-Doors/Trunk Jams Clean\n\n-Clean windows, tires, & wheels \n\n-3 months Ceramic Sealant",
+    "unitPrice": "400",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:50:06.000Z",
+    "modifiedAt": "2025-09-19T00:50:06.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3OTM4",
+    "name": "Mobile Elite Mini Detail (3rd Row vehicles)",
+    "description": "2.5-3 Hour\n\nInterior\n\n-All Interior Surfaces Wiped Down \n\n-Interior Blown Out\n\n-Cracks & Crevices Blown Out\n\n-Carpet, Seats & Floor Mats Vacuumed\n\n-Weather Mats Degreased\n\n-Trunk Vacuumed (Must be empty)\n\n-Interior Windows Cleaned\n\n \n\nExterior\n\n-Pre Rinse\n\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells/Tires\n\n-Doors/Trunk Jams Clean\n\n-Ceramic Spray Sealant \n\nCoupes/Sedan-$200\n\nSuv/Trucks-$225\n\n3rd-row Vehicles-$250",
+    "unitPrice": "250",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:46:02.000Z",
+    "modifiedAt": "2025-09-19T00:46:02.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3ODg0",
+    "name": "Mobile Elite Mini Detail (Suv/Trucks)",
+    "description": "2.5-3 Hour\n\nInterior\n\n-All Interior Surfaces Wiped Down \n\n-Interior Blown Out\n\n-Cracks & Crevices Blown Out\n\n-Carpet, Seats & Floor Mats Vacuumed\n\n-Weather Mats cleaned\n\n-Trunk Vacuumed (Must be empty)\n\n-Interior Windows Cleaned\n\n \n\nExterior\n\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells/Tires\n\n-Doors/Trunk Jams Clean\n\n-Spray Sealant",
+    "unitPrice": "225",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:43:45.000Z",
+    "modifiedAt": "2025-09-19T00:43:45.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3Nzg5",
+    "name": "Mobile Elite Mini Detail (Coupes/Sedans)",
+    "description": "Mobile Mini Detail\n2.5-3 Hour\n\nInterior\n\n-All Interior Surfaces Wiped Down \n\n-Interior Blown Out\n\n-Cracks & Crevices Blown Out\n\n-Carpet, Seats & Floor Mats Vacuumed\n\n-Weather Mats Degreased\n\n-Trunk Vacuumed (Must be empty)\n\n-Interior Windows Cleaned\n\n \n\nExterior\n\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells/Tires\n\n-Doors/Trunk Jams Clean\n\n-Spray Sealant",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:39:21.000Z",
+    "modifiedAt": "2025-09-19T00:40:38.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3Njcw",
+    "name": "Mobile Elite Wash and wax XL Suv/3rd row vehicles",
+    "description": "1-1.5 hours\n\n-Pre Rinse\n\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells\n\n-Doors/Trunk Jams Clean\n\n-Light Vacuum/Blowout & Wipe Down  Interior\n\n-Clean windows, tires, and wheels\n\n-Spray Sealant",
+    "unitPrice": "120",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:35:16.000Z",
+    "modifiedAt": "2025-09-19T00:57:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI1MDc3NDgx",
+    "name": "Mobile Elite Wash and Wax (Coupes/Sedans)",
+    "description": "1-1.5 hours\n-Hand Wash (Foam Bath)\n\n-Bug Removal\n\n-Wheel Wells\n\n-Doors/Trunk Jams Clean\n\n-Light Vacuum/Blowout & Wipe Down  Interior\n\n-Clean windows, tires, and wheels\n\n-Spray Sealant",
+    "unitPrice": "100",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-19T00:28:00.000Z",
+    "modifiedAt": "2025-09-19T00:58:13.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+    "name": "Elite Union County Full Detail",
+    "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Odor Eliminator and Air Freshener\r\n-Window Cleaning In and Out\r\n**Additional $100 for Black vehicles**",
+    "unitPrice": "375",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-17T11:43:45.000Z",
+    "modifiedAt": "2026-09-11T15:06:43.000Z",
+    "defaultSalesTaxes": []
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyOTU4",
+    "name": "VIP Showroom Detail SUV/Trucks",
+    "description": "EXTERIOR\r\n-Foam Hand Wash\r\n-Clay Bar\r\n-Wipe Down Doors and Trunk\r\n-Elite High End Polish\r\n-6 Month Spray Ceramic Coating\r\n-Exterior Trim Shine Coating\r\n-Clean Wheels and Tires\r\n-Apply Wheel Sealant\r\n-Apply Tire Shine\r\n-Undercarriage Rinse\r\n-Engine Bay Clean and Shine\r\n-Clean Windows Inside and Out\r\n-Apply Window Shield Coating\r\nINTERIOR\r\n-VACUUM INTERIOR\r\n-CLEAN INTERIOR WINDOWS\r\n-CLEAN AIR VENTS AND DOOR PANELS\r\n-SHAMPOO MATS AND CARPETS\r\n-CLEAN AND CONDITION LEATHER\r\n-STEAM CLEANING\r\n-AIR FRESHENER\r\n-OZONE GENERATOR ODOR REMOVAL",
+    "unitPrice": "750",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:52:57.000Z",
+    "modifiedAt": "2026-09-14T19:25:34.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyNTI0",
+    "name": "VIP Showroom Detail (cars)",
+    "description": "EXTERIOR\r\n-Foam Hand Wash\r\n-Clay Bar\r\n-Wipe Down Doors and Trunk\r\n-Elite High End Polish\r\n-6 Month Spray Ceramic Coating\r\n-Exterior Trim Shine Coating\r\n-Clean Wheels and Tires\r\n-Apply Wheel Sealant\r\n-Apply Tire Shine\r\n-Undercarriage Rinse\r\n-Engine Bay Clean and Shine\r\n-Clean Windows Inside and Out\r\n-Apply Window Shield Coating\r\nINTERIOR\r\n-VACUUM INTERIOR\r\n-CLEAN INTERIOR WINDOWS\r\n-CLEAN AIR VENTS AND DOOR PANELS\r\n-SHAMPOO MATS AND CARPETS\r\n-CLEAN AND CONDITION LEATHER\r\n-APPLY FABRIC AND PLASTIC PROTECTION\r\n-STEAM CLEANING\r\n-COVID-19 DISINFECTANT\r\n-AIR FRESHENER\r\n-OZONE GENERATOR ODOR REMOVAL",
+    "unitPrice": "600",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:43:46.000Z",
+    "modifiedAt": "2026-09-14T19:24:05.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDU5",
+    "name": "Pet Hair removal",
+    "description": "",
+    "unitPrice": "50",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:32:06.000Z",
+    "modifiedAt": "2025-09-12T14:32:06.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIyMDE5",
+    "name": "Paint Correction and 2 year Ceramic Coating",
+    "description": "Wash, claybar treatment, compound all paint in order to remove imperfections, medium polish, fine polish, and ceramic to lock in that maximum depth shine....",
+    "unitPrice": "1200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:31:07.000Z",
+    "modifiedAt": "2026-05-25T23:33:37.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxOTEy",
+    "name": "Paint Correction",
+    "description": "Wash, claybar treatment, compound all paint to remove imperfections, medium polish, fine polish, wax or sealant to get maximum shine",
+    "unitPrice": "975",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:28:12.000Z",
+    "modifiedAt": "2026-05-25T23:46:16.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxNzAw",
+    "name": "Caliper Painting",
+    "description": "",
+    "unitPrice": "75",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:22:50.000Z",
+    "modifiedAt": "2026-11-18T16:33:36.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODIxNTQ5",
+    "name": "Storage Fee",
+    "description": "Vehicle Storage (month to month)",
+    "unitPrice": "200",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T14:20:17.000Z",
+    "modifiedAt": "2025-09-12T14:20:17.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4NzEx",
+    "name": "Leather Seat Conditioning",
+    "description": "Clean leather seats, condition leather seats",
+    "unitPrice": "125",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T02:13:07.000Z",
+    "modifiedAt": "2025-09-12T14:01:56.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4Mzky",
+    "name": "Powder Coat Rims",
+    "description": "",
+    "unitPrice": "850",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:57:43.000Z",
+    "modifiedAt": "2025-09-12T02:07:29.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MzUw",
+    "name": "Engine bay Detail",
+    "description": "Power wash engine bay, Clean engine bay,  Dress engine bay",
+    "unitPrice": "120",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:56:02.000Z",
+    "modifiedAt": "2026-03-04T17:16:28.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4Mjky",
+    "name": "Headlight Restoration",
+    "description": "Wetsand headlight lens, Polish headlight lens, Seal Headlight lens",
+    "unitPrice": "120",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:53:37.000Z",
+    "modifiedAt": "2025-09-12T01:53:37.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA4MTc2",
+    "name": "Window Tint",
+    "description": "",
+    "unitPrice": "290",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:49:42.000Z",
+    "modifiedAt": "2025-11-03T18:10:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NjU0",
+    "name": "Window Tint (front windshield)",
+    "description": "",
+    "unitPrice": "150",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:28:52.000Z",
+    "modifiedAt": "2025-11-18T18:57:52.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDQ1",
+    "name": "Elite Wash (XL SUVs/Pick Up Trucks)",
+    "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning",
+    "unitPrice": "140",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:19:13.000Z",
+    "modifiedAt": "2026-05-25T23:43:22.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+    "name": "Elite Wash (Cars)",
+    "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Spray Wax (Up To 1 Month Protection)\nINTERIOR\n-Full Vacuum (Truck Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Windows In & Out\n-Wipe Down Console Door Panel and Seats\n-Cup Holder Cleaning",
+    "unitPrice": "99.99",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:17:41.000Z",
+    "modifiedAt": "2026-05-25T23:43:33.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MzA3",
+    "name": "Elite Maint. Detail (XL SUVs/Trucks",
+    "description": "EXTERIOR\n-Foam Bath/Hand Wash\n-Dress Tires\n-Gas Cap Are Cleaning\n-Clay Decontamination\n-Hand Wax\n-Tar and Bug Removal\nINTERIOR\n-Steam Clean Console, Door Panels and Seats\n-Full Vacuum (Trunk Included)\n-Door Jam Cleaning\n-Trunk Jam Cleaning\n-Window Cleaning In and Out\n-Odor Eliminator",
+    "unitPrice": "240",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:14:11.000Z",
+    "modifiedAt": "2026-05-26T02:06:35.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjQ4",
+    "name": "Elite Maint. Detail (SUVs/Pick Ups)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Are Cleaning\r\n-Clay Decontamination\r\n-Hand Wax\r\n-Tar and Bug Removal\r\nINTERIOR\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Window Cleaning In and Out\r\n-Odor Eliminator",
+    "unitPrice": "210",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:12:11.000Z",
+    "modifiedAt": "2026-05-21T18:14:34.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MjA3",
+    "name": "Elite Maint. Detail (cars)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Are Cleaning\r\n-Clay Decontamination\r\n-Hand Wax\r\n-Tar and Bug Removal\r\nINTERIOR\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Window Cleaning In and Out\r\n-Air Freshener",
+    "unitPrice": "180",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:10:40.000Z",
+    "modifiedAt": "2026-05-21T18:14:49.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDk2",
+    "name": "Elite Interior Detail (3 Row SUVs)",
+    "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Window Cleaning In and Out",
+    "unitPrice": "255",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:06:35.000Z",
+    "modifiedAt": "2026-06-04T20:10:23.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3MDY0",
+    "name": "Elite Interior Detail (SUVs/Pick Ups)",
+    "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "230",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:05:13.000Z",
+    "modifiedAt": "2026-06-04T20:11:34.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTg3",
+    "name": "Elite Full Detail (Cars)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "330",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:02:24.000Z",
+    "modifiedAt": "2026-06-09T19:35:25.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2OTcx",
+    "name": "Elite Full Detail (SUV/Pick Ups)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "380",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T01:01:34.000Z",
+    "modifiedAt": "2026-06-09T19:35:51.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2ODcw",
+    "name": "Elite Exterior Detail (3 Row SUVs)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+    "unitPrice": "255",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T00:57:27.000Z",
+    "modifiedAt": "2026-05-21T18:17:44.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA2ODM3",
+    "name": "Elite Exterior Detail  (Suv/Pick up trucks)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+    "unitPrice": "230",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-12T00:56:11.000Z",
+    "modifiedAt": "2026-05-21T18:17:17.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3NDk4",
+    "name": "Elite Exterior detail (cars)",
+    "description": "EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Gas Cap Area Cleaning\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal",
+    "unitPrice": "205",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-11T20:27:43.000Z",
+    "modifiedAt": "2026-05-21T18:16:55.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MzQ0",
+    "name": "Elite interior detail (Cars)",
+    "description": "-Pressure Clean Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "205",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-11T20:24:46.000Z",
+    "modifiedAt": "2026-06-04T20:11:03.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  },
+  {
+    "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0Nzk3MTc4",
+    "name": "Elite Full Detail (3 Row SUVs)",
+    "description": "*EXTERIOR\r\n-Foam Bath/Hand Wash\r\n-Dress Tires\r\n-Clean Gas Cap Area\r\n-Clay Decontamination\r\n-Full Wheel Decontamination\r\n-Top Elite Wax (3 Month Protection)\r\n-Tar and Bug Removal\r\n\r\n*INTERIOR\r\n-Pressure Wash Rubber Mats\r\n-Leather Cleaning\r\n-Steam Clean Console, Door Panels and Seats\r\n-Full Vacuum (Trunk Included)\r\n-Door Jam Cleaning\r\n-Trunk Jam Cleaning\r\n-Shampoo Seats, Carpets & Mats\r\n-Stain Removal\r\n-Window Cleaning In and Out",
+    "unitPrice": "430",
+    "isSold": true,
+    "isBought": false,
+    "isArchived": false,
+    "createdAt": "2025-09-11T20:21:24.000Z",
+    "modifiedAt": "2026-06-09T19:34:57.000Z",
+    "defaultSalesTaxes": [
+      {
+        "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+        "name": "State Tax",
+        "rate": "0.06625"
+      }
+    ]
+  }
+]
