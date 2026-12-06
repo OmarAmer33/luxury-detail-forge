@@ -46,7 +46,7 @@ function TodayPage() {
       onQuote={(r) => navigate({ to: "/app/quotes", search: { inquiry: r.id } })}
       help={
         <Link
-          to="/app/install"
+          to="/app/welcome"
           className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
         >
           Help

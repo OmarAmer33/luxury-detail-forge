@@ -219,7 +219,10 @@ export function requestToInquiry(r: OwnerRequest): Inquiry {
 
 // ---- Tracking --------------------------------------------------------------
 
-export type QuoteEvent = { type: "sent" | "viewed" | "accepted" | "expired"; at: string };
+export type QuoteEvent = {
+  type: "sent" | "viewed" | "accepted" | "invoiced" | "expired";
+  at: string;
+};
 export type SentQuote = {
   id: string;
   number: string;

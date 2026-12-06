@@ -5,6 +5,7 @@ import { OwnerFrame } from "./OwnerShell";
 import { InstallPrompt } from "./InstallPrompt";
 import { timeOfDay } from "@/lib/owner/time";
 import { useOnline } from "@/lib/owner/use-online";
+import { WELCOME_SEEN_KEY } from "@/lib/owner/welcome";
 import { useLastFetched } from "@/lib/owner/use-last-fetched";
 import { registerOwnerServiceWorker } from "@/lib/owner/sw-register";
 import {
@@ -21,7 +22,7 @@ const tabs = [
   { to: "/app/money", label: "Money", icon: DollarSign, exact: false },
 ] as const;
 
-type DemoScreen = "today" | "requests" | "quotes" | "inbox";
+export type DemoScreen = "today" | "requests" | "quotes" | "inbox" | "money" | "welcome";
 
 const tabClass =
   "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-section-dark-fg/60";
@@ -66,6 +67,8 @@ export function AppChrome({
     const seen = localStorage.getItem(IOS_WALKTHROUGH_SEEN_KEY) === "1";
     if (path !== "/app/install" && shouldShowIosWalkthrough(readDevice(), seen))
       navigate({ to: "/app/install" });
+    else if (path === "/app" && localStorage.getItem(WELCOME_SEEN_KEY) !== "1")
+      navigate({ to: "/app/welcome" });
     // first mount only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -97,14 +100,13 @@ export function AppChrome({
                     ? "quotes"
                     : t.label === "Inbox"
                       ? "inbox"
-                      : null;
+                      : "money";
             const active = screen === demo.screen;
             return (
               <button
                 key={t.to}
                 type="button"
-                disabled={!screen}
-                onClick={() => screen && demo.onScreen(screen)}
+                onClick={() => demo.onScreen(screen)}
                 aria-current={active ? "page" : undefined}
                 className={`${tabClass} ${active ? "text-section-dark-fg" : ""}`}
               >

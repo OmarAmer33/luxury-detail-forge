@@ -40,6 +40,7 @@ import {
 import { createDebouncedSaver, type SavedDraft } from "@/lib/owner/quote-drafts";
 import { timeOfDay } from "@/lib/owner/time";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
+import { BUCKET_LABELS, bucketQuotes, type Bucket } from "@/lib/owner/money";
 
 export type SaveDraft = (d: {
   inquiryId: string;
@@ -64,6 +65,7 @@ const EVENT_LABEL: Record<QuoteEvent["type"], string> = {
   sent: "Sent",
   viewed: "Viewed by customer",
   accepted: "Accepted",
+  invoiced: "Invoiced in Wave",
   expired: "Expired",
 };
 
@@ -88,7 +90,9 @@ export function QuotesView({
   sentNote,
   drafts = [],
   saveDraft,
+  bucket,
 }: {
+  bucket?: Bucket;
   drafts?: SavedDraft[];
   saveDraft?: SaveDraft;
   inquiries: Inquiry[];
@@ -131,6 +135,36 @@ export function QuotesView({
           ({inquiries.length + accepted.length + toChase.length})
         </span>
       </h1>
+
+      {bucket && (
+        <section aria-label={BUCKET_LABELS[bucket]}>
+          <h2 className={heading}>{BUCKET_LABELS[bucket]} — biggest first</h2>
+          {bucketQuotes(quotes, bucket, now).length === 0 ? (
+            <p className="mt-3 text-lg">
+              {quotes.length === 0 && sentNote ? sentNote : "None right now."}
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {bucketQuotes(quotes, bucket, now).map((q) => (
+                <li
+                  key={q.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border-2 border-border-dark p-4"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xl font-bold break-words">{q.customer}</span>
+                    <span className="block text-base text-section-dark-fg/80">
+                      {q.number} · {q.service}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xl font-bold tabular-nums">
+                    {formatCents(q.totalCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {accepted.length > 0 && (
         <>

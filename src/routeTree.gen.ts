@@ -29,6 +29,7 @@ import { Route as AppInstallRouteImport } from './routes/app.install'
 import { Route as AppMoneyRouteImport } from './routes/app.money'
 import { Route as AppQuotesRouteImport } from './routes/app.quotes'
 import { Route as AppRequestsRouteImport } from './routes/app.requests'
+import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
 import { Route as BlogChoosingCarWrapFinishesRouteImport } from './routes/blog.choosing-car-wrap-finishes'
@@ -135,6 +136,11 @@ const AppRequestsRoute = AppRequestsRouteImport.update({
   path: '/requests',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWelcomeRoute = AppWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDemoRoute = AppDemoRouteImport.update({
   id: '/app_/demo',
   path: '/app/demo',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/welcome': typeof AppWelcomeRoute
   '/app_/demo': typeof AppDemoRoute
   '/app_/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
@@ -266,6 +275,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/welcome'
     | '/app/demo'
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
@@ -292,6 +302,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/welcome'
     | '/app/demo'
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/welcome'
     | '/app_/demo'
     | '/app_/login'
     | '/blog/choosing-car-wrap-finishes'
@@ -491,6 +503,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRequestsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/welcome': {
+      id: '/app/welcome'
+      path: '/welcome'
+      fullPath: '/app/welcome'
+      preLoaderRoute: typeof AppWelcomeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app_/demo': {
       id: '/app_/demo'
       path: '/app/demo'
@@ -535,6 +554,7 @@ interface AppRouteChildren {
   AppMoneyRoute: typeof AppMoneyRoute
   AppQuotesRoute: typeof AppQuotesRoute
   AppRequestsRoute: typeof AppRequestsRoute
+  AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -544,6 +564,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoneyRoute: AppMoneyRoute,
   AppQuotesRoute: AppQuotesRoute,
   AppRequestsRoute: AppRequestsRoute,
+  AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

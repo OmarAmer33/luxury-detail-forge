@@ -282,10 +282,35 @@ export function makeDemoQuotes(now: number = Date.now()): SentQuote[] {
         { type: "expired", at: at(2) },
       ],
     },
+    {
+      id: "q-s-6",
+      number: "E-D106",
+      customer: "Grace Okafor",
+      email: "grace.o@example.com",
+      service: "Interior Detail",
+      totalCents: 21318,
+      dueDate: due(10),
+      events: [
+        { type: "sent", at: at(6) },
+        { type: "accepted", at: at(2) },
+        { type: "invoiced", at: at(1) },
+      ],
+    },
+  ];
+}
+
+/** Invented payments for the Money demo. */
+export function makeDemoPayments(now: number = Date.now()): Payment[] {
+  const at = (days: number) => new Date(now - days * 86_400_000).toISOString();
+  return [
+    { id: "p-1", amountCents: 21318, at: at(0.5) },
+    { id: "p-2", amountCents: 18650, at: at(1.5) },
+    { id: "p-3", amountCents: 9500, at: at(40) },
   ];
 }
 
 import type { SavedDraft } from "./quote-drafts";
+import type { Payment } from "./money";
 import { STATE_TAX_ID } from "./quotes";
 
 /** A part-priced PPF draft he left 20 minutes ago, to show a restored draft. */

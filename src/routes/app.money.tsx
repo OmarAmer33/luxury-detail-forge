@@ -1,10 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { MoneyView } from "@/components/owner/MoneyView";
+import { moneySummary } from "@/lib/owner/money";
 
 export const Route = createFileRoute("/app/money")({
-  component: () => (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-center">
-      <h1 className="text-3xl font-bold">Money</h1>
-      <p className="text-lg text-section-dark-fg/70">Coming soon</p>
-    </div>
-  ),
+  component: MoneyPage,
 });
+
+function MoneyPage() {
+  const navigate = useNavigate();
+  // Wave isn't linked and diary entries carry no price: every figure says so
+  // instead of showing $0. Wire Wave data in here once the link exists.
+  const summary = moneySummary({ wave: null, bookedCount: null }, Date.now());
+  return (
+    <MoneyView
+      summary={summary}
+      onBucket={(bucket) => navigate({ to: "/app/quotes", search: { bucket } })}
+    />
+  );
+}

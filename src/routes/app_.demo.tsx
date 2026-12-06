@@ -6,7 +6,10 @@ import { isDemoHost } from "@/lib/owner/demo-host";
 import { endTimeFor } from "@/lib/owner/durations";
 import { nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
-import { AppChrome } from "@/components/owner/AppChrome";
+import { AppChrome, type DemoScreen } from "@/components/owner/AppChrome";
+import { MoneyView } from "@/components/owner/MoneyView";
+import { WelcomeView } from "@/components/owner/WelcomeView";
+import { moneySummary, type Bucket } from "@/lib/owner/money";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
@@ -37,6 +40,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoDrafts,
     makeDemoConversations,
     makeDemoThreads,
+    makeDemoPayments,
   } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -48,12 +52,14 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     drafts: makeDemoDrafts(checkedAt),
     conversations: makeDemoConversations(checkedAt),
     threads: makeDemoThreads(checkedAt),
+    payments: makeDemoPayments(checkedAt),
     checkedAt,
   };
 });
 
 type DemoSearch = {
-  screen?: "today" | "requests" | "quotes" | "inbox";
+  screen?: DemoScreen;
+  bucket?: Bucket;
   day?: "empty";
   inquiry?: string;
 };
@@ -63,8 +69,13 @@ export const Route = createFileRoute("/app_/demo")({
     ...(s["screen"] === "requests" ||
     s["screen"] === "today" ||
     s["screen"] === "quotes" ||
-    s["screen"] === "inbox"
+    s["screen"] === "inbox" ||
+    s["screen"] === "money" ||
+    s["screen"] === "welcome"
       ? { screen: s["screen"] }
+      : {}),
+    ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
+      ? { bucket: s["bucket"] }
       : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
@@ -99,9 +110,10 @@ function DemoPage() {
     drafts,
     conversations,
     threads,
+    payments,
     checkedAt,
   } = Route.useLoaderData();
-  const { screen = "today", day, inquiry } = Route.useSearch();
+  const { screen = "today", day, inquiry, bucket } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
@@ -131,10 +143,23 @@ function DemoPage() {
   const empty = day === "empty";
   return (
     <AppChrome
-      demo={{ screen, onScreen: (next) => navigate({ search: (p) => ({ ...p, screen: next }) }) }}
+      demo={{ screen, onScreen: (next) =>
+          navigate({ search: ({ bucket: _drop, ...p }) => ({ ...p, screen: next }) }), }}
       lastFetched={checkedAt}
     >
-      {screen === "inbox" ? (
+      {screen === "welcome" ? (
+        <WelcomeView onDone={() => navigate({ search: (p) => ({ ...p, screen: "today" }) })} />
+      ) : screen === "money" ? (
+        <MoneyView
+          summary={moneySummary(
+            empty
+              ? { wave: { quotes: [], payments: [] }, bookedCount: 0 }
+              : { wave: { quotes, payments }, bookedCount: jobs.length },
+            checkedAt,
+          )}
+          onBucket={(b) => navigate({ search: (p) => ({ ...p, screen: "quotes", bucket: b }) })}
+        />
+      ) : screen === "inbox" ? (
         <InboxView
           conversations={empty ? [] : conversations}
           now={checkedAt}
@@ -162,6 +187,7 @@ function DemoPage() {
           drafts={empty ? [] : drafts}
           saveDraft={async () => undefined}
           {...(inquiry ? { openId: inquiry } : {})}
+          {...(bucket ? { bucket } : {})}
         />
       ) : screen === "today" ? (
         <TodayView

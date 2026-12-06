@@ -124,14 +124,18 @@ test("demo is refused on every non-preview host", () => {
     "evil-lovable.app",
     "lovable.app",
     "localhost.evil.com",
+    // The published address: must never rely on its redirect to the custom domain.
+    "top-elite-auto.lovable.app",
+    "TOP-ELITE-AUTO.lovable.app.",
+    "top-elite-auto.lovable.app:443",
     "",
     null,
     undefined,
   ])
     expect({ h, ok: isDemoHost(h) }).toEqual({ h, ok: false });
   for (const h of [
-    "top-elite-auto.lovable.app",
     "id-preview-1--abc.lovable.app",
+    "id-preview--1f172757-97e6-47a0-82b8-6b4008559e2e.lovable.app",
     "localhost:8080",
     "LOCALHOST",
   ])
