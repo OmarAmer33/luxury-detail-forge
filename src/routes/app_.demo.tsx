@@ -1,5 +1,5 @@
 import { ownerHeadMeta } from "@/lib/owner/head";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { useState } from "react";
@@ -200,6 +200,15 @@ function DemoPage() {
           actions={actions}
           onRefresh={() => undefined}
           onQuote={(r) => navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })}
+          help={
+            <Link
+              to="/app/demo"
+              search={(p) => ({ ...p, screen: "welcome" })}
+              className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
+            >
+              Help
+            </Link>
+          }
         />
       ) : (
         <RequestsView
