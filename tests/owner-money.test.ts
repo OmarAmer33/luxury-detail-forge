@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  BOOKED_NO_PRICE,
+  BOOKED_NOT_LOADED,
+  BOOKED_NOTE,
   WAVE_NOT_LINKED,
   bucketQuotes,
   moneySummary,
@@ -35,12 +36,12 @@ test("without Wave every figure says what is missing, never $0", () => {
   const s = moneySummary({ wave: null, bookedCount: null }, NOW);
   for (const f of [s.quoted, s.accepted, s.collected, ...s.buckets.map((b) => b.figure)])
     expect(f).toEqual({ kind: "missing", reason: WAVE_NOT_LINKED });
-  expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NO_PRICE });
+  expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NOT_LOADED });
 });
 
-test("booked shows its job count but never a made-up total", () => {
+test("booked is a plain job count with a quiet note, never a made-up total", () => {
   const s = moneySummary({ wave: { quotes: [], payments: [] }, bookedCount: 4 }, NOW);
-  expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NO_PRICE, count: 4 });
+  expect(s.booked).toEqual({ kind: "count", count: 4, note: BOOKED_NOTE });
 });
 
 test("every weekly figure carries its count and counts only this week", () => {

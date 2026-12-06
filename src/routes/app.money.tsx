@@ -8,8 +8,8 @@ export const Route = createFileRoute("/app/money")({
 
 function MoneyPage() {
   const navigate = useNavigate();
-  // Wave isn't linked and diary entries carry no price: every figure says so
-  // instead of showing $0. Wire Wave data in here once the link exists.
+  // Wave isn't linked and this week's job count isn't wired to the diary yet, so
+  // every figure says what is missing instead of showing $0. Wire Wave data in here once the link exists.
   const summary = moneySummary({ wave: null, bookedCount: null }, Date.now());
   return (
     <MoneyView

@@ -19,6 +19,13 @@ function Tile({ label, figure, one, many }: { label: string; figure: Figure; one
           </p>
           <p className="text-base font-semibold">{plural(figure.count, one, many)}</p>
         </>
+      ) : figure.kind === "count" ? (
+        <>
+          <p className="mt-1 text-[clamp(1.25rem,6.2vw,1.875rem)] font-bold whitespace-nowrap tabular-nums">
+            {plural(figure.count, one, many)}
+          </p>
+          <p className="text-base text-section-dark-fg/70">{figure.note}</p>
+        </>
       ) : (
         <>
           {figure.count !== undefined && (

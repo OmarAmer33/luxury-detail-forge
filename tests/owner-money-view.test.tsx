@@ -1,0 +1,34 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MoneyView } from "../src/components/owner/MoneyView";
+import { BOOKED_NOTE, moneySummary } from "../src/lib/owner/money";
+
+// Wednesday 9 Dec 2026, noon in New York.
+const NOW = Date.parse("2026-12-09T17:00:00Z");
+
+const render = (bookedCount: number | null, wave: boolean) =>
+  renderToStaticMarkup(
+    <MoneyView
+      summary={moneySummary(
+        wave ? { wave: { quotes: [], payments: [] }, bookedCount } : { wave: null, bookedCount },
+        NOW,
+      )}
+      onBucket={() => {}}
+    />,
+  );
+
+test("a booked job count reads as a deliberate number, not an error", () => {
+  const html = render(3, true);
+  expect(html).toContain("3 jobs");
+  expect(html).toContain(BOOKED_NOTE);
+  // The old amber explanation must not come back on any path.
+  expect(html).not.toContain("don't carry a price");
+});
+
+test("with no diary count loaded, booked says so and shows no dollar figure", () => {
+  const html = render(null, false);
+  // Rendered markup escapes the apostrophe, so check the parts either side of it.
+  expect(html).toContain("Job count isn");
+  expect(html).toContain("loaded yet");
+  expect(html).not.toContain("$0");
+});

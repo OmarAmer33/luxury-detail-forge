@@ -3,9 +3,11 @@
 import { addDays, nyInstant, nyWall, weekday } from "./time";
 import { quoteState, type SentQuote } from "./quotes";
 
-/** A figure is either a real total with its count, or says why it can't be shown. */
+/** A figure is a real total with its count, a plain count that is not money,
+ *  or it says why it can't be shown. */
 export type Figure =
   | { kind: "ok"; cents: number; count: number }
+  | { kind: "count"; count: number; note: string }
   | { kind: "missing"; reason: string; count?: number };
 
 export type Payment = { id: string; amountCents: number; at: string };
@@ -33,7 +35,9 @@ export type MoneySummary = {
 };
 
 export const WAVE_NOT_LINKED = "Wave isn't linked yet";
-export const BOOKED_NO_PRICE = "Jobs in the diary don't carry a price";
+/** Booked is a job count, not money, so it gets a quiet subtitle, not a warning. */
+export const BOOKED_NOTE = "in the diary";
+export const BOOKED_NOT_LOADED = "Job count isn't loaded yet";
 
 /** Monday 00:00 New York time of the week containing `now`, as an instant. */
 export function weekStartMs(now: number): { date: string; ms: number } {
@@ -65,11 +69,14 @@ export function bucketQuotes(qs: SentQuote[], bucket: Bucket, now: number): Sent
 export function moneySummary(src: MoneySources, now: number): MoneySummary {
   const { date, ms } = weekStartMs(now);
   const inWeek = (t: number | null) => t !== null && t >= ms && t <= now;
-  // A diary entry has no price, so booked shows its count and says why there's no total.
+  // Booked is a count, not money: a diary entry carries no price, so there is
+  // nothing to total. Once the quoting engine is live and an accepted quote
+  // becomes a booked job, booked can carry a real value — the price comes with
+  // the quote.
   const booked: Figure =
     src.bookedCount === null
-      ? { kind: "missing", reason: BOOKED_NO_PRICE }
-      : { kind: "missing", reason: BOOKED_NO_PRICE, count: src.bookedCount };
+      ? { kind: "missing", reason: BOOKED_NOT_LOADED }
+      : { kind: "count", count: src.bookedCount, note: BOOKED_NOTE };
   if (!src.wave) {
     const missing: Figure = { kind: "missing", reason: WAVE_NOT_LINKED };
     return {
