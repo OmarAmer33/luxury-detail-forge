@@ -16,3 +16,18 @@ describe("marketing chrome is not rendered on owner app routes", () => {
     expect(src.match(/<Footer \/>/g)?.length).toBe(1);
   });
 });
+
+describe("marketing tag and business data are gated off /app", () => {
+  const src = readFileSync("src/routes/__root.tsx", "utf8");
+  test("gtag scripts and structured data render only when not ownerApp", () => {
+    const gated = src.slice(src.indexOf("{!ownerApp && ("), src.indexOf("</head>"));
+    expect(gated).toContain("GTAG_SRC");
+    expect(gated).toContain("GTAG_INIT");
+    expect(gated).toContain("application/ld+json");
+    expect(src.match(/googletagmanager\.com\/gtag/g)?.length).toBe(1);
+  });
+  test("both tag ids are still configured for marketing pages", () => {
+    expect(src).toContain("gtag('config', 'G-X6RCS9SVQW')");
+    expect(src).toContain("gtag('config', 'AW-10789482788')");
+  });
+});

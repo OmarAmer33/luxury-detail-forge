@@ -1,3 +1,4 @@
+import { ownerHeadMeta } from "@/lib/owner/head";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -84,7 +85,7 @@ export const Route = createFileRoute("/app_/demo")({
   head: () => ({
     meta: [
       { title: "Demo — Top Elite Auto Shop" },
-      { name: "robots", content: "noindex, nofollow" },
+      ...ownerHeadMeta,
     ],
   }),
   component: DemoPage,

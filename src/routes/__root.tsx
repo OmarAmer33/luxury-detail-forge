@@ -161,30 +161,55 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-function RootShell({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-        <script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-X6RCS9SVQW"
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
+const GTAG_IDS = ["G-X6RCS9SVQW", "AW-10789482788"] as const;
+const GTAG_SRC = "https://www.googletagmanager.com/gtag/js?id=G-X6RCS9SVQW";
+const GTAG_INIT = `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
               gtag('config', 'G-X6RCS9SVQW');
               gtag('config', 'AW-10789482788');
-            `,
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJson) }}
-        />
+            `;
+
+/**
+ * Client-side navigation across the /app boundary. Leaving the app for a
+ * marketing page in the same tab (e.g. a 404's "Go home" link) loads the tag
+ * so that visit and any later booking conversion still count; entering the
+ * app from a marketing page switches the already-loaded tag off with Google's
+ * documented per-ID opt-out flag, and back on when he leaves.
+ */
+function syncMarketingTag(ownerApp: boolean) {
+  const w = window as unknown as Record<string, unknown>;
+  for (const id of GTAG_IDS) w[`ga-disable-${id}`] = ownerApp;
+  if (ownerApp || typeof w["gtag"] === "function") return;
+  const tag = document.createElement("script");
+  tag.async = true;
+  tag.src = GTAG_SRC;
+  document.head.appendChild(tag);
+  const init = document.createElement("script");
+  init.text = GTAG_INIT;
+  document.head.appendChild(init);
+}
+
+function RootShell({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const ownerApp = isOwnerAppPath(pathname);
+  return (
+    <html lang="en">
+      <head>
+        <HeadContent />
+        {/* Google tag + business data are marketing-only: the owner app must
+            not count his own visits or put him in his own remarketing list. */}
+        {!ownerApp && (
+          <>
+            <script async src={GTAG_SRC} />
+            <script dangerouslySetInnerHTML={{ __html: GTAG_INIT }} />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJson) }}
+            />
+          </>
+        )}
       </head>
       <body>
         {children}
@@ -215,6 +240,14 @@ function RootComponent() {
       /* never break the page */
     }
   }, [href]);
+
+  useEffect(() => {
+    try {
+      syncMarketingTag(ownerApp);
+    } catch {
+      /* never break the page */
+    }
+  }, [ownerApp]);
 
   return (
     <QueryClientProvider client={queryClient}>

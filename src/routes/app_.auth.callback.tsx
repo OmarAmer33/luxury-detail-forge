@@ -1,3 +1,4 @@
+import { ownerHeadMeta } from "@/lib/owner/head";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/app_/auth/callback")({
   validateSearch: (s: Record<string, unknown>): { email?: string } =>
     typeof s["email"] === "string" ? { email: s["email"] } : {},
   head: () => ({
-    meta: [{ title: "Signing in…" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [{ title: "Signing in — Top Elite Auto Shop" }, ...ownerHeadMeta],
   }),
   component: Callback,
 });
