@@ -6,6 +6,7 @@ import {
   confirmRequest,
   declineRequest,
   listRequests,
+  listToday,
   rescheduleRequest,
 } from "@/server/owner/requests.server";
 
@@ -20,6 +21,13 @@ export const ownerListRequests = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
     return listRequests(crmFromEnv());
+  });
+
+export const ownerToday = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertOwner(context.supabase);
+    return listToday(crmFromEnv());
   });
 
 export const ownerConfirmRequest = createServerFn({ method: "POST" })

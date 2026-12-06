@@ -58,3 +58,14 @@ export function relativeSlot(startIso: string, now: number): string {
   else words = plural(Math.abs(days), "day");
   return future ? `in ${words}` : `${words} ago`;
 }
+
+export type JobState = "done" | "now" | "next";
+
+/** A confirmed job today: finished, in progress, or still to come. */
+export function jobState(job: Pick<OwnerRequest, "startTime" | "endTime">, now: number): JobState {
+  const s = Date.parse(job.startTime);
+  const e = Date.parse(job.endTime);
+  if (e <= now) return "done";
+  if (s <= now) return "now";
+  return "next";
+}

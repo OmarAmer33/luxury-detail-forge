@@ -44,7 +44,9 @@ export function RequestsView({
   checkedAt,
   onRetry,
   actions,
+  offline = false,
 }: {
+  offline?: boolean;
   requests: OwnerRequest[] | undefined;
   status: "pending" | "error" | "success";
   checkedAt: number | null;
@@ -97,23 +99,16 @@ export function RequestsView({
           r={r}
           state={slotState(r.startTime, now)}
           now={now}
+          offline={offline}
           onOpen={(kind) => setSheet({ kind, r })}
         />
       ))}
-      {sheet?.kind === "confirm" && (
-        <ConfirmSheet r={sheet.r} onClose={close} act={actions.confirm} />
-      )}
-      {sheet?.kind === "reschedule" && (
-        <RescheduleSheet r={sheet.r} onClose={close} act={actions.reschedule} />
-      )}
-      {sheet?.kind === "decline" && (
-        <DeclineSheet r={sheet.r} onClose={close} act={actions.decline} />
-      )}
+      {sheet && <RequestSheet sheet={sheet} actions={actions} offline={offline} onClose={close} />}
     </div>
   );
 }
 
-const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: string }> = {
+export const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: string }> = {
   past: { word: "Missed", Icon: AlertTriangle, cls: "bg-red text-primary-foreground" },
   soon: { word: "Soon", Icon: Clock, cls: "bg-star-gold text-section-dark" },
   later: {
@@ -123,15 +118,40 @@ const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: st
   },
 };
 
+export type SheetKind = "confirm" | "reschedule" | "decline";
+
+/** Opens the action sheet for one request. Shared by Requests and Today. */
+export function RequestSheet({
+  sheet,
+  actions,
+  offline,
+  onClose,
+}: {
+  sheet: { kind: SheetKind; r: OwnerRequest };
+  actions: RequestActions;
+  offline: boolean;
+  onClose: () => void;
+}) {
+  if (sheet.kind === "confirm")
+    return <ConfirmSheet r={sheet.r} onClose={onClose} act={actions.confirm} offline={offline} />;
+  if (sheet.kind === "reschedule")
+    return (
+      <RescheduleSheet r={sheet.r} onClose={onClose} act={actions.reschedule} offline={offline} />
+    );
+  return <DeclineSheet r={sheet.r} onClose={onClose} act={actions.decline} offline={offline} />;
+}
+
 function RequestCard({
   r,
   state,
   now,
+  offline,
   onOpen,
 }: {
   r: OwnerRequest;
   state: SlotState;
   now: number;
+  offline: boolean;
   onOpen: (kind: "confirm" | "reschedule" | "decline") => void;
 }) {
   const label = STATE_LABEL[state];
@@ -175,12 +195,16 @@ function RequestCard({
           <p className="text-sm text-section-dark-fg/70">
             This time has gone by, so it can't be confirmed. Pick a new time.
           </p>
-          <BigButton onClick={() => onOpen("reschedule")}>Reschedule</BigButton>
+          <BigButton disabled={offline} onClick={() => onOpen("reschedule")}>
+            Reschedule
+          </BigButton>
         </>
       ) : (
         <>
-          <BigButton onClick={() => onOpen("confirm")}>Confirm</BigButton>
-          <BigButton variant="ghost" onClick={() => onOpen("reschedule")}>
+          <BigButton disabled={offline} onClick={() => onOpen("confirm")}>
+            Confirm
+          </BigButton>
+          <BigButton variant="ghost" disabled={offline} onClick={() => onOpen("reschedule")}>
             Reschedule
           </BigButton>
         </>
@@ -188,8 +212,9 @@ function RequestCard({
       <div className="mt-5 border-t border-border-dark pt-3">
         <button
           type="button"
+          disabled={offline}
           onClick={() => onOpen("decline")}
-          className="py-1 text-sm text-section-dark-fg/60 underline underline-offset-4"
+          className="py-1 text-sm disabled:opacity-50 text-section-dark-fg/60 underline underline-offset-4"
         >
           Decline request
         </button>
@@ -220,10 +245,12 @@ function ConfirmSheet({
   r,
   onClose,
   act,
+  offline,
 }: {
   r: OwnerRequest;
   onClose: () => void;
   act: RequestActions["confirm"];
+  offline: boolean;
 }) {
   const { busy, failed, run } = useRun(onClose);
   const [pick, setPick] = useState<string | null>(null);
@@ -259,7 +286,10 @@ function ConfirmSheet({
         </label>
       )}
       {failed && <p className="mb-3 text-red-soft">Couldn't confirm. Try again.</p>}
-      <BigButton disabled={!choice || busy} onClick={() => choice && run(() => act(r, choice))}>
+      <BigButton
+        disabled={!choice || busy || offline}
+        onClick={() => choice && run(() => act(r, choice))}
+      >
         {busy ? "Confirming…" : "Confirm"}
       </BigButton>
     </BottomSheet>
@@ -270,10 +300,12 @@ function RescheduleSheet({
   r,
   onClose,
   act,
+  offline,
 }: {
   r: OwnerRequest;
   onClose: () => void;
   act: RequestActions["reschedule"];
+  offline: boolean;
 }) {
   const { busy, failed, run } = useRun(onClose);
   const today = nyWall(Date.now()).date;
@@ -324,7 +356,7 @@ function RescheduleSheet({
       )}
       {failed && <p className="mb-3 text-red-soft">Couldn't move it — that time may be taken.</p>}
       <BigButton
-        disabled={!date || slot === null || busy}
+        disabled={!date || slot === null || busy || offline}
         onClick={() =>
           date && slot !== null && run(() => act(r, { date, minutes: slot, lengthMinutes }))
         }
@@ -339,10 +371,12 @@ function DeclineSheet({
   r,
   onClose,
   act,
+  offline,
 }: {
   r: OwnerRequest;
   onClose: () => void;
   act: RequestActions["decline"];
+  offline: boolean;
 }) {
   const { busy, failed, run } = useRun(onClose);
   return (
@@ -352,7 +386,7 @@ function DeclineSheet({
       </p>
       {failed && <p className="mb-3 text-red-soft">Couldn't decline. Try again.</p>}
       <div className="flex flex-col gap-3">
-        <BigButton variant="danger" disabled={busy} onClick={() => run(() => act(r))}>
+        <BigButton variant="danger" disabled={busy || offline} onClick={() => run(() => act(r))}>
           {busy ? "Declining…" : "Yes, decline"}
         </BigButton>
         <BigButton variant="ghost" onClick={onClose}>

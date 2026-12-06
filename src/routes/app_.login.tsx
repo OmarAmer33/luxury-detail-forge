@@ -4,16 +4,14 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ownerRequestLink } from "@/lib/owner/auth.functions";
 import { BigButton, OwnerFrame } from "@/components/owner/OwnerShell";
+import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
 import logo from "@/assets/logo-dark.png";
 
 export const Route = createFileRoute("/app_/login")({
   ssr: false,
   head: () => ({
-    meta: [
-      { title: "Sign in — Top Elite Auto Shop" },
-      { name: "robots", content: "noindex, nofollow" },
-      { name: "theme-color", content: "#0A0A0A" },
-    ],
+    meta: [{ title: "Sign in — Top Elite Auto Shop" }, ...ownerHeadMeta],
+    links: ownerHeadLinks,
   }),
   component: LoginPage,
 });

@@ -2,7 +2,7 @@
 // can be tested offline with a mocked fetch.
 import type { OwnerRequest } from "@/lib/owner/types";
 import { endTimeFor, type DurationChoice } from "@/lib/owner/durations";
-import { nyInstant } from "@/lib/owner/time";
+import { nyInstant, nyWall } from "@/lib/owner/time";
 import type { Crm, CrmEvent } from "./crm.server";
 
 const DAY = 86_400_000;
@@ -25,8 +25,7 @@ export function isUnconfirmed(e: CrmEvent): boolean {
   return !e.deleted && e.appointmentStatus === "new";
 }
 
-export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
-  const events = (await crm.listEvents(now - 30 * DAY, now + 120 * DAY)).filter(isUnconfirmed);
+async function enrich(crm: Crm, events: CrmEvent[]): Promise<OwnerRequest[]> {
   const vehicleId = events.length ? await crm.vehicleFieldId().catch(() => null) : null;
   const contacts = await Promise.all(
     events.map((e) => (e.contactId ? crm.getContact(e.contactId).catch(() => null) : null)),
@@ -50,6 +49,31 @@ export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerReq
       };
     })
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
+  const events = (await crm.listEvents(now - 30 * DAY, now + 120 * DAY)).filter(isUnconfirmed);
+  return enrich(crm, events);
+}
+
+const BOOKED = new Set(["confirmed", "showed"]);
+
+/** Today screen: everything unconfirmed, plus today's confirmed jobs (New York day). */
+export async function listToday(
+  crm: Crm,
+  now = Date.now(),
+): Promise<{ needs: OwnerRequest[]; today: OwnerRequest[]; fetchedAt: number }> {
+  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  const today = nyWall(now).date;
+  const needsEv = events.filter(isUnconfirmed);
+  const todayEv = events.filter(
+    (e) =>
+      !e.deleted &&
+      BOOKED.has(e.appointmentStatus ?? "") &&
+      nyWall(Date.parse(e.startTime)).date === today,
+  );
+  const [needs, jobs] = await Promise.all([enrich(crm, needsEv), enrich(crm, todayEv)]);
+  return { needs, today: jobs, fetchedAt: now };
 }
 
 export async function confirmRequest(

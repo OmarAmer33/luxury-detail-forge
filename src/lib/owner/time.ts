@@ -79,3 +79,12 @@ export function formatMinutes(min: number): string {
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
+
+/** "10:42 AM" in shop time. */
+export function timeOfDay(ms: number): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: OWNER_TZ,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+}

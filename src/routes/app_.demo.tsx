@@ -8,6 +8,8 @@ import { nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
+import { TodayView } from "@/components/owner/TodayView";
+import { useOnline } from "@/lib/owner/use-online";
 
 // Preview-only demo. The host is checked on the server, and the invented data
 // is delivered by this check, so a production host never receives it.
@@ -15,12 +17,18 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   // The URL host, not a forwarding header a caller could set.
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
-  const { makeDemoRequests } = await import("@/lib/owner/demo-fixtures");
+  const { makeDemoRequests, makeDemoJobs } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
-  return { requests: makeDemoRequests(checkedAt), checkedAt };
+  return { requests: makeDemoRequests(checkedAt), jobs: makeDemoJobs(checkedAt), checkedAt };
 });
 
+type DemoSearch = { screen?: "today" | "requests"; day?: "empty" };
+
 export const Route = createFileRoute("/app_/demo")({
+  validateSearch: (s: Record<string, unknown>): DemoSearch => ({
+    ...(s["screen"] === "requests" || s["screen"] === "today" ? { screen: s["screen"] } : {}),
+    ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
+  }),
   loader: () => loadDemo(),
   head: () => ({
     meta: [
@@ -42,7 +50,10 @@ export const Route = createFileRoute("/app_/demo")({
 });
 
 function DemoPage() {
-  const { requests: initial, checkedAt } = Route.useLoaderData();
+  const { requests: initial, jobs, checkedAt } = Route.useLoaderData();
+  const { screen = "today", day } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
   const remove = (id: string) => setRequests((rs) => rs.filter((x) => x.id !== id));
   // Local state only: no server function is called by any demo action.
@@ -67,9 +78,31 @@ function DemoPage() {
     },
     decline: async (r) => remove(r.id),
   };
+  const empty = day === "empty";
   return (
-    <AppChrome demo>
-      <RequestsView requests={requests} status="success" checkedAt={checkedAt} actions={actions} />
+    <AppChrome
+      demo={{ screen, onScreen: (next) => navigate({ search: (p) => ({ ...p, screen: next }) }) }}
+      lastFetched={checkedAt}
+    >
+      {screen === "today" ? (
+        <TodayView
+          needs={empty ? [] : requests}
+          today={empty ? [] : jobs}
+          fetchedAt={checkedAt}
+          status="success"
+          offline={!online}
+          actions={actions}
+          onRefresh={() => undefined}
+        />
+      ) : (
+        <RequestsView
+          requests={empty ? [] : requests}
+          status="success"
+          checkedAt={checkedAt}
+          actions={actions}
+          offline={!online}
+        />
+      )}
     </AppChrome>
   );
 }

@@ -1,0 +1,59 @@
+import { useRef, useState, type ReactNode } from "react";
+
+/** Pull down at the top of the screen to refresh (installed apps have no browser refresh). */
+export function PullToRefresh({
+  onRefresh,
+  children,
+}: {
+  onRefresh: () => Promise<unknown> | void;
+  children: ReactNode;
+}) {
+  const startY = useRef<number | null>(null);
+  const [pull, setPull] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const THRESHOLD = 70;
+
+  const atTop = (el: HTMLElement) =>
+    (el.closest("[data-owner-scroll]") as HTMLElement | null)?.scrollTop === 0;
+
+  return (
+    <div
+      onTouchStart={(e) => {
+        startY.current = atTop(e.currentTarget) ? (e.touches[0]?.clientY ?? null) : null;
+      }}
+      onTouchMove={(e) => {
+        if (startY.current === null || busy) return;
+        const dy = (e.touches[0]?.clientY ?? 0) - startY.current;
+        setPull(dy > 0 ? Math.min(dy * 0.5, 90) : 0);
+      }}
+      onTouchEnd={async () => {
+        const go = pull >= THRESHOLD * 0.8;
+        startY.current = null;
+        setPull(0);
+        if (go && !busy) {
+          setBusy(true);
+          try {
+            await onRefresh();
+          } finally {
+            setBusy(false);
+          }
+        }
+      }}
+    >
+      <div
+        aria-live="polite"
+        className="flex items-end justify-center overflow-hidden text-sm text-section-dark-fg/60"
+        style={{ height: busy ? 32 : pull }}
+      >
+        {busy
+          ? "Refreshing…"
+          : pull > 0
+            ? pull >= THRESHOLD * 0.8
+              ? "Let go to refresh"
+              : "Pull to refresh"
+            : null}
+      </div>
+      {children}
+    </div>
+  );
+}

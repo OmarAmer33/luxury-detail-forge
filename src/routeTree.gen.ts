@@ -25,6 +25,7 @@ import { Route as VipShowroomRouteImport } from './routes/vip-showroom'
 import { Route as WindowTintRouteImport } from './routes/window-tint'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppInboxRouteImport } from './routes/app.inbox'
+import { Route as AppInstallRouteImport } from './routes/app.install'
 import { Route as AppMoneyRouteImport } from './routes/app.money'
 import { Route as AppQuotesRouteImport } from './routes/app.quotes'
 import { Route as AppRequestsRouteImport } from './routes/app.requests'
@@ -114,6 +115,11 @@ const AppInboxRoute = AppInboxRouteImport.update({
   path: '/inbox',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInstallRoute = AppInstallRouteImport.update({
+  id: '/install',
+  path: '/install',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoneyRoute = AppMoneyRouteImport.update({
   id: '/money',
   path: '/money',
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
   '/app/inbox': typeof AppInboxRoute
+  '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
   '/app/inbox': typeof AppInboxRoute
+  '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
   '/app/inbox': typeof AppInboxRoute
+  '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/vip-showroom'
     | '/window-tint'
     | '/app/inbox'
+    | '/app/install'
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
@@ -278,6 +288,7 @@ export interface FileRouteTypes {
     | '/vip-showroom'
     | '/window-tint'
     | '/app/inbox'
+    | '/app/install'
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
@@ -304,6 +315,7 @@ export interface FileRouteTypes {
     | '/vip-showroom'
     | '/window-tint'
     | '/app/inbox'
+    | '/app/install'
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
@@ -451,6 +463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInboxRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/install': {
+      id: '/app/install'
+      path: '/install'
+      fullPath: '/app/install'
+      preLoaderRoute: typeof AppInstallRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/money': {
       id: '/app/money'
       path: '/money'
@@ -512,6 +531,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppInboxRoute: typeof AppInboxRoute
+  AppInstallRoute: typeof AppInstallRoute
   AppMoneyRoute: typeof AppMoneyRoute
   AppQuotesRoute: typeof AppQuotesRoute
   AppRequestsRoute: typeof AppRequestsRoute
@@ -520,6 +540,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppInboxRoute: AppInboxRoute,
+  AppInstallRoute: AppInstallRoute,
   AppMoneyRoute: AppMoneyRoute,
   AppQuotesRoute: AppQuotesRoute,
   AppRequestsRoute: AppRequestsRoute,

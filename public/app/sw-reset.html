@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Resetting the shop app</title>
+<style>body{margin:0;background:#0A0A0A;color:#fff;font:18px/1.5 system-ui,sans-serif;padding:48px 24px}a{color:#fff}</style>
+</head>
+<body>
+<h1>Resetting the shop app…</h1>
+<p id="msg">One moment.</p>
+<script>
+(async function () {
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.filter(function (r) { return r.scope.indexOf("/app/") !== -1; }).map(function (r) { return r.unregister(); }));
+    }
+    if (window.caches) {
+      const names = await caches.keys();
+      await Promise.all(names.filter(function (n) { return n.indexOf("owner-") === 0; }).map(function (n) { return caches.delete(n); }));
+    }
+    document.getElementById("msg").innerHTML = 'Done. <a href="/app">Open the shop app</a>.';
+  } catch (e) {
+    document.getElementById("msg").textContent = "Couldn't finish the reset. Close the app and open this page again.";
+  }
+})();
+</script>
+</body>
+</html>

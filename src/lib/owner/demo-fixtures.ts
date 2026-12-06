@@ -111,3 +111,46 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
     },
   ];
 }
+
+/** Confirmed jobs for today: one finished, one in progress, one later. */
+export function makeDemoJobs(now: number = Date.now()): OwnerRequest[] {
+  const job = (
+    id: string,
+    name: string,
+    service: string,
+    vehicle: string | null,
+    phone: string,
+    startMin: number,
+    endMin: number,
+  ): OwnerRequest => ({
+    id,
+    name,
+    service,
+    vehicle,
+    phone,
+    startTime: new Date(now + startMin * MIN).toISOString(),
+    endTime: new Date(now + endMin * MIN).toISOString(),
+    createdAt: null,
+  });
+  return [
+    job(
+      "demo-job-1",
+      "Grace Albright",
+      "Exterior Detail",
+      "2016 Mazda CX-5 — red",
+      "(555) 010-1184",
+      -240,
+      -120,
+    ),
+    job(
+      "demo-job-2",
+      "Owen Delacroix",
+      "Full Detail",
+      "2022 Chevy Tahoe — black",
+      "(555) 010-6650",
+      -60,
+      90,
+    ),
+    job("demo-job-3", "Ines Marchetti", "Window Tint", null, "(555) 010-4093", 180, 300),
+  ];
+}
