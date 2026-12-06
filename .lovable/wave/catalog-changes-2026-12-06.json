@@ -1,0 +1,388 @@
+{
+  "mutationDocument": "ApplyCatalogChangeSet",
+  "verificationQuery": "CatalogVerification",
+  "changes": [
+    {
+      "alias": "c01",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0ODA3NDEw",
+      "name": "Elite Wash (Cars)",
+      "before": {
+        "unitPrice": "99.99",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "after": {
+        "unitPrice": "99",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c02",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI4NjIwNjQ3",
+      "name": "Ceramic coating (motorcycle)",
+      "before": {
+        "unitPrice": "300",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "after": {
+        "unitPrice": "350",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c03",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTQyMDUxMzY0",
+      "name": "2-Year Ceramic Coating",
+      "before": {
+        "unitPrice": null,
+        "isArchived": null,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "950",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productCreate",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c04",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI5Mjc0ODE4",
+      "name": "PPF",
+      "before": {
+        "unitPrice": "9000",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "9000",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c05",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2NDY1ODM2",
+      "name": "Fire Rig",
+      "before": {
+        "unitPrice": "475",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "475",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c06",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4ODUzNDAy",
+      "name": "Elite UFD SUVs XL",
+      "before": {
+        "unitPrice": "415",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "415",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c07",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1MjY2NzAw",
+      "name": "Chrome Around windows",
+      "before": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c08",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4ODUzMzU4",
+      "name": "Elite UFD SUVs",
+      "before": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c09",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI0OTk4NTIw",
+      "name": "Elite Union County Full Detail",
+      "before": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "375",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c10",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM1NTk0ODYz",
+      "name": "Disassemble/Search for cause of oder",
+      "before": {
+        "unitPrice": "150",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "150",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c11",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM0MzkzMjc0",
+      "name": "Window Tint (front windows)",
+      "before": {
+        "unitPrice": "150",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "150",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c12",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4NDY3NTk0",
+      "name": "Ghost letter/Ahesive removal",
+      "before": {
+        "unitPrice": "120",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "120",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c13",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTI2NDE1MTY4",
+      "name": "Adhesive removal.",
+      "before": {
+        "unitPrice": "50",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "50",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c14",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM4MzUzNzU3",
+      "name": "Interior vacuum and wipe down",
+      "before": {
+        "unitPrice": "50",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "50",
+        "isArchived": false,
+        "taxes": [
+          {
+            "id": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1NhbGVzVGF4OjE5NjQzNTk1ODE=",
+            "name": "State Tax",
+            "rate": "0.06625"
+          }
+        ]
+      },
+      "mutation": "productPatch",
+      "didSucceed": true,
+      "inputErrors": null
+    },
+    {
+      "alias": "c15",
+      "productId": "QnVzaW5lc3M6NWJmOTkzNzMtZWMxNC00N2UzLWFhZDEtY2NhODY4Y2NiMDVkO1Byb2R1Y3Q6MTM2Mzk3ODYx",
+      "name": "Interior vac and wipe down",
+      "before": {
+        "unitPrice": "0",
+        "isArchived": false,
+        "taxes": []
+      },
+      "after": {
+        "unitPrice": "0",
+        "isArchived": false,
+        "taxes": []
+      },
+      "mutation": "productArchive",
+      "didSucceed": null,
+      "inputErrors": null,
+      "error": {
+        "extensions": {
+          "code": 403,
+          "id": "06d279d9-7d1d-4aa3-9a11-16856b2ebc4a"
+        },
+        "message": "{\"related\": {\"related\": [{\"item\": \"Invoice 142\", \"item_url\": \"https://next.waveapps.com/5bf99373-ec14-47e3-aad1-cca868ccb05d/invoices/2565709106098783458/view\"}], \"total_found\": 1}}",
+        "locations": [
+          {
+            "line": 1,
+            "column": 2641
+          }
+        ],
+        "path": [
+          "c15"
+        ]
+      }
+    }
+  ]
+}
