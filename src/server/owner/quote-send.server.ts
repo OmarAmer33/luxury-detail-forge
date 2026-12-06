@@ -29,6 +29,8 @@ export async function sendQuote(input: {
     quoteHash: hash,
   });
   if (!ok) return { sent: false, reason: "bad_token" };
-  // Wave is not linked: there is deliberately no Wave call here yet.
+  // Wave is not linked: there is deliberately no Wave call here yet. When it
+  // succeeds, clear the draft with clearDraftIfAllowed(..., "sent"), which keeps
+  // any draft holding a price he typed.
   return { sent: false, reason: "not_connected" };
 }

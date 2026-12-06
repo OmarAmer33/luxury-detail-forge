@@ -1,0 +1,134 @@
+// Inbox logic: pure and offline. CRM shapes are normalised here so the screen
+// never depends on the provider's field names.
+
+export type Conversation = {
+  id: string;
+  contactId: string | null;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  preview: string;
+  lastAt: string; // ISO
+  lastDirection: "inbound" | "outbound";
+};
+
+export type Message = {
+  id: string;
+  direction: "inbound" | "outbound";
+  body: string;
+  at: string; // ISO
+};
+
+/** More than this long without a reply earns the overdue badge. */
+export const OVERDUE_AFTER_MIN = 60;
+
+// Message types that carry text he can read and answer. Calls and activity
+// entries are left out: call tracking is not set up.
+const TEXT_TYPES = new Set([
+  "TYPE_SMS",
+  "SMS",
+  "TYPE_EMAIL",
+  "Email",
+  "TYPE_WEBCHAT",
+  "TYPE_LIVE_CHAT",
+  "TYPE_FACEBOOK",
+  "TYPE_INSTAGRAM",
+  "TYPE_WHATSAPP",
+  "TYPE_GMB",
+]);
+
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+function toIso(v: unknown): string | null {
+  const t = typeof v === "number" ? v : typeof v === "string" ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+export function normalizeConversation(raw: unknown): Conversation | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r["id"]);
+  const lastAt = toIso(r["lastMessageDate"] ?? r["dateUpdated"]);
+  const type = str(r["lastMessageType"]);
+  if (!id || !lastAt) return null;
+  if (type && !TEXT_TYPES.has(type)) return null;
+  return {
+    id,
+    contactId: str(r["contactId"]),
+    name: str(r["fullName"]) ?? str(r["contactName"]) ?? str(r["phone"]) ?? "Unknown customer",
+    phone: str(r["phone"]),
+    email: str(r["email"]),
+    preview: str(r["lastMessageBody"]) ?? "",
+    lastAt,
+    lastDirection: r["lastMessageDirection"] === "outbound" ? "outbound" : "inbound",
+  };
+}
+
+export function normalizeMessage(raw: unknown): Message | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r["id"]);
+  const body = str(r["body"]);
+  const at = toIso(r["dateAdded"]);
+  const type = str(r["messageType"]);
+  if (!id || !body || !at || (type && !TEXT_TYPES.has(type))) return null;
+  return { id, body, at, direction: r["direction"] === "outbound" ? "outbound" : "inbound" };
+}
+
+/** Minutes the customer has waited for a reply; null once he has answered. */
+export function waitingMinutes(c: Conversation, now: number): number | null {
+  if (c.lastDirection !== "inbound") return null;
+  return Math.max(0, Math.floor((now - Date.parse(c.lastAt)) / 60000));
+}
+
+export function isOverdue(c: Conversation, now: number): boolean {
+  const w = waitingMinutes(c, now);
+  return w !== null && w > OVERDUE_AFTER_MIN;
+}
+
+export function waitingLabel(min: number): string {
+  if (min < 1) return "Waiting just now";
+  if (min < 60) return `Waiting ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) {
+    const m = min % 60;
+    return `Waiting ${h} hr${m ? ` ${m} min` : ""}`;
+  }
+  const d = Math.floor(h / 24);
+  return `Waiting ${d} day${d === 1 ? "" : "s"}`;
+}
+
+/** Newest first. */
+export function sortConversations(cs: Conversation[]): Conversation[] {
+  return [...cs].sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt));
+}
+
+const digits = (p: string | null) => (p ? p.replace(/\D/g, "").slice(-10) : "");
+
+export type OpenQuote = { label: string; email: string | null; phone: string | null };
+
+/** The open quote for this customer, matched by email or phone. */
+export function openQuoteFor(c: Conversation, quotes: OpenQuote[]): OpenQuote | null {
+  const email = c.email?.toLowerCase() ?? "";
+  const phone = digits(c.phone);
+  return (
+    quotes.find(
+      (q) =>
+        (email && q.email?.toLowerCase() === email) ||
+        (phone.length === 10 && digits(q.phone) === phone),
+    ) ?? null
+  );
+}
+
+export const MAX_REPLY_CHARS = 1000;
+
+export function cleanReply(text: string): string | null {
+  const t = text.trim();
+  return t && t.length <= MAX_REPLY_CHARS ? t : null;
+}
+
+/** A tel: link that dials the number. */
+export function telHref(phone: string): string {
+  const d = phone.replace(/[^\d+]/g, "");
+  return `tel:${d}`;
+}

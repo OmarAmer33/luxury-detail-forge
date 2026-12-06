@@ -10,6 +10,7 @@ import { AppChrome } from "@/components/owner/AppChrome";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
+import { InboxView } from "@/components/owner/InboxView";
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { useOnline } from "@/lib/owner/use-online";
 
@@ -28,8 +29,15 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   // The URL host, not a forwarding header a caller could set.
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
-  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes, makeDemoDrafts } =
-    await import("@/lib/owner/demo-fixtures");
+  const {
+    makeDemoRequests,
+    makeDemoJobs,
+    makeDemoInquiries,
+    makeDemoQuotes,
+    makeDemoDrafts,
+    makeDemoConversations,
+    makeDemoThreads,
+  } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
     requests: makeDemoRequests(checkedAt),
@@ -38,15 +46,24 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     quotes: makeDemoQuotes(checkedAt),
     map: await loadQuoteMap(),
     drafts: makeDemoDrafts(checkedAt),
+    conversations: makeDemoConversations(checkedAt),
+    threads: makeDemoThreads(checkedAt),
     checkedAt,
   };
 });
 
-type DemoSearch = { screen?: "today" | "requests" | "quotes"; day?: "empty"; inquiry?: string };
+type DemoSearch = {
+  screen?: "today" | "requests" | "quotes" | "inbox";
+  day?: "empty";
+  inquiry?: string;
+};
 
 export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
-    ...(s["screen"] === "requests" || s["screen"] === "today" || s["screen"] === "quotes"
+    ...(s["screen"] === "requests" ||
+    s["screen"] === "today" ||
+    s["screen"] === "quotes" ||
+    s["screen"] === "inbox"
       ? { screen: s["screen"] }
       : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
@@ -80,6 +97,8 @@ function DemoPage() {
     quotes,
     map,
     drafts,
+    conversations,
+    threads,
     checkedAt,
   } = Route.useLoaderData();
   const { screen = "today", day, inquiry } = Route.useSearch();
@@ -115,7 +134,24 @@ function DemoPage() {
       demo={{ screen, onScreen: (next) => navigate({ search: (p) => ({ ...p, screen: next }) }) }}
       lastFetched={checkedAt}
     >
-      {screen === "quotes" ? (
+      {screen === "inbox" ? (
+        <InboxView
+          conversations={empty ? [] : conversations}
+          now={checkedAt}
+          openQuotes={quotes
+            .filter(
+              (q) => !q.events.some((e) => ["accepted", "declined", "expired"].includes(e.type)),
+            )
+            .map((q) => ({ label: `${q.number} · ${q.service}`, email: q.email, phone: null }))}
+          offline={!online}
+          onOpenQuote={() => navigate({ search: (p) => ({ ...p, screen: "quotes" }) })}
+          actions={{
+            // Local only: demo replies never leave the page.
+            loadThread: async (c) => threads[c.id] ?? [],
+            sendReply: async () => ({ sent: true }),
+          }}
+        />
+      ) : screen === "quotes" ? (
         <QuotesView
           inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
           quotes={empty ? [] : quotes}

@@ -90,6 +90,42 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_set_prices: {
+        Row: {
+          inquiry_id: string
+          line_key: string
+          line_name: string
+          owner_id: string
+          quantity: number
+          service: string | null
+          set_at: string
+          size: string | null
+          unit_cents: number
+        }
+        Insert: {
+          inquiry_id: string
+          line_key: string
+          line_name: string
+          owner_id?: string
+          quantity?: number
+          service?: string | null
+          set_at?: string
+          size?: string | null
+          unit_cents: number
+        }
+        Update: {
+          inquiry_id?: string
+          line_key?: string
+          line_name?: string
+          owner_id?: string
+          quantity?: number
+          service?: string | null
+          set_at?: string
+          size?: string | null
+          unit_cents?: number
+        }
+        Relationships: []
+      }
       quote_audit_log: {
         Row: {
           action: string

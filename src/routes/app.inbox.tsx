@@ -1,10 +1,53 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { ownerListConversations, ownerSendReply, ownerThread } from "@/lib/owner/inbox.functions";
+import { ownerListDrafts } from "@/lib/owner/quotes.functions";
+import { ownerListRequests } from "@/lib/owner/requests.functions";
+import type { OpenQuote } from "@/lib/owner/inbox";
+import { useOnline } from "@/lib/owner/use-online";
+import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
 
 export const Route = createFileRoute("/app/inbox")({
-  component: () => (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-center">
-      <h1 className="text-3xl font-bold">Inbox</h1>
-      <p className="text-lg text-section-dark-fg/70">Coming soon</p>
-    </div>
-  ),
+  component: InboxPage,
 });
+
+function InboxPage() {
+  const online = useOnline();
+  const navigate = useNavigate();
+  const list = useServerFn(ownerListConversations);
+  const thread = useServerFn(ownerThread);
+  const send = useServerFn(ownerSendReply);
+  const listDrafts = useServerFn(ownerListDrafts);
+  const listRequests = useServerFn(ownerListRequests);
+  const convos = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => list() });
+  const drafts = useQuery({ queryKey: ["owner", "quote-drafts"], queryFn: () => listDrafts() });
+  const requests = useQuery({ queryKey: ["owner", "requests"], queryFn: () => listRequests() });
+  if (convos.status === "pending") return <p className="mt-10 text-center text-lg">Loading…</p>;
+  if (convos.status === "error")
+    return (
+      <div>
+        <h1 className="text-3xl font-bold">Inbox</h1>
+        <p className="mt-4 text-lg">Couldn't load messages. Pull down to try again.</p>
+        <CallsNotSetUp />
+      </div>
+    );
+  // A quote is open for a customer when he has started a draft for their request.
+  const started = new Set((drafts.data ?? []).map((d) => d.inquiryId));
+  const openQuotes: OpenQuote[] = (requests.data ?? [])
+    .filter((r) => started.has(r.id))
+    .map((r) => ({ label: `${r.service} (draft)`, email: r.email ?? null, phone: r.phone }));
+  return (
+    <InboxView
+      conversations={convos.data}
+      now={Date.now()}
+      openQuotes={openQuotes}
+      offline={!online}
+      onOpenQuote={() => navigate({ to: "/app/quotes" })}
+      actions={{
+        loadThread: (c) => thread({ data: { id: c.id } }),
+        sendReply: (c, text) => send({ data: { conversationId: c.id, message: text } }),
+      }}
+    />
+  );
+}

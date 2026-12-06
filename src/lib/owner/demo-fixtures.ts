@@ -1,6 +1,7 @@
 // Invented demo requests for the preview-only /app/demo screen. Every name,
 // phone number and vehicle here is made up. Times are relative to `now`.
 import type { OwnerRequest } from "./types";
+import type { Conversation, Message } from "./inbox";
 import { addDays, nyInstant, nyWall, weekday } from "./time";
 
 const MIN = 60_000;
@@ -325,4 +326,85 @@ export function makeDemoDrafts(now: number = Date.now()): SavedDraft[] {
       ],
     },
   ];
+}
+
+// ---- Inbox -----------------------------------------------------------------
+
+/** Invented conversations: answered, waiting 20 minutes, waiting two days, and one with a quote open. */
+export function makeDemoConversations(now: number = Date.now()): Conversation[] {
+  const ago = (m: number) => new Date(now - m * MIN).toISOString();
+  return [
+    {
+      id: "c-wait-20",
+      contactId: "dc-1",
+      name: "Sofia Marquez",
+      phone: "(555) 010-3321",
+      email: "sofia.m@example.com",
+      preview: "Hi, do you have anything open Saturday morning for an interior clean?",
+      lastAt: ago(20),
+      lastDirection: "inbound",
+    },
+    {
+      id: "c-quote",
+      contactId: "dc-2",
+      name: "Hana Kobayashi",
+      phone: "(555) 010-6604",
+      email: "hana.k@example.com",
+      preview: "Got the quote, thanks. Does that price include the wheels?",
+      lastAt: ago(95),
+      lastDirection: "inbound",
+    },
+    {
+      id: "c-answered",
+      contactId: "dc-3",
+      name: "Darnell Price",
+      phone: "(555) 010-8815",
+      email: "darnell.p@example.com",
+      preview: "Yes, Thursday at 10 works. See you then.",
+      lastAt: ago(60 * 3),
+      lastDirection: "outbound",
+    },
+    {
+      id: "c-wait-2d",
+      contactId: "dc-4",
+      name: "Trevor Banks",
+      phone: "(555) 010-2290",
+      email: null,
+      preview: "How much for ceramic coating on a 2021 F-150?",
+      lastAt: ago(60 * 48),
+      lastDirection: "inbound",
+    },
+  ];
+}
+
+export function makeDemoThreads(now: number = Date.now()): Record<string, Message[]> {
+  const ago = (m: number) => new Date(now - m * MIN).toISOString();
+  const m = (id: string, direction: Message["direction"], body: string, min: number): Message => ({
+    id,
+    direction,
+    body,
+    at: ago(min),
+  });
+  return {
+    "c-wait-20": [
+      m(
+        "s1",
+        "inbound",
+        "Hi, do you have anything open Saturday morning for an interior clean?",
+        20,
+      ),
+    ],
+    "c-quote": [
+      m("h1", "inbound", "Hi, could you quote an exterior detail on my RAV4?", 60 * 24 * 6),
+      m("h2", "outbound", "Sure — I've sent the quote to your email.", 60 * 24 * 5),
+      m("h3", "inbound", "Got the quote, thanks. Does that price include the wheels?", 95),
+    ],
+    "c-answered": [
+      m("d1", "inbound", "Can I bring the Camry in this week?", 60 * 5),
+      m("d2", "outbound", "Thursday at 10 is open — does that suit?", 60 * 4),
+      m("d3", "inbound", "Perfect.", 60 * 3 + 20),
+      m("d4", "outbound", "Yes, Thursday at 10 works. See you then.", 60 * 3),
+    ],
+    "c-wait-2d": [m("t1", "inbound", "How much for ceramic coating on a 2021 F-150?", 60 * 48)],
+  };
 }

@@ -45,6 +45,7 @@ export type SaveDraft = (d: {
   inquiryId: string;
   size: VehicleSize | null;
   lines: QuoteLine[];
+  service?: string | null;
 }) => Promise<unknown>;
 
 export type PrepareSend = (
@@ -341,7 +342,7 @@ function DraftSheet({
     saver.current = createDebouncedSaver<DraftValue>(
       async (v) => {
         setSaved((s) => ({ ...s, state: "saving" }));
-        if (saveDraft) await saveDraft({ inquiryId: inquiry.id, ...v });
+        if (saveDraft) await saveDraft({ inquiryId: inquiry.id, service: inquiry.service, ...v });
         onSaved({ inquiryId: inquiry.id, ...v, updatedAt: new Date().toISOString() });
       },
       {

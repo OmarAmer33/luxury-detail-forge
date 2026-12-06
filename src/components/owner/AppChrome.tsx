@@ -21,7 +21,7 @@ const tabs = [
   { to: "/app/money", label: "Money", icon: DollarSign, exact: false },
 ] as const;
 
-type DemoScreen = "today" | "requests" | "quotes";
+type DemoScreen = "today" | "requests" | "quotes" | "inbox";
 
 const tabClass =
   "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-section-dark-fg/60";
@@ -95,7 +95,9 @@ export function AppChrome({
                   ? "requests"
                   : t.label === "Quotes"
                     ? "quotes"
-                    : null;
+                    : t.label === "Inbox"
+                      ? "inbox"
+                      : null;
             const active = screen === demo.screen;
             return (
               <button

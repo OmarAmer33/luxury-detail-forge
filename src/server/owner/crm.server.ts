@@ -5,6 +5,7 @@ const VERSION = "2021-07-28";
 export const LOCATION_ID = "JSUxqKsmjxVTSBVYfxDc";
 export const CALENDAR_ID = "kvdrEOu2P9nDoZIiMR7j";
 const CALL_TIMEOUT_MS = 8000;
+export const CONVERSATIONS_VERSION = "2021-04-15";
 
 export class CrmError extends Error {
   constructor(
@@ -36,12 +37,17 @@ export type CrmContact = {
 };
 
 export function createCrm(token: string) {
-  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function call<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    version: string = VERSION,
+  ): Promise<T> {
     const res = await fetch(`${BASE}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
-        Version: VERSION,
+        Version: version,
         Accept: "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
@@ -86,6 +92,31 @@ export function createCrm(token: string) {
         ...patch,
         toNotify: false,
       });
+    },
+    // Conversations: reads only. Replies go through inbox-send.server.ts alone.
+    async searchConversations(limit = 40): Promise<unknown[]> {
+      const q = new URLSearchParams({
+        locationId: LOCATION_ID,
+        limit: String(limit),
+        sort: "desc",
+        sortBy: "last_message_date",
+      });
+      const r = await call<{ conversations?: unknown[] }>(
+        "GET",
+        `/conversations/search?${q}`,
+        undefined,
+        CONVERSATIONS_VERSION,
+      );
+      return r.conversations ?? [];
+    },
+    async listMessages(conversationId: string): Promise<unknown[]> {
+      const r = await call<{ messages?: { messages?: unknown[] } }>(
+        "GET",
+        `/conversations/${encodeURIComponent(conversationId)}/messages?limit=50`,
+        undefined,
+        CONVERSATIONS_VERSION,
+      );
+      return r.messages?.messages ?? [];
     },
     async deleteEvent(id: string): Promise<void> {
       await call("DELETE", `/calendars/events/${encodeURIComponent(id)}`, {});

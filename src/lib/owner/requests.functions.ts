@@ -9,6 +9,7 @@ import {
   listToday,
   rescheduleRequest,
 } from "@/server/owner/requests.server";
+import { clearDraftIfAllowed } from "@/server/owner/drafts.server";
 
 const choice = z.union([
   z.object({ kind: z.literal("hours"), hours: z.number().positive().max(72) }),
@@ -65,5 +66,7 @@ export const ownerDeclineRequest = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
     await declineRequest(crmFromEnv(), data.id);
+    // A started quote for this request goes too, unless it holds a price he typed.
+    await clearDraftIfAllowed(context.supabase, context.userId, data.id, "declined");
     return { ok: true };
   });

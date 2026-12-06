@@ -6,7 +6,14 @@ import { assertOwner } from "@/server/owner/guard.server";
 import { quoteSendingEnabled } from "@/server/owner/quote-switch.server";
 import { dbTokenStore, mintSendToken } from "@/server/owner/quote-token.server";
 import { quoteHash, sendBlockers, type MapRow } from "./quotes";
-import { draftInputSchema, lineSchema, parseDraftRow, type SavedDraft } from "./quote-drafts";
+import {
+  draftInputSchema,
+  lineSchema,
+  ownerPriceRecords,
+  parseDraftRow,
+  type SavedDraft,
+} from "./quote-drafts";
+import { partitionStale } from "@/server/owner/drafts.server";
 
 export const ownerQuoteMap = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -46,7 +53,16 @@ export const ownerListDrafts = createServerFn({ method: "GET" })
       .select("inquiry_id,size,lines,updated_at")
       .eq("owner_id", context.userId);
     if (error) throw new Error("Could not load drafts");
-    return (data ?? []).map(parseDraftRow).filter((d): d is SavedDraft => d !== null);
+    const parsed = (data ?? []).map(parseDraftRow).filter((d): d is SavedDraft => d !== null);
+    // Housekeeping when he opens the list: no scheduled job runs for this.
+    const { keep, stale } = partitionStale(parsed, Date.now());
+    if (stale.length)
+      await context.supabase
+        .from("quote_drafts")
+        .delete()
+        .eq("owner_id", context.userId)
+        .in("inquiry_id", stale);
+    return keep;
   });
 
 /** Saves the whole draft (upsert by owner + inquiry). Row-level security scopes it to the owner. */
@@ -67,5 +83,16 @@ export const ownerSaveDraft = createServerFn({ method: "POST" })
       { onConflict: "owner_id,inquiry_id" },
     );
     if (error) throw new Error("Could not save the draft");
+    // Prices he typed are kept for good, separately from the draft.
+    const records = ownerPriceRecords(data, updatedAt).map((r) => ({
+      ...r,
+      owner_id: context.userId,
+    }));
+    if (records.length) {
+      const { error: priceError } = await context.supabase
+        .from("owner_set_prices")
+        .upsert(records, { onConflict: "owner_id,inquiry_id,line_key" });
+      if (priceError) throw new Error("Could not save the draft");
+    }
     return { updatedAt };
   });

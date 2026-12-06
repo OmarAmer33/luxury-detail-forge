@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi"] },
+  { ignores: ["dist", ".output", ".vinxi", ".oj-cache"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -27,6 +27,11 @@ export default tseslint.config(
             {
               group: ["**/quote-send.server", "**/quote-send.server.*"],
               message: "Nothing may import the quote send module (see AGENTS.md).",
+            },
+            {
+              group: ["**/inbox-send.server", "**/inbox-send.server.*"],
+              message:
+                "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
             },
           ],
           paths: [
@@ -70,6 +75,36 @@ export default tseslint.config(
             {
               group: ["**/quote-send.server", "**/quote-send.server.*"],
               message: "Nothing may import the quote send module (see AGENTS.md).",
+            },
+            {
+              group: ["**/inbox-send.server", "**/inbox-send.server.*"],
+              message:
+                "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The one permitted importer of the reply send module: the owner's Send tap.
+    files: ["src/lib/owner/inbox.functions.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/send-booking-email",
+                "**/send-booking-email.*",
+                "**/booking-rules",
+                "**/booking-rules.*",
+                "**/quote-send.server",
+                "**/quote-send.server.*",
+              ],
+              message:
+                "The owner app must not import the booking endpoint, its rules or the quote send module.",
             },
           ],
         },

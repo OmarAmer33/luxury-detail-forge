@@ -10,3 +10,7 @@
 - Quote sending: src/server/owner/quote-send.server.ts is the only send path and is imported by nothing (ESLint + test); webhooks, reconciliation and scheduled jobs must never reach it. It needs a single-use token bound to owner + quote hash and the QUOTES_SEND_ENABLED switch, which is forced off on every host except topeliteauto.com.
 - Quote prices map through the quote_service_map table (service × size → Wave product or manual); only State Tax may be attached to a quote line.
 - Quote drafts autosave (debounced, flushed on close/backgrounding) to quote_drafts keyed by owner + inquiry under owner-only RLS; a stored draft that fails validation is dropped rather than half-restored.
+- Draft keeping rules live in mayClearDraft (src/lib/owner/quote-drafts.ts); owner-typed prices are also upserted into owner_set_prices, which has no delete policy, so the only record of his own pricing can't be lost.
+- Stale-draft cleanup runs when he opens the drafts list, not on a schedule, to avoid polling compute.
+- Inbox replies: src/server/owner/inbox-send.server.ts is the only send path, imported solely by ownerSendReply in src/lib/owner/inbox.functions.ts, called only from the Send button (ESLint + tests/owner-inbox.test.ts); it sends once, never retries, and takes the recipient from the conversation, not the browser.
+- The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.

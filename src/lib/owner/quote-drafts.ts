@@ -17,6 +17,8 @@ export const draftInputSchema = z.object({
   inquiryId: z.string().min(1).max(200),
   size: z.enum(["car", "suv", "xl"]).nullable(),
   lines: z.array(lineSchema).max(30),
+  /** The inquiry's requested service, kept with any price he types. */
+  service: z.string().max(200).nullable().optional(),
 });
 
 export type SavedDraft = {
@@ -100,4 +102,47 @@ export function createDebouncedSaver<T>(
     flush: run,
     hasPending: () => pending !== null,
   };
+}
+
+// ---- Keeping and clearing drafts ------------------------------------------
+
+/** Untouched drafts are cleared after this long; a quote can sit for two months. */
+export const STALE_DRAFT_DAYS = 90;
+
+/** Lines carrying a price he typed himself: the only record of what he charges for that work. */
+export function ownerPricedLines(lines: QuoteLine[]): QuoteLine[] {
+  return lines.filter((l) => l.source === "owner" && l.unitCents !== null);
+}
+
+export type ClearReason = "sent" | "declined" | "stale";
+
+/**
+ * Whether a draft may be cleared. Never when it holds a price he typed;
+ * otherwise on send or decline (both confirmed acts), or after 90 untouched days.
+ */
+export function mayClearDraft(
+  draft: { lines: QuoteLine[]; updatedAt: string },
+  reason: ClearReason,
+  now: number,
+): boolean {
+  if (ownerPricedLines(draft.lines).length > 0) return false;
+  if (reason !== "stale") return true;
+  return now - Date.parse(draft.updatedAt) >= STALE_DRAFT_DAYS * 86_400_000;
+}
+
+/** Rows for the permanent owner-price record (service, size, his price, when). */
+export function ownerPriceRecords(
+  d: { inquiryId: string; size: VehicleSize | null; lines: QuoteLine[]; service?: string | null },
+  at: string,
+) {
+  return ownerPricedLines(d.lines).map((l) => ({
+    inquiry_id: d.inquiryId,
+    line_key: l.key,
+    line_name: l.name,
+    service: d.service ?? null,
+    size: d.size,
+    quantity: l.quantity,
+    unit_cents: l.unitCents as number,
+    set_at: at,
+  }));
 }
