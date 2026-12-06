@@ -3,12 +3,15 @@
 import { addDays, nyInstant, nyWall, weekday } from "./time";
 import { quoteState, type SentQuote } from "./quotes";
 
+/** A figure that can carry money, or says why it can't be shown. A bucket's
+ *  figure is always one of these — never a plain count. */
+export type MoneyFigure =
+  | { kind: "ok"; cents: number; count: number }
+  | { kind: "missing"; reason: string; count?: number };
+
 /** A figure is a real total with its count, a plain count that is not money,
  *  or it says why it can't be shown. */
-export type Figure =
-  | { kind: "ok"; cents: number; count: number }
-  | { kind: "count"; count: number; note: string }
-  | { kind: "missing"; reason: string; count?: number };
+export type Figure = MoneyFigure | { kind: "count"; count: number; note: string };
 
 export type Payment = { id: string; amountCents: number; at: string };
 export type Bucket = "open" | "accepted" | "lapsed";
@@ -31,7 +34,7 @@ export type MoneySummary = {
   quoted: Figure;
   accepted: Figure;
   collected: Figure;
-  buckets: { bucket: Bucket; figure: Figure }[];
+  buckets: { bucket: Bucket; figure: MoneyFigure }[];
 };
 
 export const WAVE_NOT_LINKED = "Wave isn't linked yet";
@@ -48,7 +51,7 @@ export function weekStartMs(now: number): { date: string; ms: number } {
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const fig = (cents: number[]): Figure => ({ kind: "ok", cents: sum(cents), count: cents.length });
+const fig = (cents: number[]): MoneyFigure => ({ kind: "ok", cents: sum(cents), count: cents.length });
 const at = (q: SentQuote, t: string) => {
   const e = q.events.find((x) => x.type === t);
   return e ? Date.parse(e.at) : null;
@@ -78,7 +81,7 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
       ? { kind: "missing", reason: BOOKED_NOT_LOADED }
       : { kind: "count", count: src.bookedCount, note: BOOKED_NOTE };
   if (!src.wave) {
-    const missing: Figure = { kind: "missing", reason: WAVE_NOT_LINKED };
+    const missing: MoneyFigure = { kind: "missing", reason: WAVE_NOT_LINKED };
     return {
       weekStart: date,
       booked,
