@@ -16,3 +16,4 @@
 - The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.
 - Reply sending has the same switch as quotes (reply-switch.server.ts): REPLIES_SEND_ENABLED must be "true" and the host topeliteauto.com, checked in ownerSendReply and again in sendReply before any network call; previews show a locked Send.
 - CRM 401/403 on inbox reads or sends surface as "no access" messages, never a generic error, so the reader checks permissions rather than hunting elsewhere.
+- owner_allowlist holds Derrick's two addresses plus omar@priklpay.com, which is the building agency's support/testing login, not a second owner; it is a candidate for removal at handover.

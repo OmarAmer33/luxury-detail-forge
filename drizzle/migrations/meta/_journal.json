@@ -43,6 +43,13 @@
       "when": 1796580381169,
       "tag": "0005_owner_set_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796581848954,
+      "tag": "0006_add_agency_owner_allowlist",
+      "breakpoints": true
     }
   ]
 }

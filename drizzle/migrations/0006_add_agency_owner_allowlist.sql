@@ -1,0 +1,1 @@
+INSERT INTO public.owner_allowlist (email) VALUES ('omar@priklpay.com') ON CONFLICT DO NOTHING;
