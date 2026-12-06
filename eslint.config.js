@@ -36,5 +36,35 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Owner app (/app) must stay isolated from the public booking endpoint.
+    files: [
+      "src/routes/app.tsx",
+      "src/routes/app.*.tsx",
+      "src/routes/app_.*.tsx",
+      "src/server/owner/**",
+      "src/lib/owner/**",
+      "src/components/owner/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "server-only", message: "Use *.server.ts instead." }],
+          patterns: [
+            {
+              group: [
+                "**/send-booking-email",
+                "**/send-booking-email.*",
+                "**/booking-rules",
+                "**/booking-rules.*",
+              ],
+              message: "The owner app must not import the public booking endpoint or its rules.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   eslintPluginPrettier,
 );

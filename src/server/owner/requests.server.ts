@@ -1,0 +1,83 @@
+// Requests screen logic. Pure orchestration over the appointments client so it
+// can be tested offline with a mocked fetch.
+import type { OwnerRequest } from "@/lib/owner/types";
+import { endTimeFor, type DurationChoice } from "@/lib/owner/durations";
+import { nyInstant } from "@/lib/owner/time";
+import type { Crm, CrmEvent } from "./crm.server";
+
+const DAY = 86_400_000;
+
+/** "Website request — Full Detail (approx. 3 hrs) — Jane Smith" -> parts. */
+export function parseTitle(title: string | undefined): {
+  service: string | null;
+  name: string | null;
+} {
+  if (!title) return { service: null, name: null };
+  const parts = title.split(" — ");
+  if (parts.length >= 3 && parts[0] === "Website request") {
+    const service = (parts[1] ?? "").replace(/\s*\((approx\.[^)]*|duration TBD)\)\s*$/, "");
+    return { service: service || null, name: parts.slice(2).join(" — ") || null };
+  }
+  return { service: title, name: null };
+}
+
+export function isUnconfirmed(e: CrmEvent): boolean {
+  return !e.deleted && e.appointmentStatus === "new";
+}
+
+export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
+  const events = (await crm.listEvents(now - 30 * DAY, now + 120 * DAY)).filter(isUnconfirmed);
+  const vehicleId = events.length ? await crm.vehicleFieldId().catch(() => null) : null;
+  const contacts = await Promise.all(
+    events.map((e) => (e.contactId ? crm.getContact(e.contactId).catch(() => null) : null)),
+  );
+  return events
+    .map((e, i) => {
+      const c = contacts[i] ?? null;
+      const t = parseTitle(e.title);
+      const contactName =
+        c?.contactName || [c?.firstName, c?.lastName].filter(Boolean).join(" ") || null;
+      const v = vehicleId ? c?.customFields?.find((f) => f.id === vehicleId)?.value : undefined;
+      return {
+        id: e.id,
+        name: t.name ?? contactName ?? "Unknown customer",
+        service: t.service ?? "Service not given",
+        vehicle: typeof v === "string" && v ? v : null,
+        phone: c?.phone ?? null,
+        startTime: new Date(e.startTime).toISOString(),
+        endTime: new Date(e.endTime).toISOString(),
+        createdAt: e.dateAdded ? new Date(e.dateAdded).toISOString() : null,
+      };
+    })
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+export async function confirmRequest(
+  crm: Crm,
+  input: { id: string; startTime: string; choice: DurationChoice },
+): Promise<{ endTime: string }> {
+  const start = Date.parse(input.startTime);
+  const endTime = new Date(endTimeFor(start, input.choice)).toISOString();
+  await crm.updateAppointment(input.id, {
+    appointmentStatus: "confirmed",
+    startTime: new Date(start).toISOString(),
+    endTime,
+  });
+  return { endTime };
+}
+
+export async function rescheduleRequest(
+  crm: Crm,
+  input: { id: string; date: string; minutes: number; lengthMinutes: number },
+): Promise<{ startTime: string; endTime: string }> {
+  const start = nyInstant(input.date, input.minutes);
+  const startTime = new Date(start).toISOString();
+  const endTime = new Date(start + input.lengthMinutes * 60000).toISOString();
+  await crm.updateAppointment(input.id, { startTime, endTime });
+  return { startTime, endTime };
+}
+
+/** Decline deletes outright: a cancelled appointment would keep holding its slot. */
+export async function declineRequest(crm: Crm, id: string): Promise<void> {
+  await crm.deleteEvent(id);
+}

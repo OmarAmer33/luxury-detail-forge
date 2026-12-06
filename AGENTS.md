@@ -2,3 +2,6 @@
 
 - Booking persistence is the success boundary; CRM and email are bounded, best-effort operations so provider failures cannot invalidate saved bookings.
 - Booking endpoint tests run offline with mocked database, router, and fetch using Bun's built-in test runner; this prevents live bookings without adding packages.
+- Owner app code (src/routes/app*, src/server/owner, src/lib/owner, src/components/owner) never imports, calls or reuses send-booking-email or booking-rules; enforced by ESLint and tests/owner-isolation.test.ts so owner actions can never create bookings or fire conversions.
+- The owner app lives under /app with its own full-screen frame (covers the marketing Nav/Footer without editing __root.tsx); sign-in pages are app_.* routes outside the guarded layout, and access is the owner_allowlist table via is_owner().
+- Owner appointment declines delete the appointment rather than cancelling it, because cancelled appointments keep holding their slot.
