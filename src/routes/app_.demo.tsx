@@ -16,7 +16,8 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
   const { makeDemoRequests } = await import("@/lib/owner/demo-fixtures");
-  return makeDemoRequests();
+  const checkedAt = Date.now();
+  return { requests: makeDemoRequests(checkedAt), checkedAt };
 });
 
 export const Route = createFileRoute("/app_/demo")({
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/app_/demo")({
 });
 
 function DemoPage() {
-  const initial = Route.useLoaderData();
+  const { requests: initial, checkedAt } = Route.useLoaderData();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
   const remove = (id: string) => setRequests((rs) => rs.filter((x) => x.id !== id));
   // Local state only: no server function is called by any demo action.
@@ -68,7 +69,7 @@ function DemoPage() {
   };
   return (
     <AppChrome demo>
-      <RequestsView requests={requests} status="success" actions={actions} />
+      <RequestsView requests={requests} status="success" checkedAt={checkedAt} actions={actions} />
     </AppChrome>
   );
 }

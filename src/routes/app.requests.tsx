@@ -36,6 +36,7 @@ function RequestsPage() {
     <RequestsView
       requests={q.data}
       status={q.status}
+      checkedAt={q.dataUpdatedAt || null}
       onRetry={() => q.refetch()}
       actions={actions}
     />

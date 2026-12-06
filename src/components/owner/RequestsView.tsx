@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, CalendarClock, Clock } from "lucide-react";
+import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
 import { addDays, formatMinutes, nyWall, slotsFor } from "@/lib/owner/time";
@@ -39,11 +41,13 @@ const fieldClass =
 export function RequestsView({
   requests,
   status,
+  checkedAt,
   onRetry,
   actions,
 }: {
   requests: OwnerRequest[] | undefined;
   status: "pending" | "error" | "success";
+  checkedAt: number | null;
   onRetry?: () => void;
   actions: RequestActions;
 }) {
@@ -52,10 +56,25 @@ export function RequestsView({
     r: OwnerRequest;
   } | null>(null);
   const close = () => setSheet(null);
+  // Starts from the load time so server and browser render the same text, then ticks.
+  const [now, setNow] = useState(() => checkedAt ?? 0);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const sorted = requests ? sortByUrgency(requests, now) : undefined;
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-3xl font-bold">Requests</h1>
+      <div className="flex items-baseline gap-3">
+        <h1 className="text-3xl font-bold">Requests</h1>
+        {requests && (
+          <span className="text-lg font-semibold text-section-dark-fg/70">
+            {requests.length} waiting
+          </span>
+        )}
+      </div>
       {status === "pending" && <p className="text-lg text-section-dark-fg/70">Loading requests…</p>}
       {status === "error" && (
         <div className="flex flex-col gap-3">
@@ -72,35 +91,14 @@ export function RequestsView({
           No requests waiting. You're all caught up.
         </p>
       )}
-      {requests?.map((r) => (
-        <article
+      {sorted?.map((r) => (
+        <RequestCard
           key={r.id}
-          className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border-dark p-4"
-        >
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-            <h2 className="min-w-0 text-xl font-bold break-words">{r.name}</h2>
-            <span className="shrink-0 pt-1 text-sm text-section-dark-fg/60">
-              {age(r.createdAt)}
-            </span>
-          </div>
-          <p className="text-lg break-words">{r.service}</p>
-          <p className="text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
-          <p className="text-lg font-semibold">{fmtSlot(r.startTime)}</p>
-          {r.phone && (
-            <a href={`tel:${r.phone}`} className="text-base text-section-dark-fg/80 underline">
-              {r.phone}
-            </a>
-          )}
-          <BigButton onClick={() => setSheet({ kind: "confirm", r })}>Confirm</BigButton>
-          <div className="grid grid-cols-2 gap-3">
-            <BigButton variant="ghost" onClick={() => setSheet({ kind: "reschedule", r })}>
-              Reschedule
-            </BigButton>
-            <BigButton variant="danger" onClick={() => setSheet({ kind: "decline", r })}>
-              Decline
-            </BigButton>
-          </div>
-        </article>
+          r={r}
+          state={slotState(r.startTime, now)}
+          now={now}
+          onOpen={(kind) => setSheet({ kind, r })}
+        />
       ))}
       {sheet?.kind === "confirm" && (
         <ConfirmSheet r={sheet.r} onClose={close} act={actions.confirm} />
@@ -112,6 +110,91 @@ export function RequestsView({
         <DeclineSheet r={sheet.r} onClose={close} act={actions.decline} />
       )}
     </div>
+  );
+}
+
+const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: string }> = {
+  past: { word: "Missed", Icon: AlertTriangle, cls: "bg-red text-primary-foreground" },
+  soon: { word: "Soon", Icon: Clock, cls: "bg-star-gold text-section-dark" },
+  later: {
+    word: "Upcoming",
+    Icon: CalendarClock,
+    cls: "border border-border-dark text-section-dark-fg/80",
+  },
+};
+
+function RequestCard({
+  r,
+  state,
+  now,
+  onOpen,
+}: {
+  r: OwnerRequest;
+  state: SlotState;
+  now: number;
+  onOpen: (kind: "confirm" | "reschedule" | "decline") => void;
+}) {
+  const label = STATE_LABEL[state];
+  const when = relativeSlot(r.startTime, now);
+  return (
+    <article
+      data-state={state}
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${state === "past" ? "border-red" : state === "soon" ? "border-star-gold" : "border-border-dark"}`}
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <span
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold uppercase tracking-wide ${label.cls}`}
+        >
+          <label.Icon className="h-4 w-4" aria-hidden />
+          {label.word}
+        </span>
+        <span className="shrink-0 text-sm text-section-dark-fg/60">Asked {age(r.createdAt)}</span>
+      </div>
+      <h2 className="min-w-0 text-xl font-bold break-words">{r.name}</h2>
+      <p className="text-lg break-words">{r.service}</p>
+      <p className="text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+      <div>
+        <p
+          className={`text-lg font-semibold ${state === "past" ? "line-through decoration-2" : ""}`}
+        >
+          {fmtSlot(r.startTime)}
+        </p>
+        <p className="text-base font-semibold">
+          {state === "past"
+            ? `Requested time passed ${when === "now" ? "just now" : when}`
+            : `Starts ${when}`}
+        </p>
+      </div>
+      {r.phone && (
+        <a href={`tel:${r.phone}`} className="w-fit text-base text-section-dark-fg/80 underline">
+          {r.phone}
+        </a>
+      )}
+      {state === "past" ? (
+        <>
+          <p className="text-sm text-section-dark-fg/70">
+            This time has gone by, so it can't be confirmed. Pick a new time.
+          </p>
+          <BigButton onClick={() => onOpen("reschedule")}>Reschedule</BigButton>
+        </>
+      ) : (
+        <>
+          <BigButton onClick={() => onOpen("confirm")}>Confirm</BigButton>
+          <BigButton variant="ghost" onClick={() => onOpen("reschedule")}>
+            Reschedule
+          </BigButton>
+        </>
+      )}
+      <div className="mt-5 border-t border-border-dark pt-3">
+        <button
+          type="button"
+          onClick={() => onOpen("decline")}
+          className="py-1 text-sm text-section-dark-fg/60 underline underline-offset-4"
+        >
+          Decline request
+        </button>
+      </div>
+    </article>
   );
 }
 

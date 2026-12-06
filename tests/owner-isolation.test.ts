@@ -171,11 +171,11 @@ test("demo-fixtures is imported by nothing but the demo route", () => {
   expect(hits).toEqual(["src/routes/app_.demo.tsx"]);
 });
 
-test("demo fixtures are six invented requests covering the edge cases", async () => {
+test("demo fixtures are invented requests covering the edge cases", async () => {
   const { makeDemoRequests } = await import("../src/lib/owner/demo-fixtures");
   const now = Date.parse("2026-12-07T15:00:00Z");
   const rs = makeDemoRequests(now);
-  expect(rs).toHaveLength(6);
+  expect(rs).toHaveLength(9);
   expect(rs.some((r) => r.vehicle === null)).toBe(true);
   expect(rs.some((r) => r.createdAt && now - Date.parse(r.createdAt) === 40 * 60000)).toBe(true);
   expect(rs.some((r) => r.createdAt && now - Date.parse(r.createdAt) === 9 * 86400000)).toBe(true);
