@@ -144,11 +144,13 @@ function DemoPage() {
             )
             .map((q) => ({ label: `${q.number} · ${q.service}`, email: q.email, phone: null }))}
           offline={!online}
+          // The demo is preview-only, where reply sending is always off.
+          sendingEnabled={false}
           onOpenQuote={() => navigate({ search: (p) => ({ ...p, screen: "quotes" }) })}
           actions={{
             // Local only: demo replies never leave the page.
-            loadThread: async (c) => threads[c.id] ?? [],
-            sendReply: async () => ({ sent: true }),
+            loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
+            sendReply: async () => ({ sent: false, reason: "disabled" }),
           }}
         />
       ) : screen === "quotes" ? (

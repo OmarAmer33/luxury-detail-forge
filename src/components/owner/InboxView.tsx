@@ -1,24 +1,28 @@
-import { AlertTriangle, CheckCircle2, Clock, FileText, Phone, PhoneOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileText, Lock, Phone, PhoneOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   cleanReply,
   isOverdue,
   MAX_REPLY_CHARS,
+  NO_ACCESS_READ,
+  NO_ACCESS_SEND,
   openQuoteFor,
+  SEND_LOCKED,
   telHref,
   waitingLabel,
   waitingMinutes,
   type Conversation,
   type Message,
   type OpenQuote,
+  type ThreadResult,
 } from "@/lib/owner/inbox";
 import { timeOfDay } from "@/lib/owner/time";
 import { BigButton, BottomSheet } from "./OwnerShell";
 
 export type InboxActions = {
-  loadThread: (c: Conversation) => Promise<Message[]>;
+  loadThread: (c: Conversation) => Promise<ThreadResult>;
   /** Called only from the Send button. */
-  sendReply: (c: Conversation, text: string) => Promise<{ sent: boolean }>;
+  sendReply: (c: Conversation, text: string) => Promise<{ sent: boolean; reason?: string }>;
 };
 
 function when(iso: string, now: number) {
@@ -47,7 +51,9 @@ export function InboxView({
   actions,
   offline,
   onOpenQuote,
+  sendingEnabled,
 }: {
+  sendingEnabled: boolean;
   conversations: Conversation[];
   now: number;
   openQuotes: OpenQuote[];
@@ -125,6 +131,7 @@ export function InboxView({
           quote={openQuoteFor(open, openQuotes)}
           actions={actions}
           offline={offline}
+          sendingEnabled={sendingEnabled}
           onClose={() => setOpen(null)}
           {...(onOpenQuote ? { onOpenQuote } : {})}
         />
@@ -139,9 +146,11 @@ function Thread({
   quote,
   actions,
   offline,
+  sendingEnabled,
   onClose,
   onOpenQuote,
 }: {
+  sendingEnabled: boolean;
   c: Conversation;
   now: number;
   quote: OpenQuote | null;
@@ -151,15 +160,19 @@ function Thread({
   onOpenQuote?: () => void;
 }) {
   const [msgs, setMsgs] = useState<Message[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "error" | "denied">(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState(false);
+  const [sendError, setSendError] = useState<false | "error" | "denied">(false);
   useEffect(() => {
     let live = true;
     actions.loadThread(c).then(
-      (m) => live && setMsgs(m),
-      () => live && setFailed(true),
+      (r) => {
+        if (!live) return;
+        if (r.access === "denied") setFailed("denied");
+        else setMsgs(r.messages);
+      },
+      () => live && setFailed("error"),
     );
     return () => {
       live = false;
@@ -169,12 +182,15 @@ function Thread({
   }, [c.id]);
   const reply = cleanReply(text);
   async function onSend() {
-    if (!reply || sending || offline) return;
+    if (!reply || sending || offline || !sendingEnabled) return;
     setSending(true);
     setSendError(false);
     try {
       const r = await actions.sendReply(c, reply);
-      if (!r.sent) throw new Error("not sent");
+      if (!r.sent) {
+        setSendError(r.reason === "no_access" ? "denied" : "error");
+        return;
+      }
       setMsgs((m) => [
         ...(m ?? []),
         {
@@ -186,7 +202,7 @@ function Thread({
       ]);
       setText("");
     } catch {
-      setSendError(true);
+      setSendError("error");
     } finally {
       setSending(false);
     }
@@ -222,7 +238,9 @@ function Thread({
         <p className="mt-3 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
       )}
       <div className="mt-4 space-y-2" aria-live="polite">
-        {failed ? (
+        {failed === "denied" ? (
+          <p className="text-base font-semibold text-star-gold">{NO_ACCESS_READ}</p>
+        ) : failed ? (
           <p className="text-base">Couldn't load this conversation. Close and try again.</p>
         ) : msgs === null ? (
           <p className="text-base">Loading…</p>
@@ -258,18 +276,34 @@ function Thread({
       />
       {sendError && (
         <p role="alert" className="mt-2 text-base font-semibold text-red-soft">
-          Didn't send. Nothing went to the customer — try again.
+          {sendError === "denied"
+            ? NO_ACCESS_SEND
+            : "Didn't send. Nothing went to the customer — try again."}
         </p>
       )}
       <BigButton
         type="button"
         className="mt-3"
-        disabled={!reply || sending || offline}
+        disabled={!reply || sending || offline || !sendingEnabled}
         onClick={onSend}
       >
-        {offline ? "Offline — can't send" : sending ? "Sending…" : "Send text"}
+        {!sendingEnabled ? (
+          <span className="flex items-center justify-center gap-2">
+            <Lock className="h-5 w-5 shrink-0" aria-hidden /> {SEND_LOCKED}
+          </span>
+        ) : offline ? (
+          "Offline — can't send"
+        ) : sending ? (
+          "Sending…"
+        ) : (
+          "Send text"
+        )}
       </BigButton>
-      <p className="mt-2 text-sm text-section-dark-fg/60">Nothing sends until you tap Send.</p>
+      <p className="mt-2 text-sm text-section-dark-fg/60">
+        {sendingEnabled
+          ? "Nothing sends until you tap Send."
+          : "This is a preview copy of the app, so sending is switched off and no customer can be texted from here."}
+      </p>
     </BottomSheet>
   );
 }

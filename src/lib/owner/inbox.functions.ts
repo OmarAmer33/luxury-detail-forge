@@ -1,36 +1,59 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
+import { CrmError } from "@/server/owner/crm.server";
+import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 import {
   MAX_REPLY_CHARS,
   normalizeConversation,
   normalizeMessage,
   sortConversations,
   type Conversation,
+  type InboxList,
   type Message,
+  type ThreadResult,
 } from "./inbox";
+
+// The URL host, not a forwarding header a caller could set.
+const hostName = () => new URL(getRequest().url).hostname;
+// The provider refused on permissions (not an outage).
+const isRefused = (e: unknown) => e instanceof CrmError && (e.status === 401 || e.status === 403);
 
 export const ownerListConversations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<Conversation[]> => {
+  .handler(async ({ context }): Promise<InboxList> => {
     await assertOwner(context.supabase);
-    const raw = await crmFromEnv().searchConversations();
-    return sortConversations(
-      raw.map(normalizeConversation).filter((c): c is Conversation => c !== null),
-    );
+    const sendingEnabled = repliesSendingEnabled(process.env["REPLIES_SEND_ENABLED"], hostName());
+    try {
+      const raw = await crmFromEnv().searchConversations();
+      const conversations = sortConversations(
+        raw.map(normalizeConversation).filter((c): c is Conversation => c !== null),
+      );
+      return { access: "ok", conversations, sendingEnabled };
+    } catch (e) {
+      if (isRefused(e)) return { access: "denied", conversations: [], sendingEnabled };
+      throw e;
+    }
   });
 
 export const ownerThread = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().min(1).max(100) }).parse(d))
-  .handler(async ({ context, data }): Promise<Message[]> => {
+  .handler(async ({ context, data }): Promise<ThreadResult> => {
     await assertOwner(context.supabase);
-    const raw = await crmFromEnv().listMessages(data.id);
-    return raw
-      .map(normalizeMessage)
-      .filter((m): m is Message => m !== null)
-      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    try {
+      const raw = await crmFromEnv().listMessages(data.id);
+      const messages = raw
+        .map(normalizeMessage)
+        .filter((m): m is Message => m !== null)
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+      return { access: "ok", messages };
+    } catch (e) {
+      if (isRefused(e)) return { access: "denied", messages: [] };
+      throw e;
+    }
   });
 
 /** Sends one reply he typed and tapped Send on. The only caller of inbox-send. */
@@ -47,7 +70,11 @@ export const ownerSendReply = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
     const token = process.env["GHL_PRIVATE_INTEGRATION_TOKEN"];
+    const flag = process.env["REPLIES_SEND_ENABLED"];
+    const host = hostName();
+    if (!repliesSendingEnabled(flag, host))
+      return { sent: false as const, reason: "disabled" as const };
     if (!token) return { sent: false as const, reason: "failed" as const };
     const { sendReply } = await import("@/server/owner/inbox-send.server");
-    return sendReply(token, data);
+    return sendReply(token, { ...data, flag, host });
   });

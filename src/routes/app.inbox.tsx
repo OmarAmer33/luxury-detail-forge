@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ownerListConversations, ownerSendReply, ownerThread } from "@/lib/owner/inbox.functions";
 import { ownerListDrafts } from "@/lib/owner/quotes.functions";
 import { ownerListRequests } from "@/lib/owner/requests.functions";
-import type { OpenQuote } from "@/lib/owner/inbox";
+import { NO_ACCESS_READ, type OpenQuote } from "@/lib/owner/inbox";
 import { useOnline } from "@/lib/owner/use-online";
 import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
 
@@ -32,6 +32,14 @@ function InboxPage() {
         <CallsNotSetUp />
       </div>
     );
+  if (convos.data.access === "denied")
+    return (
+      <div>
+        <h1 className="text-3xl font-bold">Inbox</h1>
+        <p className="mt-4 text-lg font-semibold text-star-gold">{NO_ACCESS_READ}</p>
+        <CallsNotSetUp />
+      </div>
+    );
   // A quote is open for a customer when he has started a draft for their request.
   const started = new Set((drafts.data ?? []).map((d) => d.inquiryId));
   const openQuotes: OpenQuote[] = (requests.data ?? [])
@@ -39,7 +47,8 @@ function InboxPage() {
     .map((r) => ({ label: `${r.service} (draft)`, email: r.email ?? null, phone: r.phone }));
   return (
     <InboxView
-      conversations={convos.data}
+      conversations={convos.data.conversations}
+      sendingEnabled={convos.data.sendingEnabled}
       now={Date.now()}
       openQuotes={openQuotes}
       offline={!online}

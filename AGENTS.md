@@ -14,3 +14,5 @@
 - Stale-draft cleanup runs when he opens the drafts list, not on a schedule, to avoid polling compute.
 - Inbox replies: src/server/owner/inbox-send.server.ts is the only send path, imported solely by ownerSendReply in src/lib/owner/inbox.functions.ts, called only from the Send button (ESLint + tests/owner-inbox.test.ts); it sends once, never retries, and takes the recipient from the conversation, not the browser.
 - The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.
+- Reply sending has the same switch as quotes (reply-switch.server.ts): REPLIES_SEND_ENABLED must be "true" and the host topeliteauto.com, checked in ownerSendReply and again in sendReply before any network call; previews show a locked Send.
+- CRM 401/403 on inbox reads or sends surface as "no access" messages, never a generic error, so the reader checks permissions rather than hunting elsewhere.

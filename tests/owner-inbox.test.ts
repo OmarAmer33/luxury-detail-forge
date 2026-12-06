@@ -21,6 +21,7 @@ import {
 } from "../src/lib/owner/inbox";
 
 const ROOT = resolve(import.meta.dir, "..");
+const LIVE = { flag: "true", host: "topeliteauto.com" } as const;
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-12-06T18:00:00Z");
 const MAP: MapRow[] = [
@@ -218,12 +219,18 @@ test("a reply makes exactly one send, to the conversation's own contact, and nev
     return new Response("boom", { status: 500 });
   }) as unknown as typeof fetch;
   const { sendReply } = await import("../src/server/owner/inbox-send.server");
-  expect(await sendReply("offline", { conversationId: "conv-1", message: "   " })).toEqual({
-    sent: false,
-    reason: "empty",
-  });
+  expect(await sendReply("offline", { conversationId: "conv-1", message: "   ", ...LIVE })).toEqual(
+    {
+      sent: false,
+      reason: "empty",
+    },
+  );
   expect(calls).toHaveLength(0);
-  const r = await sendReply("offline", { conversationId: "conv-1", message: " On my way " });
+  const r = await sendReply("offline", {
+    conversationId: "conv-1",
+    message: " On my way ",
+    ...LIVE,
+  });
   expect(r).toEqual({ sent: false, reason: "failed" });
   const posts = calls.filter((c) => c.method === "POST");
   expect(posts).toHaveLength(1);
@@ -233,4 +240,89 @@ test("a reply makes exactly one send, to the conversation's own contact, and nev
     message: "On my way",
   });
   for (const c of calls) expect(c.url).not.toContain("send-booking-email");
+});
+
+const LIVE_HOST = "topeliteauto.com";
+const NOT_LIVE = [
+  "id-preview-1--abc.lovable.app",
+  "top-elite-auto.lovable.app",
+  "localhost",
+  "localhost:8080",
+  "127.0.0.1",
+  "topeliteauto.com.evil.com",
+  "evil-topeliteauto.com",
+  "",
+  null,
+];
+
+test("reply sending is off by default and forced off on every preview or local host", async () => {
+  const { repliesSendingEnabled } = await import("../src/server/owner/reply-switch.server");
+  expect(repliesSendingEnabled(undefined, LIVE_HOST)).toBe(false);
+  expect(repliesSendingEnabled("1", LIVE_HOST)).toBe(false);
+  expect(repliesSendingEnabled("true", LIVE_HOST)).toBe(true);
+  expect(repliesSendingEnabled("true", "www.topeliteauto.com")).toBe(true);
+  for (const h of NOT_LIVE)
+    expect({ h, on: repliesSendingEnabled("true", h) }).toEqual({ h, on: false });
+});
+
+test("no reply can be sent from a preview or local host: zero network calls", async () => {
+  const calls: string[] = [];
+  globalThis.fetch = mock(async (input: string | URL | Request) => {
+    calls.push(String(input));
+    return Response.json({ contactId: "contact-1" });
+  }) as unknown as typeof fetch;
+  const { sendReply } = await import("../src/server/owner/inbox-send.server");
+  for (const host of NOT_LIVE) {
+    const r = await sendReply("offline", {
+      conversationId: "conv-1",
+      message: "Hi",
+      flag: "true",
+      host,
+    });
+    expect(r).toEqual({ sent: false, reason: "disabled" });
+  }
+  expect(
+    await sendReply("offline", {
+      conversationId: "conv-1",
+      message: "Hi",
+      flag: undefined,
+      host: LIVE_HOST,
+    }),
+  ).toEqual({ sent: false, reason: "disabled" });
+  expect(calls).toHaveLength(0);
+  // The server function checks the switch from the request URL before loading the send module.
+  const fn = readFileSync(join(ROOT, "src/lib/owner/inbox.functions.ts"), "utf8");
+  const h = fn.slice(fn.indexOf("ownerSendReply"));
+  expect(h.indexOf("repliesSendingEnabled(flag, host)")).toBeGreaterThan(-1);
+  expect(h.indexOf("repliesSendingEnabled(flag, host)")).toBeLessThan(
+    h.indexOf("inbox-send.server"),
+  );
+});
+
+test("a reply refused on permissions says so, distinct from a failure", async () => {
+  globalThis.fetch = mock(async (input: string | URL | Request) =>
+    String(input).endsWith("/conversations/conv-1")
+      ? Response.json({ contactId: "contact-1" })
+      : new Response("forbidden", { status: 403 }),
+  ) as unknown as typeof fetch;
+  const { sendReply } = await import("../src/server/owner/inbox-send.server");
+  expect(await sendReply("offline", { conversationId: "conv-1", message: "Hi", ...LIVE })).toEqual({
+    sent: false,
+    reason: "no_access",
+  });
+});
+
+test("one customer's number in three formats matches; a different number never does", () => {
+  const formats = ["9082933934", "908-293-3934", "+1 (908) 293-3934"];
+  for (const a of formats)
+    for (const b of formats) {
+      const q = [{ label: "E-7", email: null, phone: a }];
+      expect(openQuoteFor(conv(1, "inbound", { phone: b }), q)?.label).toBe("E-7");
+    }
+  const q = [{ label: "E-7", email: null, phone: "908-293-3934" }];
+  expect(openQuoteFor(conv(1, "inbound", { phone: "908-293-3935" }), q)).toBeNull();
+  expect(openQuoteFor(conv(1, "inbound", { phone: "293-3934" }), q)).toBeNull();
+  expect(
+    openQuoteFor(conv(1, "inbound", { phone: null }), [{ label: "x", email: null, phone: null }]),
+  ).toBeNull();
 });

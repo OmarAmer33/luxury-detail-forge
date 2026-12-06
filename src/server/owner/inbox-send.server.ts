@@ -4,17 +4,21 @@
 // other import, so no webhook, scheduled job or automation can reach it.
 import { cleanReply } from "@/lib/owner/inbox";
 import { CONVERSATIONS_VERSION } from "./crm.server";
+import { repliesSendingEnabled } from "./reply-switch.server";
 
+const refused = (status: number) => status === 401 || status === 403;
 const BASE = "https://services.leadconnectorhq.com";
 
 export type ReplyResult =
   | { sent: true }
-  | { sent: false; reason: "empty" | "no_contact" | "failed" };
+  | { sent: false; reason: "disabled" | "empty" | "no_contact" | "no_access" | "failed" };
 
 export async function sendReply(
   token: string,
-  input: { conversationId: string; message: string },
+  input: { conversationId: string; message: string; flag: string | undefined; host: string | null },
 ): Promise<ReplyResult> {
+  // Checked first, before any network call: off everywhere but the live site.
+  if (!repliesSendingEnabled(input.flag, input.host)) return { sent: false, reason: "disabled" };
   const message = cleanReply(input.message);
   if (!message) return { sent: false, reason: "empty" };
   const headers = {
@@ -31,7 +35,7 @@ export async function sendReply(
   const convBody = await conv.text().catch(() => "");
   if (!conv.ok) {
     console.error(`[owner][inbox] conversation lookup -> ${conv.status}: ${convBody}`);
-    return { sent: false, reason: "failed" };
+    return { sent: false, reason: refused(conv.status) ? "no_access" : "failed" };
   }
   let contactId: unknown;
   try {
@@ -53,7 +57,7 @@ export async function sendReply(
   });
   if (!res.ok) {
     console.error(`[owner][inbox] send -> ${res.status}: ${await res.text().catch(() => "")}`);
-    return { sent: false, reason: "failed" };
+    return { sent: false, reason: refused(res.status) ? "no_access" : "failed" };
   }
   return { sent: true };
 }

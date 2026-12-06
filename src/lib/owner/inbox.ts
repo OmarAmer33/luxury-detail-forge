@@ -103,19 +103,23 @@ export function sortConversations(cs: Conversation[]): Conversation[] {
   return [...cs].sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt));
 }
 
-const digits = (p: string | null) => (p ? p.replace(/\D/g, "").slice(-10) : "");
+/** Digits only, last ten: 9082933934, 908-293-3934 and +1 (908) 293-3934 are one number. */
+export const phoneKey = (p: string | null): string => {
+  const d = p ? p.replace(/\D/g, "") : "";
+  return d.length >= 10 ? d.slice(-10) : "";
+};
 
 export type OpenQuote = { label: string; email: string | null; phone: string | null };
 
 /** The open quote for this customer, matched by email or phone. */
 export function openQuoteFor(c: Conversation, quotes: OpenQuote[]): OpenQuote | null {
   const email = c.email?.toLowerCase() ?? "";
-  const phone = digits(c.phone);
+  const phone = phoneKey(c.phone);
   return (
     quotes.find(
       (q) =>
         (email && q.email?.toLowerCase() === email) ||
-        (phone.length === 10 && digits(q.phone) === phone),
+        (phone !== "" && phoneKey(q.phone) === phone),
     ) ?? null
   );
 }
@@ -132,3 +136,17 @@ export function telHref(phone: string): string {
   const d = phone.replace(/[^\d+]/g, "");
   return `tel:${d}`;
 }
+
+/** "denied" = the connection was refused access to messages (permissions), not an outage. */
+export type InboxList = {
+  access: "ok" | "denied";
+  conversations: Conversation[];
+  sendingEnabled: boolean;
+};
+export type ThreadResult = { access: "ok" | "denied"; messages: Message[] };
+
+export const NO_ACCESS_READ =
+  "Messages can't be loaded because the connection doesn't have access to them.";
+export const NO_ACCESS_SEND =
+  "Not sent — the connection doesn't have permission to send texts. Nothing went to the customer.";
+export const SEND_LOCKED = "Replies send only from topeliteauto.com";
