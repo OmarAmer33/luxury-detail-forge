@@ -111,3 +111,73 @@ test("owner request actions never request the booking endpoint", async () => {
     expect(u.startsWith("https://services.leadconnectorhq.com/")).toBe(true);
   }
 });
+
+// ---- Preview-only demo -----------------------------------------------------
+import { isDemoHost } from "../src/lib/owner/demo-host";
+
+test("demo is refused on every non-preview host", () => {
+  for (const h of [
+    "topeliteauto.com",
+    "www.topeliteauto.com",
+    "top-elite-auto.com",
+    "lovable.app.evil.com",
+    "evil-lovable.app",
+    "lovable.app",
+    "localhost.evil.com",
+    "",
+    null,
+    undefined,
+  ])
+    expect({ h, ok: isDemoHost(h) }).toEqual({ h, ok: false });
+  for (const h of [
+    "top-elite-auto.lovable.app",
+    "id-preview-1--abc.lovable.app",
+    "localhost:8080",
+    "LOCALHOST",
+  ])
+    expect({ h, ok: isDemoHost(h) }).toEqual({ h, ok: true });
+});
+
+test("demo route gates data on the server with the host check", () => {
+  const src = readFileSync(join(ROOT, "src/routes/app_.demo.tsx"), "utf8");
+  // The fixtures are loaded only inside a server function, after the host check.
+  const handler = src.slice(src.indexOf("createServerFn"), src.indexOf("export const Route"));
+  expect(handler).toContain("isDemoHost(host)");
+  expect(handler.indexOf("throw notFound()")).toBeGreaterThan(-1);
+  expect(handler.indexOf("throw notFound()")).toBeLessThan(handler.indexOf("demo-fixtures"));
+  expect(src).toContain("loader: () => loadDemo()");
+  // No static import of the fixtures, so they never ship in the page code.
+  expect(src).not.toMatch(/^import[^\n]*demo-fixtures/m);
+  // Demo actions call no owner server function.
+  expect(src).not.toContain("requests.functions");
+  expect(src).not.toContain("useServerFn");
+});
+
+test("demo-fixtures is imported by nothing but the demo route", () => {
+  const hits: string[] = [];
+  const walk = (d: string) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (
+        /\.(ts|tsx)$/.test(n) &&
+        readFileSync(p, "utf8").includes("demo-fixtures") &&
+        !p.endsWith("demo-fixtures.ts")
+      )
+        hits.push(p.slice(ROOT.length + 1));
+    }
+  };
+  walk(join(ROOT, "src"));
+  expect(hits).toEqual(["src/routes/app_.demo.tsx"]);
+});
+
+test("demo fixtures are six invented requests covering the edge cases", async () => {
+  const { makeDemoRequests } = await import("../src/lib/owner/demo-fixtures");
+  const now = Date.parse("2026-12-07T15:00:00Z");
+  const rs = makeDemoRequests(now);
+  expect(rs).toHaveLength(6);
+  expect(rs.some((r) => r.vehicle === null)).toBe(true);
+  expect(rs.some((r) => r.createdAt && now - Date.parse(r.createdAt) === 40 * 60000)).toBe(true);
+  expect(rs.some((r) => r.createdAt && now - Date.parse(r.createdAt) === 9 * 86400000)).toBe(true);
+  for (const r of rs) expect(r.phone ?? "").toMatch(/^\(555\) 010-/);
+});

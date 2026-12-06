@@ -16,7 +16,7 @@ export function BigButton({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {
   const styles =
     variant === "primary"
-      ? "bg-red text-white"
+      ? "bg-red text-section-dark-fg"
       : variant === "danger"
         ? "border-2 border-red text-red-soft"
         : "border-2 border-border-dark text-section-dark-fg";
@@ -52,7 +52,7 @@ export function BottomSheet({
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold">{title}</h2>
-          <button onClick={onClose} className="min-h-12 px-3 text-base text-white/70">
+          <button onClick={onClose} className="min-h-12 px-3 text-base text-section-dark-fg/70">
             Close
           </button>
         </div>
@@ -70,7 +70,7 @@ export function Chip({
     <button
       {...props}
       aria-pressed={selected}
-      className={`min-h-12 rounded-full border-2 px-4 text-base font-semibold ${selected ? "border-red bg-red text-white" : "border-border-dark text-section-dark-fg"}`}
+      className={`min-h-12 rounded-full border-2 px-4 text-base font-semibold ${selected ? "border-red bg-red text-section-dark-fg" : "border-border-dark text-section-dark-fg"}`}
     />
   );
 }

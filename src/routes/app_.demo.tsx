@@ -1,0 +1,74 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { useState } from "react";
+import { isDemoHost } from "@/lib/owner/demo-host";
+import { endTimeFor } from "@/lib/owner/durations";
+import { nyInstant } from "@/lib/owner/time";
+import type { OwnerRequest } from "@/lib/owner/types";
+import { AppChrome } from "@/components/owner/AppChrome";
+import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
+
+// Preview-only demo. The host is checked on the server, and the invented data
+// is delivered by this check, so a production host never receives it.
+const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
+  // The URL host, not a forwarding header a caller could set.
+  const host = new URL(getRequest().url).hostname;
+  if (!isDemoHost(host)) throw notFound();
+  const { makeDemoRequests } = await import("@/lib/owner/demo-fixtures");
+  return makeDemoRequests();
+});
+
+export const Route = createFileRoute("/app_/demo")({
+  loader: () => loadDemo(),
+  head: () => ({
+    meta: [
+      { title: "Demo — Top Elite Auto Shop" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: DemoPage,
+  notFoundComponent: () => (
+    <div className="px-6 py-24 text-center">
+      <h1 className="text-3xl font-bold">Page not found</h1>
+    </div>
+  ),
+  errorComponent: () => (
+    <div className="px-6 py-24 text-center">
+      <h1 className="text-3xl font-bold">Page not found</h1>
+    </div>
+  ),
+});
+
+function DemoPage() {
+  const initial = Route.useLoaderData();
+  const [requests, setRequests] = useState<OwnerRequest[]>(initial);
+  const remove = (id: string) => setRequests((rs) => rs.filter((x) => x.id !== id));
+  // Local state only: no server function is called by any demo action.
+  const actions: RequestActions = {
+    confirm: async (r, choice) => {
+      endTimeFor(Date.parse(r.startTime), choice);
+      remove(r.id);
+    },
+    reschedule: async (r, to) => {
+      const s = nyInstant(to.date, to.minutes);
+      setRequests((rs) =>
+        rs.map((x) =>
+          x.id === r.id
+            ? {
+                ...x,
+                startTime: new Date(s).toISOString(),
+                endTime: new Date(s + to.lengthMinutes * 60000).toISOString(),
+              }
+            : x,
+        ),
+      );
+    },
+    decline: async (r) => remove(r.id),
+  };
+  return (
+    <AppChrome demo>
+      <RequestsView requests={requests} status="success" actions={actions} />
+    </AppChrome>
+  );
+}

@@ -36,6 +36,7 @@
   --color-section-dark-fg: var(--section-dark-fg);
   --color-border-dark: var(--border-dark);
   --color-star-gold: var(--star-gold);
+  --color-owner-field: var(--owner-field);
   /* Aliases — keep old token names working during rename */
   --color-gold: var(--red);
   --color-gold-soft: var(--red-soft);
@@ -69,6 +70,7 @@
   --input: #E5E5E5;
   --ring: #B91C1C;
   --star-gold: #FCB424;
+  --owner-field: #161616;
   --radius: 0.25rem;
 
   --shadow-red: 0 10px 40px -10px rgba(185, 28, 28, 0.35);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ownerRequestLink } from "@/lib/owner/auth.functions";
 import { BigButton, OwnerFrame } from "@/components/owner/OwnerShell";
+import logo from "@/assets/logo-dark.png";
 
 export const Route = createFileRoute("/app_/login")({
   ssr: false,
@@ -11,18 +12,22 @@ export const Route = createFileRoute("/app_/login")({
     meta: [
       { title: "Sign in — Top Elite Auto Shop" },
       { name: "robots", content: "noindex, nofollow" },
+      { name: "theme-color", content: "#0A0A0A" },
     ],
   }),
   component: LoginPage,
 });
 
 const OWNER_EMAIL_KEY = "owner-app-email";
+const fieldClass =
+  "min-h-14 w-full rounded-xl border-2 border-border-dark bg-owner-field px-4 text-lg text-section-dark-fg outline-hidden focus:border-red";
 
 function LoginPage() {
   const send = useServerFn(ownerRequestLink);
   const navigate = useNavigate();
+  const [mode, setMode] = useState<"link" | "code">("link");
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -31,7 +36,7 @@ function LoginPage() {
     setEmail(localStorage.getItem(OWNER_EMAIL_KEY) ?? "");
   }, []);
 
-  async function sendLink(e: React.FormEvent) {
+  async function sendEmail(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErr(null);
@@ -39,7 +44,7 @@ function LoginPage() {
       const clean = email.trim().toLowerCase();
       localStorage.setItem(OWNER_EMAIL_KEY, clean);
       await send({ data: { email: clean } });
-      setSent(true);
+      setSentTo(clean);
     } catch {
       setErr("Please enter a valid email address.");
     } finally {
@@ -47,70 +52,128 @@ function LoginPage() {
     }
   }
 
-  async function useCode(e: React.FormEvent) {
+  async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
+    if (!sentTo) return;
     setBusy(true);
     setErr(null);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: code.trim(),
-      type: "email",
-    });
+    const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "email" });
     setBusy(false);
-    if (error) setErr("That code didn't work. Check it or send a new one.");
+    if (error) setErr("That code didn't work. Check it, or send a new one.");
     else navigate({ to: "/app/requests", replace: true });
+  }
+
+  function switchMode(next: "link" | "code") {
+    setMode(next);
+    setSentTo(null);
+    setCode("");
+    setErr(null);
   }
 
   return (
     <OwnerFrame>
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 overflow-y-auto px-5 py-10">
-        <h1 className="text-3xl font-bold">Shop sign in</h1>
-        {!sent ? (
-          <form onSubmit={sendLink} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-2 text-lg">
-              Email
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col overflow-y-auto px-6 pt-[max(9vh,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <header className="flex flex-col items-start gap-5">
+          <img src={logo} alt="Top Elite Auto" width={1920} height={539} className="h-auto w-48" />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-bold">Shop app</h1>
+            <p className="text-base text-section-dark-fg/70">
+              Appointments and requests for Top Elite Auto.
+            </p>
+          </div>
+        </header>
+
+        <div className="min-h-10 flex-1" />
+
+        <section className="flex flex-col gap-4 pb-[6vh]">
+          {!sentTo ? (
+            <form onSubmit={sendEmail} className="flex flex-col gap-4">
+              <label htmlFor="owner-email" className="text-base font-semibold">
+                Your email
+              </label>
               <input
+                id="owner-email"
                 type="email"
                 required
-                autoComplete="email"
+                autoFocus
                 inputMode="email"
+                autoComplete="email"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="min-h-14 rounded-xl border-2 border-border-dark bg-black px-4 text-lg text-white"
+                className={fieldClass}
               />
-            </label>
-            <BigButton type="submit" disabled={busy}>
-              {busy ? "Sending…" : "Email me a sign-in link"}
-            </BigButton>
-          </form>
-        ) : (
-          <div className="flex flex-col gap-5">
-            <p className="text-lg text-white/80">
-              If that address is set up for the shop, a sign-in link is on its way. Open it on this
-              phone.
-            </p>
-            <form onSubmit={useCode} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-2 text-lg">
-                Or type the 6-digit code from the email
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={10}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  className="min-h-14 rounded-xl border-2 border-border-dark bg-black px-4 text-center text-2xl tracking-[0.4em] text-white"
-                />
+              <BigButton type="submit" disabled={busy} aria-busy={busy}>
+                {busy
+                  ? "Sending…"
+                  : mode === "link"
+                    ? "Email me a sign-in link"
+                    : "Email me a code"}
+              </BigButton>
+              <p className="text-sm text-section-dark-fg/60">
+                {mode === "link"
+                  ? "The link lands in your email and keeps you signed in on this phone."
+                  : "A 6-digit code lands in your email. Type it here to sign in."}
+              </p>
+            </form>
+          ) : mode === "link" ? (
+            <div
+              role="status"
+              className="flex flex-col gap-2 rounded-xl border-2 border-border-dark p-4"
+            >
+              <p className="text-lg font-semibold">Check your email</p>
+              <p className="text-base break-words text-section-dark-fg/80">
+                If {sentTo} is set up for the shop, a sign-in link is on its way to it. Open it on
+                this phone.
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={verifyCode} className="flex flex-col gap-4">
+              <p role="status" className="text-base break-words text-section-dark-fg/80">
+                If {sentTo} is set up for the shop, a code is on its way to it.
+              </p>
+              <label htmlFor="owner-code" className="text-base font-semibold">
+                6-digit code
               </label>
+              <input
+                id="owner-code"
+                autoFocus
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                className={`${fieldClass} text-center text-2xl tracking-[0.4em]`}
+              />
               <BigButton type="submit" disabled={busy || code.length < 6}>
-                Sign in with code
+                {busy ? "Checking…" : "Sign in"}
               </BigButton>
             </form>
-            <BigButton variant="ghost" onClick={() => setSent(false)}>
-              Use a different email
-            </BigButton>
+          )}
+
+          {err && <p className="text-base text-red-soft">{err}</p>}
+
+          <div className="flex flex-col items-start">
+            {sentTo && (
+              <button
+                type="button"
+                onClick={() => setSentTo(null)}
+                className="min-h-12 text-base text-section-dark-fg/70 underline underline-offset-4"
+              >
+                Use a different email
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => switchMode(mode === "link" ? "code" : "link")}
+              className="min-h-12 text-base text-section-dark-fg/70 underline underline-offset-4"
+            >
+              {mode === "link" ? "Sign in with a code instead" : "Sign in with a link instead"}
+            </button>
           </div>
-        )}
-        {err && <p className="text-lg text-red-soft">{err}</p>}
+        </section>
       </div>
     </OwnerFrame>
   );

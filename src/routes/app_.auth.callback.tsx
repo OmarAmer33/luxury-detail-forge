@@ -58,13 +58,15 @@ function Callback() {
         {state === "expired" && (
           <>
             <h1 className="text-3xl font-bold">That link expired</h1>
-            <p className="text-lg text-white/80">Links work once and only for a short time.</p>
+            <p className="text-lg text-section-dark-fg/80">
+              Links work once and only for a short time.
+            </p>
             <input
               type="email"
               aria-label="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="min-h-14 rounded-xl border-2 border-border-dark bg-black px-4 text-lg text-white"
+              className="min-h-14 rounded-xl border-2 border-border-dark bg-owner-field px-4 text-lg text-section-dark-fg"
             />
             <BigButton
               onClick={async () => {
@@ -81,7 +83,7 @@ function Callback() {
         {state === "sent" && (
           <>
             <h1 className="text-3xl font-bold">Check your email</h1>
-            <p className="text-lg text-white/80">A new sign-in link is on its way.</p>
+            <p className="text-lg text-section-dark-fg/80">A new sign-in link is on its way.</p>
             <BigButton variant="ghost" onClick={() => navigate({ to: "/app/login" })}>
               Enter a code instead
             </BigButton>
