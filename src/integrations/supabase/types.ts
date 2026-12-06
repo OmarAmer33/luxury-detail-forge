@@ -37,6 +37,7 @@ export type Database = {
           transactional_consent: boolean | null
           vehicle: string
         }
+        ComputedFields: never
         Insert: {
           condition: string
           created_at?: string
