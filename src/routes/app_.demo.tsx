@@ -28,7 +28,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   // The URL host, not a forwarding header a caller could set.
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
-  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes } =
+  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes, makeDemoDrafts } =
     await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -37,6 +37,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     inquiries: makeDemoInquiries(checkedAt),
     quotes: makeDemoQuotes(checkedAt),
     map: await loadQuoteMap(),
+    drafts: makeDemoDrafts(checkedAt),
     checkedAt,
   };
 });
@@ -72,7 +73,15 @@ export const Route = createFileRoute("/app_/demo")({
 });
 
 function DemoPage() {
-  const { requests: initial, jobs, inquiries, quotes, map, checkedAt } = Route.useLoaderData();
+  const {
+    requests: initial,
+    jobs,
+    inquiries,
+    quotes,
+    map,
+    drafts,
+    checkedAt,
+  } = Route.useLoaderData();
   const { screen = "today", day, inquiry } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
@@ -112,6 +121,8 @@ function DemoPage() {
           quotes={empty ? [] : quotes}
           map={map}
           now={checkedAt}
+          drafts={empty ? [] : drafts}
+          saveDraft={async () => undefined}
           {...(inquiry ? { openId: inquiry } : {})}
         />
       ) : screen === "today" ? (

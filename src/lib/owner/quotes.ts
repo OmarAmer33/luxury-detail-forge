@@ -208,7 +208,7 @@ export function requestToInquiry(r: OwnerRequest): Inquiry {
   return {
     id: r.id,
     name: r.name,
-    email: null,
+    email: r.email ?? null,
     phone: r.phone,
     service: r.service,
     vehicle: r.vehicle,

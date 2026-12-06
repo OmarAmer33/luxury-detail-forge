@@ -31,6 +31,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Full Detail",
       vehicle: "2021 Audi Q7 — grey",
       phone: "(555) 010-2231",
+      email: "demo.customer1@example.com",
       ...slot(nextOpenDay(today, 1), 10 * 60),
       createdAt: ago(40),
     },
@@ -40,6 +41,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Ceramic Coating + Paint Correction + Interior Detail package",
       vehicle: "2019 BMW 540i — black",
       phone: "(555) 010-4410",
+      email: "demo.customer2@example.com",
       ...slot(nextOpenDay(today, 2), 13 * 60),
       createdAt: ago(5 * 60),
     },
@@ -49,6 +51,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Window Tint",
       vehicle: "2023 Honda Accord — white",
       phone: "(555) 010-7782",
+      email: null,
       ...slot(nextOpenDay(today, 4), 9 * 60 + 30),
       createdAt: ago(9 * 24 * 60),
     },
@@ -58,6 +61,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Exterior Detail",
       vehicle: "2018 Ford F-150 — blue",
       phone: "(555) 010-9034",
+      email: "demo.customer4@example.com",
       ...slot(saturday, 11 * 60 + 30),
       createdAt: ago(26 * 60),
     },
@@ -67,6 +71,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Not sure yet",
       vehicle: null,
       phone: "(555) 010-3357",
+      email: "demo.customer5@example.com",
       ...slot(nextOpenDay(today, 5), 11 * 60),
       createdAt: ago(3 * 24 * 60),
     },
@@ -76,6 +81,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Interior Detail",
       vehicle: "2020 Toyota RAV4 — red",
       phone: "(555) 010-6128",
+      email: "demo.customer6@example.com",
       ...slot(nextOpenDay(today, 6), 14 * 60 + 30),
       createdAt: ago(2 * 60),
     },
@@ -85,6 +91,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Interior Detail",
       vehicle: "2022 Kia Telluride — green",
       phone: "(555) 010-5519",
+      email: "demo.customer7@example.com",
       startTime: new Date(now - 2 * 60 * MIN).toISOString(),
       endTime: new Date(now - 90 * MIN).toISOString(),
       createdAt: ago(2 * 24 * 60),
@@ -95,6 +102,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Full Detail",
       vehicle: "2017 Lexus RX 350 — silver",
       phone: "(555) 010-8846",
+      email: "demo.customer8@example.com",
       startTime: new Date(now - 3 * 24 * 60 * MIN).toISOString(),
       endTime: new Date(now - 3 * 24 * 60 * MIN + 30 * MIN).toISOString(),
       createdAt: ago(5 * 24 * 60),
@@ -105,6 +113,7 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       service: "Exterior Detail",
       vehicle: "2024 Subaru Outback — tan",
       phone: "(555) 010-2702",
+      email: "demo.customer9@example.com",
       startTime: new Date(now + 90 * MIN).toISOString(),
       endTime: new Date(now + 120 * MIN).toISOString(),
       createdAt: ago(18 * 60),
@@ -270,6 +279,49 @@ export function makeDemoQuotes(now: number = Date.now()): SentQuote[] {
         { type: "sent", at: at(32) },
         { type: "viewed", at: at(30) },
         { type: "expired", at: at(2) },
+      ],
+    },
+  ];
+}
+
+import type { SavedDraft } from "./quote-drafts";
+import { STATE_TAX_ID } from "./quotes";
+
+/** A part-priced PPF draft he left 20 minutes ago, to show a restored draft. */
+export function makeDemoDrafts(now: number = Date.now()): SavedDraft[] {
+  return [
+    {
+      inquiryId: "q-in-2",
+      size: "suv",
+      updatedAt: new Date(now - 20 * MIN).toISOString(),
+      lines: [
+        {
+          key: "l1",
+          productId: null,
+          name: "Paint protection film (SUV)",
+          quantity: 1,
+          unitCents: 450000,
+          source: "owner",
+          taxId: STATE_TAX_ID,
+        },
+        {
+          key: "l2",
+          productId: null,
+          name: "Headlights PPF",
+          quantity: 2,
+          unitCents: 15000,
+          source: "owner",
+          taxId: STATE_TAX_ID,
+        },
+        {
+          key: "l3",
+          productId: null,
+          name: "Door cups",
+          quantity: 4,
+          unitCents: null,
+          source: "needed",
+          taxId: STATE_TAX_ID,
+        },
       ],
     },
   ];

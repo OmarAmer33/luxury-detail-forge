@@ -31,6 +31,7 @@ export type CrmContact = {
   lastName?: string;
   contactName?: string;
   phone?: string;
+  email?: string;
   customFields?: { id: string; value?: unknown }[];
 };
 

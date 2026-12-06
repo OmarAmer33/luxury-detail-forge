@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Eye,
+  FilePen,
   Hourglass,
   Lock,
   MessageCircle,
@@ -36,7 +37,15 @@ import {
   type SentQuote,
   type VehicleSize,
 } from "@/lib/owner/quotes";
+import { createDebouncedSaver, type SavedDraft } from "@/lib/owner/quote-drafts";
+import { timeOfDay } from "@/lib/owner/time";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
+
+export type SaveDraft = (d: {
+  inquiryId: string;
+  size: VehicleSize | null;
+  lines: QuoteLine[];
+}) => Promise<unknown>;
 
 export type PrepareSend = (
   lines: QuoteLine[],
@@ -76,7 +85,11 @@ export function QuotesView({
   openId,
   prepareSend,
   sentNote,
+  drafts = [],
+  saveDraft,
 }: {
+  drafts?: SavedDraft[];
+  saveDraft?: SaveDraft;
   inquiries: Inquiry[];
   quotes: SentQuote[];
   map: MapRow[];
@@ -88,6 +101,18 @@ export function QuotesView({
   const [open, setOpen] = useState<Inquiry | null>(null);
   const [chase, setChase] = useState<SentQuote | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Latest known draft per inquiry, kept current as he edits so reopening is instant.
+  const [local, setLocal] = useState<Record<string, SavedDraft>>(() =>
+    Object.fromEntries(drafts.map((d) => [d.inquiryId, d])),
+  );
+  useEffect(() => {
+    setLocal((cur) => {
+      const next = { ...cur };
+      for (const d of drafts)
+        if (!next[d.inquiryId] || next[d.inquiryId]!.updatedAt < d.updatedAt) next[d.inquiryId] = d;
+      return next;
+    });
+  }, [drafts]);
   useEffect(() => {
     if (openId) setOpen(inquiries.find((i) => i.id === openId) ?? null);
     // only when the requested inquiry changes
@@ -147,9 +172,22 @@ export function QuotesView({
                 <span className="block text-base text-section-dark-fg/70">
                   {q.vehicle ?? "No vehicle given"}
                 </span>
-                <span className="mt-2 block text-sm font-semibold text-red-soft">
-                  Build the quote →
-                </span>
+                {!q.email && (
+                  <span className="mt-2 flex items-center gap-2 text-sm font-bold text-star-gold">
+                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file —
+                    can't be sent from Wave
+                  </span>
+                )}
+                {local[q.id] ? (
+                  <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
+                    <FilePen className="h-4 w-4 shrink-0" aria-hidden /> Draft started · saved{" "}
+                    {ago(local[q.id]!.updatedAt, now)} — continue →
+                  </span>
+                ) : (
+                  <span className="mt-2 block text-sm font-semibold text-red-soft">
+                    Build the quote →
+                  </span>
+                )}
               </button>
             </li>
           ))}
@@ -231,6 +269,9 @@ export function QuotesView({
           inquiry={open}
           map={map}
           prepareSend={prepareSend}
+          draft={local[open.id] ?? null}
+          onSaved={(d) => setLocal((cur) => ({ ...cur, [d.inquiryId]: d }))}
+          saveDraft={saveDraft}
           onClose={() => setOpen(null)}
         />
       )}
@@ -269,20 +310,74 @@ function ChaseBody({ q }: { q: SentQuote }) {
   );
 }
 
+type DraftValue = { size: VehicleSize | null; lines: QuoteLine[] };
+
 function DraftSheet({
   inquiry,
   map,
   prepareSend,
   onClose,
+  draft,
+  saveDraft,
+  onSaved,
 }: {
   inquiry: Inquiry;
   map: MapRow[];
-  prepareSend?: PrepareSend;
+  prepareSend?: PrepareSend | undefined;
   onClose: () => void;
+  draft: SavedDraft | null;
+  saveDraft?: SaveDraft | undefined;
+  onSaved: (d: SavedDraft) => void;
 }) {
   const guess = guessSize(inquiry.vehicle);
-  const [size, setSize] = useState<VehicleSize | null>(null);
-  const [lines, setLines] = useState<QuoteLine[]>([]);
+  const [size, setSize] = useState<VehicleSize | null>(draft?.size ?? null);
+  const [lines, setLines] = useState<QuoteLine[]>(draft?.lines ?? []);
+  const [saved, setSaved] = useState<{ at: number | null; state: "idle" | "saving" | "error" }>({
+    at: draft ? Date.parse(draft.updatedAt) : null,
+    state: "idle",
+  });
+  const saver = useRef<ReturnType<typeof createDebouncedSaver<DraftValue>> | null>(null);
+  if (!saver.current)
+    saver.current = createDebouncedSaver<DraftValue>(
+      async (v) => {
+        setSaved((s) => ({ ...s, state: "saving" }));
+        if (saveDraft) await saveDraft({ inquiryId: inquiry.id, ...v });
+        onSaved({ inquiryId: inquiry.id, ...v, updatedAt: new Date().toISOString() });
+      },
+      {
+        onSaved: (at) => setSaved({ at, state: "idle" }),
+        onError: () => setSaved((s) => ({ ...s, state: "error" })),
+      },
+    );
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    saver.current?.push({ size, lines });
+  }, [size, lines]);
+  useEffect(() => {
+    const flush = () => void saver.current?.flush();
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+  const savedNote =
+    saved.state === "error"
+      ? "Not saved yet — will retry"
+      : saved.state === "saving"
+        ? "Saving…"
+        : saved.at
+          ? `Saved ${timeOfDay(saved.at)}`
+          : null;
   const [newLine, setNewLine] = useState("");
   const [review, setReview] = useState(false);
   const [prep, setPrep] = useState<"idle" | "ready" | "failed">("idle");
@@ -343,14 +438,21 @@ function DraftSheet({
 
   return (
     <BottomSheet open title={`Quote for ${inquiry.name}`} onClose={onClose}>
+      {savedNote && (
+        <p className="-mt-3 mb-2 text-sm text-section-dark-fg/60" aria-live="polite">
+          {savedNote}
+        </p>
+      )}
       <p className="text-base break-words">{inquiry.service}</p>
       <p className="text-base text-section-dark-fg/70">{inquiry.vehicle ?? "No vehicle given"}</p>
 
       <h3 className="mt-5 text-sm font-bold text-section-dark-fg/70 uppercase">Vehicle size</h3>
       <p className="text-sm text-section-dark-fg/70">
-        {guess
-          ? `Looks like ${SIZE_LABELS[guess]} from the vehicle — tap to confirm.`
-          : "Pick the size to price it."}
+        {size
+          ? "Changing the size rebuilds the lines."
+          : guess
+            ? `Looks like ${SIZE_LABELS[guess]} from the vehicle — tap to confirm.`
+            : "Pick the size to price it."}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {SIZES.map((s) => (

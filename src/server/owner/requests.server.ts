@@ -43,6 +43,7 @@ async function enrich(crm: Crm, events: CrmEvent[]): Promise<OwnerRequest[]> {
         service: t.service ?? "Service not given",
         vehicle: typeof v === "string" && v ? v : null,
         phone: c?.phone ?? null,
+        email: typeof c?.email === "string" && c.email.includes("@") ? c.email : null,
         startTime: new Date(e.startTime).toISOString(),
         endTime: new Date(e.endTime).toISOString(),
         createdAt: e.dateAdded ? new Date(e.dateAdded).toISOString() : null,

@@ -120,6 +120,30 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_drafts: {
+        Row: {
+          inquiry_id: string
+          lines: Json
+          owner_id: string
+          size: string | null
+          updated_at: string
+        }
+        Insert: {
+          inquiry_id: string
+          lines?: Json
+          owner_id?: string
+          size?: string | null
+          updated_at?: string
+        }
+        Update: {
+          inquiry_id?: string
+          lines?: Json
+          owner_id?: string
+          size?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       quote_send_tokens: {
         Row: {
           created_at: string
