@@ -20,3 +20,4 @@
 - Money figures come only from src/lib/owner/money.ts; a figure without a source is a "missing" reason (never $0), every total shows its count, and diary bookings never get a value because appointments carry no price.
 - The demo host gate explicitly refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so the demo never depends on the custom-domain redirect.
 - The first-run screen (/app/welcome) is remembered per phone in localStorage (owner-welcome-seen); Help on Today reopens it.
+- __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.

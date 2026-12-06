@@ -14,6 +14,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
+import { isOwnerAppPath } from "@/lib/owner-path";
 
 function NotFoundComponent() {
   return (
@@ -196,6 +197,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const href = useRouterState({ select: (s) => s.location.href });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The owner app owns the whole document: no marketing nav/footer under it.
+  const ownerApp = isOwnerAppPath(pathname);
 
   // Capture the Google Ads click id on arrival — a visitor may land on any
   // page with ?gclid= and only reach /book later. Never overwrite a stored
@@ -215,11 +219,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col bg-background">
-        <Nav />
+        {!ownerApp && <Nav />}
         <main className="flex-1">
           <Outlet />
         </main>
-        <Footer />
+        {!ownerApp && <Footer />}
       </div>
     </QueryClientProvider>
   );
