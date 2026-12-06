@@ -1,0 +1,102 @@
+import { expect, test } from "bun:test";
+import {
+  calendarAxis,
+  calendarDay,
+  requestsForDay,
+  segmentsForDay,
+  workingDays,
+  workingMonday,
+} from "../src/lib/owner/calendar";
+import { nyInstant } from "../src/lib/owner/time";
+import { makeDemoCalendar } from "../src/lib/owner/demo-fixtures";
+import { listCalendar } from "../src/server/owner/calendar.server";
+import type { Crm, CrmEvent } from "../src/server/owner/crm.server";
+import type { OwnerRequest } from "../src/lib/owner/types";
+
+test("working week is Monday to Saturday, Sunday is never an empty column", () => {
+  expect(workingDays("2026-12-06")).toEqual([
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+  ]);
+  expect(workingMonday("2027-01-01")).toBe("2026-12-28");
+  expect(calendarDay("2026-12-06")).toBe("2026-12-05");
+});
+
+test("full day is seven times the one-hour job; fixture week has an empty day and long+short", () => {
+  const { jobs } = makeDemoCalendar(Date.parse("2026-12-09T15:00:00Z"));
+  const full = segmentsForDay(jobs, "2026-12-07")[0]!;
+  const mixed = segmentsForDay(jobs, "2026-12-09");
+  expect(full.end - full.start).toBe(420);
+  expect(mixed.map((s) => s.end - s.start)).toEqual([300, 60]);
+  expect((full.end - full.start) / (mixed[1]!.end - mixed[1]!.start)).toBe(7);
+  expect(segmentsForDay(jobs, "2026-12-08")).toEqual([]);
+  expect(calendarAxis(jobs, workingDays("2026-12-09"))).toEqual({ start: 570, end: 990 });
+});
+
+test("missed and future requests remain on requested dates without occupying the job axis", () => {
+  const { jobs, requests } = makeDemoCalendar(Date.parse("2026-12-09T15:00:00Z"));
+  expect(requestsForDay(requests, "2026-12-07").map((r) => r.id)).toEqual(["cal-asked-1"]);
+  expect(requestsForDay(requests, "2026-12-12").map((r) => r.id)).toEqual(["cal-asked-3"]);
+  expect(segmentsForDay(jobs, "2026-12-07")).toHaveLength(1);
+});
+
+function job(id: string, date: string, start: number, end: number): OwnerRequest {
+  return {
+    id,
+    name: id,
+    service: "Test",
+    vehicle: null,
+    phone: null,
+    createdAt: null,
+    startTime: new Date(nyInstant(date, start)).toISOString(),
+    endTime: new Date(nyInstant(date, end)).toISOString(),
+  };
+}
+
+test("multi-day jobs split correctly in New York including DST and exact-midnight end", () => {
+  const long = job("long", "2026-03-07", 600, 2 * 1440 + 780);
+  expect(segmentsForDay([long], "2026-03-09").map((s) => [s.start, s.end])).toEqual([[0, 780]]);
+  expect(segmentsForDay([job("midnight", "2026-12-07", 600, 1440)], "2026-12-08")).toEqual([]);
+});
+
+test("overlaps are side-by-side, adjacent jobs are not competing lanes", () => {
+  const rs = [
+    job("a", "2026-12-07", 570, 690),
+    job("b", "2026-12-07", 600, 660),
+    job("c", "2026-12-07", 690, 750),
+  ];
+  expect(segmentsForDay(rs, "2026-12-07").map((s) => [s.job.id, s.lane, s.lanes])).toEqual([
+    ["a", 0, 2],
+    ["b", 1, 2],
+    ["c", 0, 1],
+  ]);
+});
+
+test("calendar read includes carry-in confirmed jobs, missed requests, excludes cancelled/deleted/Sunday", async () => {
+  const base = job("carry", "2026-12-05", 600, 3 * 1440 + 780);
+  const events: CrmEvent[] = [
+    { ...base, appointmentStatus: "confirmed" },
+    { ...job("asked", "2026-12-07", 600, 630), appointmentStatus: "new" },
+    { ...job("cancelled", "2026-12-07", 600, 660), appointmentStatus: "cancelled" },
+    { ...job("deleted", "2026-12-07", 600, 660), appointmentStatus: "confirmed", deleted: true },
+    { ...job("sunday", "2026-12-13", 600, 660), appointmentStatus: "new" },
+    { ...job("last-week", "2026-12-05", 600, 630), appointmentStatus: "new" },
+  ];
+  let range: number[] = [];
+  const crm = {
+    listEvents: async (a: number, b: number) => {
+      range = [a, b];
+      return events;
+    },
+    vehicleFieldId: async () => null,
+    getContact: async () => null,
+  } as unknown as Crm;
+  const result = await listCalendar(crm, "2026-12-09", Date.parse("2026-12-09T15:00:00Z"));
+  expect(result.jobs.map((r) => r.id)).toEqual(["carry"]);
+  expect(result.requests.map((r) => r.id)).toEqual(["asked"]);
+  expect(range).toEqual([nyInstant("2026-12-04", 0), nyInstant("2026-12-13", 0)]);
+});

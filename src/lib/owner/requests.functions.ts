@@ -10,6 +10,8 @@ import {
   rescheduleRequest,
 } from "@/server/owner/requests.server";
 import { clearDraftIfAllowed } from "@/server/owner/drafts.server";
+import { listCalendar } from "@/server/owner/calendar.server";
+import { validCalendarDate } from "./calendar";
 
 const choice = z.union([
   z.object({ kind: z.literal("hours"), hours: z.number().positive().max(72) }),
@@ -29,6 +31,14 @@ export const ownerToday = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
     return listToday(crmFromEnv());
+  });
+
+export const ownerCalendar = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ date: z.string().refine(validCalendarDate) }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertOwner(context.supabase);
+    return listCalendar(crmFromEnv(), data.date);
   });
 
 export const ownerConfirmRequest = createServerFn({ method: "POST" })

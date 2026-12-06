@@ -22,3 +22,5 @@
 - The first-run screen (/app/welcome) is remembered per phone in localStorage (owner-welcome-seen); Help on Today reopens it.
 - __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
 - __root.tsx also skips the Google tag (GA4 + Ads) and business JSON-LD on /app so owner use never counts as site traffic or remarketing; syncMarketingTag handles client-side crossings; tests/browser/tracking-boundary.py checks both directions.
+- Calendar lives inside Today (URL view/date/mode), not a sixth tab, preserving thumb-sized navigation; only the week/day preference is device-stored, never appointments.
+- Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar interactions reuse existing owner request actions without creating bookings.

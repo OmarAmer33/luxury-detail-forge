@@ -25,7 +25,7 @@ export function isUnconfirmed(e: CrmEvent): boolean {
   return !e.deleted && e.appointmentStatus === "new";
 }
 
-async function enrich(crm: Crm, events: CrmEvent[]): Promise<OwnerRequest[]> {
+export async function enrich(crm: Crm, events: CrmEvent[]): Promise<OwnerRequest[]> {
   const vehicleId = events.length ? await crm.vehicleFieldId().catch(() => null) : null;
   const contacts = await Promise.all(
     events.map((e) => (e.contactId ? crm.getContact(e.contactId).catch(() => null) : null)),

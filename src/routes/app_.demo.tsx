@@ -15,6 +15,9 @@ import { RequestsView, type RequestActions } from "@/components/owner/RequestsVi
 import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
 import { InboxView } from "@/components/owner/InboxView";
+import { CalendarView } from "@/components/owner/CalendarView";
+import { validCalendarDate, type CalendarMode } from "@/lib/owner/calendar";
+import { nyWall } from "@/lib/owner/time";
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { useOnline } from "@/lib/owner/use-online";
 
@@ -42,6 +45,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoConversations,
     makeDemoThreads,
     makeDemoPayments,
+    makeDemoCalendar,
   } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -54,6 +58,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     conversations: makeDemoConversations(checkedAt),
     threads: makeDemoThreads(checkedAt),
     payments: makeDemoPayments(checkedAt),
+    calendar: makeDemoCalendar(checkedAt),
     checkedAt,
   };
 });
@@ -63,6 +68,9 @@ type DemoSearch = {
   bucket?: Bucket;
   day?: "empty";
   inquiry?: string;
+  view?: "calendar";
+  date?: string;
+  mode?: CalendarMode;
 };
 
 export const Route = createFileRoute("/app_/demo")({
@@ -80,13 +88,13 @@ export const Route = createFileRoute("/app_/demo")({
       : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
+    ...(s["view"] === "calendar" ? { view: "calendar" as const } : {}),
+    ...(validCalendarDate(s["date"]) ? { date: s["date"] } : {}),
+    ...(s["mode"] === "week" || s["mode"] === "day" ? { mode: s["mode"] } : {}),
   }),
   loader: () => loadDemo(),
   head: () => ({
-    meta: [
-      { title: "Demo — Top Elite Auto Shop" },
-      ...ownerHeadMeta,
-    ],
+    meta: [{ title: "Demo — Top Elite Auto Shop" }, ...ownerHeadMeta],
   }),
   component: DemoPage,
   notFoundComponent: () => (
@@ -113,11 +121,41 @@ function DemoPage() {
     threads,
     payments,
     checkedAt,
+    calendar,
   } = Route.useLoaderData();
-  const { screen = "today", day, inquiry, bucket } = Route.useSearch();
+  const { screen = "today", day, inquiry, bucket, view, date, mode } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
+  const [calendarJobs, setCalendarJobs] = useState<OwnerRequest[]>(calendar.jobs);
+  const [calendarRequests, setCalendarRequests] = useState<OwnerRequest[]>(calendar.requests);
+  const calendarActions: RequestActions = {
+    confirm: async (r, choice) => {
+      setCalendarJobs((jobs) => [
+        ...jobs,
+        { ...r, endTime: new Date(endTimeFor(Date.parse(r.startTime), choice)).toISOString() },
+      ]);
+      setCalendarRequests((rs) => rs.filter((x) => x.id !== r.id));
+    },
+    reschedule: async (r, to) => {
+      const start = nyInstant(to.date, to.minutes);
+      const update = (rs: OwnerRequest[]) =>
+        rs.map((x) =>
+          x.id === r.id
+            ? {
+                ...x,
+                startTime: new Date(start).toISOString(),
+                endTime: new Date(start + to.lengthMinutes * 60000).toISOString(),
+              }
+            : x,
+        );
+      setCalendarJobs(update);
+      setCalendarRequests(update);
+    },
+    decline: async (r) => {
+      setCalendarRequests((rs) => rs.filter((x) => x.id !== r.id));
+    },
+  };
   const remove = (id: string) => setRequests((rs) => rs.filter((x) => x.id !== id));
   // Local state only: no server function is called by any demo action.
   const actions: RequestActions = {
@@ -144,8 +182,11 @@ function DemoPage() {
   const empty = day === "empty";
   return (
     <AppChrome
-      demo={{ screen, onScreen: (next) =>
-          navigate({ search: ({ bucket: _drop, ...p }) => ({ ...p, screen: next }) }), }}
+      demo={{
+        screen,
+        onScreen: (next) =>
+          navigate({ search: ({ bucket: _drop, ...p }) => ({ ...p, screen: next }) }),
+      }}
       lastFetched={checkedAt}
     >
       {screen === "welcome" ? (
@@ -191,25 +232,63 @@ function DemoPage() {
           {...(bucket ? { bucket } : {})}
         />
       ) : screen === "today" ? (
-        <TodayView
-          needs={empty ? [] : requests}
-          today={empty ? [] : jobs}
-          fetchedAt={checkedAt}
-          status="success"
-          offline={!online}
-          actions={actions}
-          onRefresh={() => undefined}
-          onQuote={(r) => navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })}
-          help={
-            <Link
-              to="/app/demo"
-              search={(p) => ({ ...p, screen: "welcome" })}
-              className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
+        <>
+          <div className="mx-auto mb-5 flex max-w-4xl gap-2" aria-label="Today views">
+            <button
+              className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
+              aria-pressed={view !== "calendar"}
+              onClick={() => navigate({ search: (p) => ({ ...p, view: undefined }) })}
             >
-              Help
-            </Link>
-          }
-        />
+              Today
+            </button>
+            <button
+              className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
+              aria-pressed={view === "calendar"}
+              onClick={() => navigate({ search: (p) => ({ ...p, view: "calendar" }) })}
+            >
+              Calendar
+            </button>
+          </div>
+          {view === "calendar" ? (
+            <CalendarView
+              jobs={empty ? [] : calendarJobs}
+              requests={empty ? [] : calendarRequests}
+              date={date ?? calendar.monday}
+              mode={mode}
+              now={checkedAt}
+              fetchedAt={checkedAt}
+              status="success"
+              offline={!online}
+              actions={calendarActions}
+              onRefresh={() => undefined}
+              onChange={(nextDate, nextMode) =>
+                navigate({ search: (p) => ({ ...p, date: nextDate, mode: nextMode }) })
+              }
+            />
+          ) : (
+            <TodayView
+              needs={empty ? [] : requests}
+              today={empty ? [] : jobs}
+              fetchedAt={checkedAt}
+              status="success"
+              offline={!online}
+              actions={actions}
+              onRefresh={() => undefined}
+              onQuote={(r) =>
+                navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })
+              }
+              help={
+                <Link
+                  to="/app/demo"
+                  search={(p) => ({ ...p, screen: "welcome" })}
+                  className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
+                >
+                  Help
+                </Link>
+              }
+            />
+          )}
+        </>
       ) : (
         <RequestsView
           requests={empty ? [] : requests}

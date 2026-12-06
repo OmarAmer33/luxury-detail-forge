@@ -3,8 +3,50 @@
 import type { OwnerRequest } from "./types";
 import type { Conversation, Message } from "./inbox";
 import { addDays, nyInstant, nyWall, weekday } from "./time";
+import { workingMonday } from "./calendar";
 
 const MIN = 60_000;
+
+/** Dense working week: full Monday, empty Tuesday, long+short Wednesday. */
+export function makeDemoCalendar(now: number = Date.now()) {
+  const monday = workingMonday(nyWall(now).date);
+  const item = (
+    id: string,
+    name: string,
+    service: string,
+    day: number,
+    minutes: number,
+    duration: number,
+  ): OwnerRequest => ({
+    id,
+    name,
+    service,
+    vehicle: "2024 Audi Q5",
+    phone: "(555) 010-2200",
+    email: "calendar@example.com",
+    ...slot(addDays(monday, day), minutes, duration),
+    createdAt: new Date(now - 3 * 86400000).toISOString(),
+  });
+  return {
+    monday,
+    jobs: [
+      item("cal-full", "Adrian Vega", "Full-body paint protection", 0, 570, 420),
+      item("cal-long", "Maya Chen", "Ceramic coating", 2, 570, 300),
+      item("cal-short", "Leo Bennett", "Maintenance wash", 2, 900, 60),
+      item("cal-thu-1", "Nina Brooks", "Interior detail", 3, 570, 120),
+      item("cal-thu-2", "Ellis Morgan", "Window tint", 3, 720, 90),
+      item("cal-thu-3", "Zara Reed", "Exterior detail", 3, 840, 120),
+      item("cal-fri-1", "Noah Cruz", "Paint correction", 4, 570, 240),
+      item("cal-fri-2", "Ava Quinn", "Interior detail", 4, 840, 120),
+      item("cal-sat-1", "Owen Park", "Full detail", 5, 570, 180),
+    ],
+    requests: [
+      item("cal-asked-1", "Sam Carter", "Window tint", 0, 600, 30),
+      item("cal-asked-2", "Robin Hale", "Interior detail", 2, 870, 30),
+      item("cal-asked-3", "Alex Flores", "Maintenance wash", 5, 690, 30),
+    ],
+  };
+}
 
 function nextOpenDay(from: string, offset: number): string {
   let d = addDays(from, offset);
