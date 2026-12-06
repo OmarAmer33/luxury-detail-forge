@@ -9,6 +9,7 @@ import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
+import { QuotesView } from "@/components/owner/QuotesView";
 import { useOnline } from "@/lib/owner/use-online";
 
 // Preview-only demo. The host is checked on the server, and the invented data
@@ -17,16 +18,24 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   // The URL host, not a forwarding header a caller could set.
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
-  const { makeDemoRequests, makeDemoJobs } = await import("@/lib/owner/demo-fixtures");
+  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes } = await import(
+    "@/lib/owner/demo-fixtures"
+  );
   const checkedAt = Date.now();
-  return { requests: makeDemoRequests(checkedAt), jobs: makeDemoJobs(checkedAt), checkedAt };
+  return {
+    requests: makeDemoRequests(checkedAt),
+    jobs: makeDemoJobs(checkedAt),
+    inquiries: makeDemoInquiries(checkedAt),
+    quotes: makeDemoQuotes(checkedAt),
+    checkedAt,
+  };
 });
 
-type DemoSearch = { screen?: "today" | "requests"; day?: "empty" };
+type DemoSearch = { screen?: "today" | "requests" | "quotes"; day?: "empty" };
 
 export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
-    ...(s["screen"] === "requests" || s["screen"] === "today" ? { screen: s["screen"] } : {}),
+    ...(s["screen"] === "requests" || s["screen"] === "today" || s["screen"] === "quotes" ? { screen: s["screen"] } : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
   }),
   loader: () => loadDemo(),
@@ -50,7 +59,7 @@ export const Route = createFileRoute("/app_/demo")({
 });
 
 function DemoPage() {
-  const { requests: initial, jobs, checkedAt } = Route.useLoaderData();
+  const { requests: initial, jobs, inquiries, quotes, checkedAt } = Route.useLoaderData();
   const { screen = "today", day } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
@@ -84,7 +93,9 @@ function DemoPage() {
       demo={{ screen, onScreen: (next) => navigate({ search: (p) => ({ ...p, screen: next }) }) }}
       lastFetched={checkedAt}
     >
-      {screen === "today" ? (
+      {screen === "quotes" ? (
+        <QuotesView inquiries={empty ? [] : inquiries} quotes={empty ? [] : quotes} now={checkedAt} />
+      ) : screen === "today" ? (
         <TodayView
           needs={empty ? [] : requests}
           today={empty ? [] : jobs}

@@ -21,6 +21,8 @@ const tabs = [
   { to: "/app/money", label: "Money", icon: DollarSign, exact: false },
 ] as const;
 
+type DemoScreen = "today" | "requests" | "quotes";
+
 const tabClass =
   "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-section-dark-fg/60";
 
@@ -48,7 +50,7 @@ export function AppChrome({
   lastFetched,
 }: {
   children: ReactNode;
-  demo?: { screen: "today" | "requests"; onScreen: (s: "today" | "requests") => void };
+  demo?: { screen: DemoScreen; onScreen: (s: DemoScreen) => void };
   lastFetched?: number | null;
 }) {
   const online = useOnline();
@@ -87,7 +89,13 @@ export function AppChrome({
         {tabs.map((t) => {
           if (demo) {
             const screen =
-              t.label === "Today" ? "today" : t.label === "Requests" ? "requests" : null;
+              t.label === "Today"
+                ? "today"
+                : t.label === "Requests"
+                  ? "requests"
+                  : t.label === "Quotes"
+                    ? "quotes"
+                    : null;
             const active = screen === demo.screen;
             return (
               <button
