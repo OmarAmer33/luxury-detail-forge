@@ -23,6 +23,12 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
+          patterns: [
+            {
+              group: ["**/quote-send.server", "**/quote-send.server.*"],
+              message: "Nothing may import the quote send module (see AGENTS.md).",
+            },
+          ],
           paths: [
             {
               name: "server-only",
@@ -60,6 +66,10 @@ export default tseslint.config(
                 "**/booking-rules.*",
               ],
               message: "The owner app must not import the public booking endpoint or its rules.",
+            },
+            {
+              group: ["**/quote-send.server", "**/quote-send.server.*"],
+              message: "Nothing may import the quote send module (see AGENTS.md).",
             },
           ],
         },

@@ -161,10 +161,46 @@ import type { Inquiry, SentQuote } from "./quotes";
 export function makeDemoInquiries(now: number = Date.now()): Inquiry[] {
   const ago = (m: number) => new Date(now - m * MIN).toISOString();
   return [
-    { id: "q-in-1", name: "Priya Castellano", email: "priya.c@example.com", phone: "(555) 010-4410", service: "Full Detail", vehicle: "2022 Chevrolet Tahoe — black", receivedAt: ago(25), source: "website" },
-    { id: "q-in-2", name: "Jonah Whitfield", email: "jonah.w@example.com", phone: "(555) 010-7782", service: "Interior Detail", vehicle: "2019 Honda Civic", receivedAt: ago(180), source: "website" },
-    { id: "q-in-3", name: "Ingrid Okonkwo-Lindqvist", email: "ingrid.ol@example.com", phone: null, service: "Paint Protection Film (PPF)", vehicle: "2024 Porsche Macan", receivedAt: ago(60 * 26), source: "message" },
-    { id: "q-in-4", name: "Sam Reyes", email: null, phone: "(555) 010-3309", service: "Exterior Detail", vehicle: null, receivedAt: ago(60 * 50), source: "website" },
+    {
+      id: "q-in-1",
+      name: "Priya Castellano",
+      email: "priya.c@example.com",
+      phone: "(555) 010-4410",
+      service: "Full Detail",
+      vehicle: "2022 Chevrolet Tahoe — black",
+      receivedAt: ago(25),
+      source: "website",
+    },
+    {
+      id: "q-in-2",
+      name: "Ingrid Okonkwo-Lindqvist",
+      email: "ingrid.ol@example.com",
+      phone: null,
+      service: "Paint Protection Film (PPF)",
+      vehicle: "2024 Porsche Macan",
+      receivedAt: ago(60 * 3),
+      source: "message",
+    },
+    {
+      id: "q-in-3",
+      name: "Jonah Whitfield",
+      email: "jonah.w@example.com",
+      phone: "(555) 010-7782",
+      service: "Interior Detail + Ceramic Coating",
+      vehicle: "2019 Honda Civic",
+      receivedAt: ago(60 * 26),
+      source: "website",
+    },
+    {
+      id: "q-in-4",
+      name: "Sam Reyes",
+      email: null,
+      phone: "(555) 010-3309",
+      service: "Not sure — recommend something",
+      vehicle: null,
+      receivedAt: ago(60 * 50),
+      source: "website",
+    },
   ];
 }
 
@@ -172,9 +208,69 @@ export function makeDemoQuotes(now: number = Date.now()): SentQuote[] {
   const at = (days: number) => new Date(now - days * 86_400_000).toISOString();
   const due = (days: number) => new Date(now + days * 86_400_000).toISOString().slice(0, 10);
   return [
-    { id: "q-s-1", number: "E-D101", customer: "Marcus Delacroix", email: "m.delacroix@example.com", service: "Ceramic Coating", totalCents: 101294, dueDate: due(20), events: [{ type: "sent", at: at(4) }, { type: "viewed", at: at(3.5) }, { type: "accepted", at: at(0.2) }] },
-    { id: "q-s-2", number: "E-D102", customer: "Hana Kobayashi", email: "hana.k@example.com", service: "Full Detail", totalCents: 40518, dueDate: due(12), events: [{ type: "sent", at: at(5) }, { type: "viewed", at: at(4.8) }] },
-    { id: "q-s-3", number: "E-D103", customer: "Ollie Brennan", email: "ollie.b@example.com", service: "Vinyl Wrap", totalCents: 383218, dueDate: due(25), events: [{ type: "sent", at: at(0.1) }] },
-    { id: "q-s-4", number: "E-D104", customer: "Fatima Zahra", email: "fatima.z@example.com", service: "Window Tint", totalCents: 61306, dueDate: due(-2), events: [{ type: "sent", at: at(32) }] },
+    {
+      id: "q-s-1",
+      number: "E-D101",
+      customer: "Marcus Delacroix",
+      email: "m.delacroix@example.com",
+      service: "Full Detail",
+      totalCents: 40518,
+      dueDate: due(20),
+      events: [
+        { type: "sent", at: at(4) },
+        { type: "viewed", at: at(3.5) },
+        { type: "accepted", at: at(0.2) },
+      ],
+    },
+    {
+      id: "q-s-2",
+      number: "E-D102",
+      customer: "Hana Kobayashi",
+      email: "hana.k@example.com",
+      service: "Exterior Detail",
+      totalCents: 24524,
+      dueDate: due(12),
+      events: [
+        { type: "sent", at: at(5) },
+        { type: "viewed", at: at(4.8) },
+      ],
+    },
+    {
+      id: "q-s-3",
+      number: "E-D103",
+      customer: "Ollie Brennan",
+      email: "ollie.b@example.com",
+      service: "Vinyl Wrap",
+      totalCents: 383218,
+      dueDate: due(25),
+      events: [{ type: "sent", at: at(0.1) }],
+    },
+    {
+      id: "q-s-4",
+      number: "E-D104",
+      customer: "Fatima Zahra",
+      email: "fatima.z@example.com",
+      service: "Window Tint",
+      totalCents: 61306,
+      dueDate: due(18),
+      events: [
+        { type: "sent", at: at(1) },
+        { type: "viewed", at: at(0.4) },
+      ],
+    },
+    {
+      id: "q-s-5",
+      number: "E-D105",
+      customer: "Dmitri Hale",
+      email: "dmitri.h@example.com",
+      service: "Paint Correction",
+      totalCents: 103959,
+      dueDate: due(-2),
+      events: [
+        { type: "sent", at: at(32) },
+        { type: "viewed", at: at(30) },
+        { type: "expired", at: at(2) },
+      ],
+    },
   ];
 }

@@ -44,6 +44,7 @@ export function TodayView({
   actions,
   onRefresh,
   help,
+  onQuote,
 }: {
   needs: OwnerRequest[] | undefined;
   today: OwnerRequest[] | undefined;
@@ -53,6 +54,7 @@ export function TodayView({
   actions: RequestActions;
   onRefresh: () => Promise<unknown> | void;
   help?: ReactNode;
+  onQuote?: (r: OwnerRequest) => void;
 }) {
   const [now, setNow] = useState(() => fetchedAt ?? 0);
   useEffect(() => {
@@ -121,38 +123,50 @@ export function TodayView({
             const label = STATE_LABEL[state];
             const kind: SheetKind = state === "past" ? "reschedule" : "confirm";
             return (
-              <button
-                key={r.id}
-                type="button"
-                data-need={r.id}
-                disabled={offline}
-                onClick={() => setSheet({ kind, r })}
-                className={`grid min-h-20 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-60 ${state === "past" ? "border-red" : state === "soon" ? "border-star-gold" : "border-border-dark"}`}
-              >
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span
-                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase ${label.cls}`}
-                  >
-                    <label.Icon className="h-3.5 w-3.5" aria-hidden />
-                    {label.word}
-                  </span>
-                  <span className="text-lg font-bold break-words">{r.name}</span>
-                  <span className="text-base break-words text-section-dark-fg/80">{r.service}</span>
-                  <span className="text-sm font-semibold">
-                    <span className={state === "past" ? "line-through" : ""}>
-                      {fmtSlot(r.startTime)}
+              <div key={r.id} className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  data-need={r.id}
+                  disabled={offline}
+                  onClick={() => setSheet({ kind, r })}
+                  className={`grid min-h-20 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-60 ${state === "past" ? "border-red" : state === "soon" ? "border-star-gold" : "border-border-dark"}`}
+                >
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span
+                      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase ${label.cls}`}
+                    >
+                      <label.Icon className="h-3.5 w-3.5" aria-hidden />
+                      {label.word}
                     </span>
-                    {" · "}
-                    {state === "past"
-                      ? `passed ${relativeSlot(r.startTime, now)}`
-                      : relativeSlot(r.startTime, now)}
+                    <span className="text-lg font-bold break-words">{r.name}</span>
+                    <span className="text-base break-words text-section-dark-fg/80">
+                      {r.service}
+                    </span>
+                    <span className="text-sm font-semibold">
+                      <span className={state === "past" ? "line-through" : ""}>
+                        {fmtSlot(r.startTime)}
+                      </span>
+                      {" · "}
+                      {state === "past"
+                        ? `passed ${relativeSlot(r.startTime, now)}`
+                        : relativeSlot(r.startTime, now)}
+                    </span>
                   </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-sm font-bold">
-                  {state === "past" ? "Reschedule" : "Confirm"}
-                  <ChevronRight className="h-5 w-5" aria-hidden />
-                </span>
-              </button>
+                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold">
+                    {state === "past" ? "Reschedule" : "Confirm"}
+                    <ChevronRight className="h-5 w-5" aria-hidden />
+                  </span>
+                </button>
+                {onQuote && (
+                  <button
+                    type="button"
+                    onClick={() => onQuote(r)}
+                    className="min-h-11 self-end px-2 text-sm font-semibold underline underline-offset-4"
+                  >
+                    Build a quote for {r.name.split(" ")[0]}
+                  </button>
+                )}
+              </div>
             );
           })}
         </section>

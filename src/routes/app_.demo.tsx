@@ -10,7 +10,17 @@ import { AppChrome } from "@/components/owner/AppChrome";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
+import { requestToInquiry } from "@/lib/owner/quotes";
 import { useOnline } from "@/lib/owner/use-online";
+
+// The price map is not private; read it only after the host check passed.
+async function loadQuoteMap() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("quote_service_map")
+    .select("service,size,pricing_mode,wave_product_id,label");
+  return data ?? [];
+}
 
 // Preview-only demo. The host is checked on the server, and the invented data
 // is delivered by this check, so a production host never receives it.
@@ -18,25 +28,28 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
   // The URL host, not a forwarding header a caller could set.
   const host = new URL(getRequest().url).hostname;
   if (!isDemoHost(host)) throw notFound();
-  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes } = await import(
-    "@/lib/owner/demo-fixtures"
-  );
+  const { makeDemoRequests, makeDemoJobs, makeDemoInquiries, makeDemoQuotes } =
+    await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
     requests: makeDemoRequests(checkedAt),
     jobs: makeDemoJobs(checkedAt),
     inquiries: makeDemoInquiries(checkedAt),
     quotes: makeDemoQuotes(checkedAt),
+    map: await loadQuoteMap(),
     checkedAt,
   };
 });
 
-type DemoSearch = { screen?: "today" | "requests" | "quotes"; day?: "empty" };
+type DemoSearch = { screen?: "today" | "requests" | "quotes"; day?: "empty"; inquiry?: string };
 
 export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
-    ...(s["screen"] === "requests" || s["screen"] === "today" || s["screen"] === "quotes" ? { screen: s["screen"] } : {}),
+    ...(s["screen"] === "requests" || s["screen"] === "today" || s["screen"] === "quotes"
+      ? { screen: s["screen"] }
+      : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
+    ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
   }),
   loader: () => loadDemo(),
   head: () => ({
@@ -59,8 +72,8 @@ export const Route = createFileRoute("/app_/demo")({
 });
 
 function DemoPage() {
-  const { requests: initial, jobs, inquiries, quotes, checkedAt } = Route.useLoaderData();
-  const { screen = "today", day } = Route.useSearch();
+  const { requests: initial, jobs, inquiries, quotes, map, checkedAt } = Route.useLoaderData();
+  const { screen = "today", day, inquiry } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
@@ -94,7 +107,13 @@ function DemoPage() {
       lastFetched={checkedAt}
     >
       {screen === "quotes" ? (
-        <QuotesView inquiries={empty ? [] : inquiries} quotes={empty ? [] : quotes} now={checkedAt} />
+        <QuotesView
+          inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
+          quotes={empty ? [] : quotes}
+          map={map}
+          now={checkedAt}
+          {...(inquiry ? { openId: inquiry } : {})}
+        />
       ) : screen === "today" ? (
         <TodayView
           needs={empty ? [] : requests}
@@ -104,6 +123,7 @@ function DemoPage() {
           offline={!online}
           actions={actions}
           onRefresh={() => undefined}
+          onQuote={(r) => navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })}
         />
       ) : (
         <RequestsView

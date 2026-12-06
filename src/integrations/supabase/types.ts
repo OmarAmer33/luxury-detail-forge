@@ -90,6 +90,87 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          payload_hash: string | null
+          quote_ref: string | null
+          response: Json | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          payload_hash?: string | null
+          quote_ref?: string | null
+          response?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          payload_hash?: string | null
+          quote_ref?: string | null
+          response?: Json | null
+        }
+        Relationships: []
+      }
+      quote_send_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          owner_id: string
+          quote_hash: string
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          owner_id: string
+          quote_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          owner_id?: string
+          quote_hash?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
+      quote_service_map: {
+        Row: {
+          label: string | null
+          pricing_mode: string
+          service: string
+          size: string
+          wave_product_id: string | null
+        }
+        Insert: {
+          label?: string | null
+          pricing_mode: string
+          service: string
+          size: string
+          wave_product_id?: string | null
+        }
+        Update: {
+          label?: string | null
+          pricing_mode?: string
+          service?: string
+          size?: string
+          wave_product_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

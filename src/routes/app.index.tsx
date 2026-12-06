@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,6 +22,7 @@ function TodayPage() {
   const decline = useServerFn(ownerDeclineRequest);
   const qc = useQueryClient();
   const online = useOnline();
+  const navigate = useNavigate();
   const q = useQuery({ queryKey: ["owner", "today"], queryFn: () => load() });
   const after = <T,>(p: Promise<T>) =>
     p.then((v) => {
@@ -42,6 +43,7 @@ function TodayPage() {
       offline={!online}
       actions={actions}
       onRefresh={() => q.refetch()}
+      onQuote={(r) => navigate({ to: "/app/quotes", search: { inquiry: r.id } })}
       help={
         <Link
           to="/app/install"
