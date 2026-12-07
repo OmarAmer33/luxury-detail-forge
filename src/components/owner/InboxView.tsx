@@ -1,12 +1,21 @@
-import { AlertTriangle, CheckCircle2, Clock, FileText, Lock, Phone, PhoneOff } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Lock,
+  MessageCircle,
+  Phone,
+  PhoneOff,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   cleanReply,
-  isOverdue,
   MAX_REPLY_CHARS,
   NO_ACCESS_READ,
   NO_ACCESS_SEND,
   openQuoteFor,
+  replyUrgency,
   SEND_LOCKED,
   telHref,
   waitingLabel,
@@ -16,30 +25,37 @@ import {
   type OpenQuote,
   type ThreadResult,
 } from "@/lib/owner/inbox";
-import { timeOfDay } from "@/lib/owner/time";
+import { formatAgo, timeOfDay } from "@/lib/owner/time";
+import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet } from "./OwnerShell";
+import { CallButton } from "./CallButton";
 
 export type InboxActions = {
   loadThread: (c: Conversation) => Promise<ThreadResult>;
-  /** Called only from the Send button. */
-  sendReply: (c: Conversation, text: string) => Promise<{ sent: boolean; reason?: string }>;
+  /** Called only from the final Send button after exact-message review. */
+  sendReply: (
+    c: Conversation,
+    text: string,
+  ) => Promise<{ sent: boolean; reason?: string; recorded?: boolean }>;
 };
 
-function when(iso: string, now: number) {
-  const min = Math.floor((now - Date.parse(iso)) / 60000);
-  if (min < 60) return `${Math.max(min, 0)} min ago`;
-  if (min < 1440) return `${Math.floor(min / 60)} hr ago`;
-  return `${Math.floor(min / 1440)} d ago`;
-}
-
 export function CallsNotSetUp() {
+  const [visible, setVisible] = useState(true);
+  if (!visible) return null;
   return (
     <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border-dark p-4 text-base">
       <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-section-dark-fg/60" aria-hidden />
-      <p className="text-section-dark-fg/80">
+      <p className="min-w-0 flex-1 text-section-dark-fg/80">
         Call tracking isn't set up yet. Calls to the shop number aren't recorded here, so missed
         calls won't show.
       </p>
+      <button
+        type="button"
+        onClick={() => setVisible(false)}
+        className="min-h-12 shrink-0 px-2 text-sm underline underline-offset-4"
+      >
+        Dismiss
+      </button>
     </div>
   );
 }
@@ -51,6 +67,8 @@ export function InboxView({
   actions,
   offline,
   onOpenQuote,
+  onOpenSent,
+  initialOpenId,
   sendingEnabled,
 }: {
   sendingEnabled: boolean;
@@ -60,55 +78,92 @@ export function InboxView({
   actions: InboxActions;
   offline: boolean;
   onOpenQuote?: () => void;
+  onOpenSent?: () => void;
+  initialOpenId?: string;
 }) {
+  const clock = useLiveClock(now);
   const [open, setOpen] = useState<Conversation | null>(null);
-  const waiting = conversations.filter((c) => waitingMinutes(c, now) !== null).length;
+  useEffect(() => {
+    if (initialOpenId) setOpen(conversations.find((c) => c.id === initialOpenId) ?? null);
+  }, [initialOpenId, conversations]);
+  const waiting = conversations.filter((c) => waitingMinutes(c, clock) !== null).length;
   return (
     <div>
-      <h1 className="text-3xl font-bold">Inbox</h1>
-      <p className="mt-1 text-lg text-section-dark-fg/70">
-        {conversations.length === 0
-          ? "No messages yet."
-          : waiting === 0
-            ? "Everyone has a reply."
-            : `${waiting} waiting for a reply`}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold">Inbox</h1>
+          <p className="mt-1 text-lg text-section-dark-fg/70">
+            {conversations.length} {conversations.length === 1 ? "conversation" : "conversations"}
+            {conversations.length > 0 && ` · ${waiting} waiting for a reply`}
+          </p>
+        </div>
+        {onOpenSent && (
+          <button
+            type="button"
+            onClick={onOpenSent}
+            className="min-h-12 px-1 text-sm font-semibold underline underline-offset-4"
+          >
+            What I sent
+          </button>
+        )}
+      </div>
       <CallsNotSetUp />
-      {conversations.length > 0 && (
+      {conversations.length === 0 ? (
+        <section className="mt-5 rounded-2xl border-2 border-border-dark p-5 text-center">
+          <MessageCircle className="mx-auto h-8 w-8 text-section-dark-fg/60" aria-hidden />
+          <h2 className="mt-3 text-xl font-bold">No messages</h2>
+          <p className="mt-2 text-base text-section-dark-fg/70">
+            There are no text conversations to show.
+          </p>
+        </section>
+      ) : (
         <ul className="mt-5 space-y-3">
           {conversations.map((c) => {
-            const w = waitingMinutes(c, now);
-            const late = isOverdue(c, now);
+            const w = waitingMinutes(c, clock);
+            const urgency = replyUrgency(c, clock);
             const quote = openQuoteFor(c, openQuotes);
+            const tone =
+              urgency === "urgent"
+                ? "border-red"
+                : urgency === "watch"
+                  ? "border-star-gold"
+                  : "border-border-dark";
             return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(c)}
-                  className={`w-full rounded-2xl border-2 p-4 text-left ${late ? "border-red" : "border-border-dark"}`}
-                >
-                  <span className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
-                    <span className="min-w-0 truncate text-xl font-bold">{c.name}</span>
-                    <span className="shrink-0 text-sm text-section-dark-fg/60">
-                      {when(c.lastAt, now)}
+              <li key={c.id} className={`rounded-2xl border-2 p-4 ${tone}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(c)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <span className="block text-xl font-bold break-words">{c.name}</span>
+                    <span className="mt-1 block text-base text-section-dark-fg/70">
+                      {c.vehicle ?? "Vehicle not given"}
                     </span>
-                  </span>
-                  <span className="mt-1 line-clamp-2 block text-base break-words text-section-dark-fg/80">
+                  </button>
+                  <CallButton name={c.name} phone={c.phone} />
+                </div>
+                <button type="button" onClick={() => setOpen(c)} className="mt-2 w-full text-left">
+                  <span className="line-clamp-2 block text-base break-words text-section-dark-fg/80">
                     {c.lastDirection === "outbound" ? "You: " : ""}
                     {c.preview || "(no text)"}
                   </span>
-                  <span className="mt-2 flex flex-wrap items-center gap-2 text-sm font-bold">
+                  <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
                     {w === null ? (
-                      <span className="flex items-center gap-1 text-section-dark-fg/60">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden /> Answered
+                      <span className="flex items-center gap-1 text-success">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden /> Answered ·{" "}
+                        {formatAgo(c.lastAt, clock)}
                       </span>
-                    ) : late ? (
-                      <span className="flex items-center gap-1 rounded-full bg-red px-2 py-0.5 text-section-dark-fg">
-                        <AlertTriangle className="h-4 w-4" aria-hidden /> Over an hour ·{" "}
-                        {waitingLabel(w)}
+                    ) : urgency === "urgent" ? (
+                      <span className="flex items-center gap-1 rounded-full bg-red px-2 py-1 text-section-dark-fg">
+                        <AlertTriangle className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
+                      </span>
+                    ) : urgency === "watch" ? (
+                      <span className="flex items-center gap-1 rounded-full bg-star-gold px-2 py-1 text-section-dark">
+                        <Clock className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-star-gold">
+                      <span className="flex items-center gap-1 text-section-dark-fg/70">
                         <Clock className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
                       </span>
                     )}
@@ -127,7 +182,7 @@ export function InboxView({
       {open && (
         <Thread
           c={open}
-          now={now}
+          now={clock}
           quote={openQuoteFor(open, openQuotes)}
           actions={actions}
           offline={offline}
@@ -162,8 +217,10 @@ function Thread({
   const [msgs, setMsgs] = useState<Message[] | null>(null);
   const [failed, setFailed] = useState<false | "error" | "denied">(false);
   const [text, setText] = useState("");
+  const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<false | "error" | "denied">(false);
+  const [recordWarning, setRecordWarning] = useState(false);
   useEffect(() => {
     let live = true;
     actions.loadThread(c).then(
@@ -200,7 +257,9 @@ function Thread({
           at: new Date().toISOString(),
         },
       ]);
+      setRecordWarning(r.recorded === false);
       setText("");
+      setReview(false);
     } catch {
       setSendError("error");
     } finally {
@@ -208,102 +267,146 @@ function Thread({
     }
   }
   return (
-    <BottomSheet open title={c.name} onClose={onClose}>
-      <div className="grid grid-cols-2 gap-3">
-        {c.phone ? (
-          <a
-            href={telHref(c.phone)}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
-          >
-            <Phone className="h-5 w-5" aria-hidden /> Call back
-          </a>
-        ) : (
-          <p className="flex min-h-14 items-center justify-center text-base text-section-dark-fg/60">
-            No phone number
+    <BottomSheet open title={review ? `Review text to ${c.name}` : c.name} onClose={onClose}>
+      {review && reply ? (
+        <div>
+          <p className="text-base text-section-dark-fg/70">To</p>
+          <p className="text-xl font-bold">{c.name}</p>
+          <p className="text-base text-section-dark-fg/70">{c.phone ?? "No phone number"}</p>
+          <p className="mt-5 text-base text-section-dark-fg/70">Exact text that will be sent</p>
+          <p className="mt-2 rounded-xl border-2 border-border-dark p-4 text-lg whitespace-pre-wrap break-words">
+            {reply}
           </p>
-        )}
-        {quote && onOpenQuote ? (
-          <button
+          <p className="mt-3 text-sm text-section-dark-fg/70">
+            This is the final check. There is no undo.
+          </p>
+          <BigButton
             type="button"
-            onClick={onOpenQuote}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
+            className="mt-4"
+            disabled={sending || offline || !sendingEnabled}
+            onClick={onSend}
           >
-            <FileText className="h-5 w-5" aria-hidden /> Open quote
-          </button>
-        ) : (
-          <span />
-        )}
-      </div>
-      {quote && (
-        <p className="mt-3 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
-      )}
-      <div className="mt-4 space-y-2" aria-live="polite">
-        {failed === "denied" ? (
-          <p className="text-base font-semibold text-star-gold">{NO_ACCESS_READ}</p>
-        ) : failed ? (
-          <p className="text-base">Couldn't load this conversation. Close and try again.</p>
-        ) : msgs === null ? (
-          <p className="text-base">Loading…</p>
-        ) : msgs.length === 0 ? (
-          <p className="text-base">No text messages in this conversation.</p>
-        ) : (
-          msgs.map((m) => (
-            <div
-              key={m.id}
-              className={`max-w-[85%] rounded-2xl px-4 py-2 text-base break-words ${m.direction === "outbound" ? "ml-auto bg-red text-section-dark-fg" : "border border-border-dark"}`}
-            >
-              <p className="whitespace-pre-wrap">{m.body}</p>
-              <p className="mt-1 text-xs opacity-70">
-                {m.direction === "outbound" ? "You · " : ""}
-                {now - Date.parse(m.at) < 86_400_000
-                  ? timeOfDay(Date.parse(m.at))
-                  : when(m.at, now)}
+            {!sendingEnabled ? (
+              <span className="flex items-center justify-center gap-2">
+                <Lock className="h-5 w-5 shrink-0" aria-hidden /> {SEND_LOCKED}
+              </span>
+            ) : offline ? (
+              "Offline — can't send"
+            ) : sending ? (
+              "Sending…"
+            ) : (
+              `Send text to ${c.name}`
+            )}
+          </BigButton>
+          <BigButton
+            type="button"
+            variant="ghost"
+            className="mt-3"
+            onClick={() => setReview(false)}
+          >
+            Back to edit
+          </BigButton>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {c.phone ? (
+              <a
+                href={telHref(c.phone)}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
+              >
+                <Phone className="h-5 w-5" aria-hidden /> Call back
+              </a>
+            ) : (
+              <p className="flex min-h-14 items-center justify-center text-base text-section-dark-fg/60">
+                No phone number
               </p>
-            </div>
-          ))
-        )}
-      </div>
-      <label htmlFor="inbox-reply" className="mt-5 block text-base font-semibold">
-        Reply by text
-      </label>
-      <textarea
-        id="inbox-reply"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        maxLength={MAX_REPLY_CHARS}
-        rows={3}
-        className="mt-2 w-full rounded-xl border-2 border-border-dark bg-transparent p-3 text-lg"
-      />
-      {sendError && (
-        <p role="alert" className="mt-2 text-base font-semibold text-red-soft">
-          {sendError === "denied"
-            ? NO_ACCESS_SEND
-            : "Didn't send. Nothing went to the customer — try again."}
-        </p>
+            )}
+            {quote && onOpenQuote ? (
+              <button
+                type="button"
+                onClick={onOpenQuote}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
+              >
+                <FileText className="h-5 w-5" aria-hidden /> Open quote
+              </button>
+            ) : (
+              <span />
+            )}
+          </div>
+          <p className="mt-3 text-base text-section-dark-fg/70">
+            {c.vehicle ?? "Vehicle not given"}
+          </p>
+          {quote && (
+            <p className="mt-1 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
+          )}
+          <div className="mt-4 space-y-2" aria-live="polite">
+            {failed === "denied" ? (
+              <p className="text-base font-semibold text-section-dark-fg/70">{NO_ACCESS_READ}</p>
+            ) : failed ? (
+              <p className="text-base">Couldn't load this conversation. Close and try again.</p>
+            ) : msgs === null ? (
+              <p className="text-base">Loading…</p>
+            ) : msgs.length === 0 ? (
+              <p className="text-base">No text messages in this conversation.</p>
+            ) : (
+              msgs.map((m) => (
+                <div
+                  key={m.id}
+                  className={`max-w-[85%] rounded-2xl px-4 py-2 text-base break-words ${m.direction === "outbound" ? "ml-auto border border-border-dark bg-owner-field" : "border border-border-dark"}`}
+                >
+                  <p className="whitespace-pre-wrap">{m.body}</p>
+                  <p className="mt-1 text-xs opacity-70">
+                    {m.direction === "outbound" ? "You · " : ""}
+                    {now - Date.parse(m.at) < 86_400_000
+                      ? timeOfDay(Date.parse(m.at))
+                      : formatAgo(m.at, now)}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+          {recordWarning && (
+            <p role="alert" className="mt-3 text-base text-star-gold">
+              The text was sent, but couldn't be added to What I sent.
+            </p>
+          )}
+          <label htmlFor="inbox-reply" className="mt-5 block text-base font-semibold">
+            Reply by text
+          </label>
+          <textarea
+            id="inbox-reply"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setReview(false);
+            }}
+            maxLength={MAX_REPLY_CHARS}
+            rows={3}
+            className="mt-2 w-full rounded-xl border-2 border-border-dark bg-transparent p-3 text-lg"
+          />
+          {sendError && (
+            <p role="alert" className="mt-2 text-base font-semibold text-red-soft">
+              {sendError === "denied"
+                ? NO_ACCESS_SEND
+                : "Didn't send. Nothing went to the customer — try again."}
+            </p>
+          )}
+          <BigButton
+            type="button"
+            className="mt-3"
+            disabled={!reply || sending}
+            onClick={() => setReview(true)}
+          >
+            Review exact text
+          </BigButton>
+          <p className="mt-2 text-sm text-section-dark-fg/60">
+            {sendingEnabled
+              ? "Nothing sends until you review it and tap the final Send button."
+              : "You can review a reply here, but sending is switched off on this preview and no customer can be texted."}
+          </p>
+        </>
       )}
-      <BigButton
-        type="button"
-        className="mt-3"
-        disabled={!reply || sending || offline || !sendingEnabled}
-        onClick={onSend}
-      >
-        {!sendingEnabled ? (
-          <span className="flex items-center justify-center gap-2">
-            <Lock className="h-5 w-5 shrink-0" aria-hidden /> {SEND_LOCKED}
-          </span>
-        ) : offline ? (
-          "Offline — can't send"
-        ) : sending ? (
-          "Sending…"
-        ) : (
-          "Send text"
-        )}
-      </BigButton>
-      <p className="mt-2 text-sm text-section-dark-fg/60">
-        {sendingEnabled
-          ? "Nothing sends until you tap Send."
-          : "This is a preview copy of the app, so sending is switched off and no customer can be texted from here."}
-      </p>
     </BottomSheet>
   );
 }

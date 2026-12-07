@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, CalendarClock, Clock } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock } from "lucide-react";
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
-import { addDays, formatMinutes, nyWall, slotsFor } from "@/lib/owner/time";
+import { addDays, formatAgo, formatMinutes, nyWall, slotsFor } from "@/lib/owner/time";
+import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
+import { CallButton } from "./CallButton";
 
 export type RequestActions = {
   confirm: (r: OwnerRequest, choice: DurationChoice) => Promise<unknown>;
@@ -24,15 +26,6 @@ export function fmtSlot(iso: string) {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(iso));
-}
-
-function age(iso: string | null) {
-  if (!iso) return "";
-  const min = Math.floor((Date.now() - Date.parse(iso)) / 60000);
-  if (min < 60) return min < 2 ? "just now" : `${min}m ago`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
 }
 
 const fieldClass =
@@ -57,14 +50,7 @@ export function RequestsView({
     kind: "confirm" | "reschedule" | "decline";
     r: OwnerRequest;
   } | null>(null);
-  const close = () => setSheet(null);
-  // Starts from the load time so server and browser render the same text, then ticks.
-  const [now, setNow] = useState(() => checkedAt ?? 0);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useLiveClock(checkedAt);
   const sorted = requests ? sortByUrgency(requests, now) : undefined;
 
   return (
@@ -79,8 +65,8 @@ export function RequestsView({
       </div>
       {status === "pending" && <p className="text-lg text-section-dark-fg/70">Loading requests…</p>}
       {status === "error" && (
-        <div className="flex flex-col gap-3">
-          <p className="text-lg text-red-soft">Couldn't load appointments.</p>
+        <div className="flex flex-col gap-3 rounded-2xl border-2 border-red p-4">
+          <p className="text-lg">Couldn't load appointments.</p>
           {onRetry && (
             <BigButton variant="ghost" onClick={onRetry}>
               Try again
@@ -89,9 +75,11 @@ export function RequestsView({
         </div>
       )}
       {requests && requests.length === 0 && (
-        <p className="text-lg text-section-dark-fg/70">
-          No requests waiting. You're all caught up.
-        </p>
+        <section className="rounded-2xl border-2 border-success/60 bg-success/5 p-5 text-center">
+          <CheckCircle2 className="mx-auto h-8 w-8 text-success" aria-hidden />
+          <h2 className="mt-3 text-xl font-bold">No requests waiting</h2>
+          <p className="mt-2 text-base text-section-dark-fg/70">You're all caught up.</p>
+        </section>
       )}
       {sorted?.map((r) => (
         <RequestCard
@@ -103,13 +91,20 @@ export function RequestsView({
           onOpen={(kind) => setSheet({ kind, r })}
         />
       ))}
-      {sheet && <RequestSheet sheet={sheet} actions={actions} offline={offline} onClose={close} />}
+      {sheet && (
+        <RequestSheet
+          sheet={sheet}
+          actions={actions}
+          offline={offline}
+          onClose={() => setSheet(null)}
+        />
+      )}
     </div>
   );
 }
 
 export const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: string }> = {
-  past: { word: "Missed", Icon: AlertTriangle, cls: "bg-red text-primary-foreground" },
+  past: { word: "Missed", Icon: AlertTriangle, cls: "border border-border-dark" },
   soon: { word: "Soon", Icon: Clock, cls: "bg-star-gold text-section-dark" },
   later: {
     word: "Upcoming",
@@ -141,36 +136,51 @@ export function RequestSheet({
   return <DeclineSheet r={sheet.r} onClose={onClose} act={actions.decline} offline={offline} />;
 }
 
-function RequestCard({
+export function RequestCard({
   r,
   state,
   now,
   offline,
   onOpen,
+  onQuote,
 }: {
   r: OwnerRequest;
   state: SlotState;
   now: number;
   offline: boolean;
-  onOpen: (kind: "confirm" | "reschedule" | "decline") => void;
+  onOpen: (kind: SheetKind) => void;
+  onQuote?: (r: OwnerRequest) => void;
 }) {
   const label = STATE_LABEL[state];
   const when = relativeSlot(r.startTime, now);
+  const recentlyMissed = state === "past" && now - Date.parse(r.startTime) <= 24 * 60 * 60 * 1000;
+  const withinThreeHours = state === "soon" && Date.parse(r.startTime) - now <= 3 * 60 * 60 * 1000;
+  const tone = recentlyMissed
+    ? "border-red"
+    : withinThreeHours
+      ? "border-star-gold"
+      : "border-border-dark";
   return (
     <article
+      data-need={r.id}
       data-state={state}
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${state === "past" ? "border-red" : state === "soon" ? "border-star-gold" : "border-border-dark"}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${tone}`}
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold uppercase tracking-wide ${label.cls}`}
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold normal-case ${recentlyMissed ? "bg-red text-primary-foreground" : state === "soon" && !withinThreeHours ? "border border-border-dark" : label.cls}`}
         >
           <label.Icon className="h-4 w-4" aria-hidden />
           {label.word}
         </span>
-        <span className="shrink-0 text-sm text-section-dark-fg/60">Asked {age(r.createdAt)}</span>
+        <span className="shrink-0 text-sm text-section-dark-fg/60">
+          Asked {formatAgo(r.createdAt ?? r.startTime, now)}
+        </span>
       </div>
-      <h2 className="min-w-0 text-xl font-bold break-words">{r.name}</h2>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <h2 className="min-w-0 text-xl font-bold break-words">{r.name}</h2>
+        <CallButton name={r.name} phone={r.phone} />
+      </div>
       <p className="text-lg break-words">{r.service}</p>
       <p className="text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
       <div>
@@ -185,38 +195,44 @@ function RequestCard({
             : `Starts ${when}`}
         </p>
       </div>
-      {r.phone && (
-        <a href={`tel:${r.phone}`} className="w-fit text-base text-section-dark-fg/80 underline">
-          {r.phone}
-        </a>
-      )}
       {state === "past" ? (
         <>
           <p className="text-sm text-section-dark-fg/70">
             This time has gone by, so it can't be confirmed. Pick a new time.
           </p>
           <BigButton disabled={offline} onClick={() => onOpen("reschedule")}>
-            Reschedule
+            Reschedule appointment
           </BigButton>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
         </>
       ) : (
         <>
           <BigButton disabled={offline} onClick={() => onOpen("confirm")}>
-            Confirm
+            Confirm appointment
           </BigButton>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
           <BigButton variant="ghost" disabled={offline} onClick={() => onOpen("reschedule")}>
-            Reschedule
+            Reschedule appointment
           </BigButton>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
         </>
       )}
-      <div className="mt-5 border-t border-border-dark pt-3">
+      {onQuote && (
+        <BigButton variant="ghost" disabled={offline} onClick={() => onQuote(r)}>
+          Build a quote for {r.name.split(" ")[0]}
+        </BigButton>
+      )}
+      <div className="mt-3 border-t border-border-dark pt-3">
         <button
           type="button"
           disabled={offline}
           onClick={() => onOpen("decline")}
-          className="py-1 text-sm disabled:opacity-50 text-section-dark-fg/60 underline underline-offset-4"
+          className="min-h-14 w-full rounded-xl border-2 border-red/70 px-4 text-base font-bold text-red-soft disabled:opacity-50"
         >
           Decline request
+          <span className="block text-xs font-normal">
+            Deletes it · no customer message is sent
+          </span>
         </button>
       </div>
     </article>
@@ -239,6 +255,14 @@ function useRun(onClose: () => void) {
     }
   };
   return { busy, failed, run };
+}
+
+function NoMessage({ name }: { name: string }) {
+  return (
+    <p className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
+      Customer message: <strong>none</strong>. No text or email will be sent to {name}.
+    </p>
+  );
 }
 
 function ConfirmSheet({
@@ -267,6 +291,7 @@ function ConfirmSheet({
       <p className="mb-3 text-base text-section-dark-fg/70">
         {fmtSlot(r.startTime)} — how long is the job?
       </p>
+      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {[...DURATION_CHIPS.map((c) => c.label), "Custom"].map((l) => (
           <Chip key={l} selected={pick === l} onClick={() => setPick(l)}>
@@ -285,12 +310,13 @@ function ConfirmSheet({
           />
         </label>
       )}
+      <NoMessage name={r.name} />
       {failed && <p className="mb-3 text-red-soft">Couldn't confirm. Try again.</p>}
       <BigButton
         disabled={!choice || busy || offline}
         onClick={() => choice && run(() => act(r, choice))}
       >
-        {busy ? "Confirming…" : "Confirm"}
+        {busy ? "Confirming…" : "Confirm appointment — no message sent"}
       </BigButton>
     </BottomSheet>
   );
@@ -327,6 +353,7 @@ function RescheduleSheet({
     }).format(new Date(`${d}T12:00:00Z`));
   return (
     <BottomSheet open title={`Move ${r.name}`} onClose={onClose}>
+      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
       <p className="mb-2 text-base text-section-dark-fg/70">Day</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {days.map((d) => (
@@ -354,6 +381,7 @@ function RescheduleSheet({
           </div>
         </>
       )}
+      <NoMessage name={r.name} />
       {failed && <p className="mb-3 text-red-soft">Couldn't move it — that time may be taken.</p>}
       <BigButton
         disabled={!date || slot === null || busy || offline}
@@ -361,7 +389,7 @@ function RescheduleSheet({
           date && slot !== null && run(() => act(r, { date, minutes: slot, lengthMinutes }))
         }
       >
-        {busy ? "Saving…" : "Move appointment"}
+        {busy ? "Saving…" : "Move appointment — no message sent"}
       </BigButton>
     </BottomSheet>
   );
@@ -381,16 +409,16 @@ function DeclineSheet({
   const { busy, failed, run } = useRun(onClose);
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
-      <p className="mb-4 text-lg text-section-dark-fg/80">
-        This removes the appointment for {fmtSlot(r.startTime)} and frees the time.
+      <p className="mb-3 text-lg text-section-dark-fg/80">
+        This permanently deletes {r.name}'s appointment for {fmtSlot(r.startTime)} and frees the
+        time.
       </p>
+      <NoMessage name={r.name} />
       {failed && <p className="mb-3 text-red-soft">Couldn't decline. Try again.</p>}
       <div className="flex flex-col gap-3">
+        <BigButton onClick={onClose}>Keep request</BigButton>
         <BigButton variant="danger" disabled={busy || offline} onClick={() => run(() => act(r))}>
-          {busy ? "Declining…" : "Yes, decline"}
-        </BigButton>
-        <BigButton variant="ghost" onClick={onClose}>
-          Keep it
+          {busy ? "Declining…" : `Delete ${r.name}'s request — no message sent`}
         </BigButton>
       </div>
     </BottomSheet>

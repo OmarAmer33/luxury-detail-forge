@@ -1,32 +1,28 @@
-import { ChevronRight, CircleCheck, CircleDot, Clock3, RefreshCw } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  CheckCircle2,
+  CircleCheck,
+  CircleDot,
+  Clock3,
+  FileText,
+  MessageCircle,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 import type { OwnerRequest } from "@/lib/owner/types";
-import {
-  jobState,
-  relativeSlot,
-  slotState,
-  sortByUrgency,
-  type JobState,
-} from "@/lib/owner/urgency";
-import {
-  RequestSheet,
-  STATE_LABEL,
-  fmtSlot,
-  type RequestActions,
-  type SheetKind,
-} from "./RequestsView";
+import { jobState, slotState, type JobState } from "@/lib/owner/urgency";
+import type { Conversation } from "@/lib/owner/inbox";
+import { formatCents, type Inquiry, type SentQuote } from "@/lib/owner/quotes";
+import { formatAgo, formatDuration, timeOfDay } from "@/lib/owner/time";
+import { useLiveClock } from "@/lib/owner/use-live-clock";
+import { partitionTodayRequests, todayWorkItems, type TodayWorkItem } from "@/lib/owner/today-work";
+import { RequestCard, RequestSheet, type RequestActions, type SheetKind } from "./RequestsView";
 import { PullToRefresh } from "./PullToRefresh";
-import { timeOfDay } from "@/lib/owner/time";
+import { BigButton } from "./OwnerShell";
+import { CallButton } from "./CallButton";
 
-const fmtTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(iso));
+const fmtTime = (iso: string) => timeOfDay(Date.parse(iso));
 
 const JOB_LABEL: Record<JobState, { word: string; Icon: typeof Clock3; cls: string }> = {
-  now: { word: "In progress", Icon: CircleDot, cls: "bg-red text-primary-foreground" },
+  now: { word: "In progress", Icon: CircleDot, cls: "bg-star-gold text-section-dark" },
   next: { word: "Later", Icon: Clock3, cls: "border border-border-dark text-section-dark-fg/80" },
   done: {
     word: "Done",
@@ -38,6 +34,10 @@ const JOB_LABEL: Record<JobState, { word: string; Icon: typeof Clock3; cls: stri
 export function TodayView({
   needs,
   today,
+  conversations = [],
+  inquiries = [],
+  quotes = [],
+  workWarning,
   fetchedAt,
   status,
   offline,
@@ -45,9 +45,15 @@ export function TodayView({
   onRefresh,
   help,
   onQuote,
+  onOpenWork,
+  requestsLink,
 }: {
   needs: OwnerRequest[] | undefined;
   today: OwnerRequest[] | undefined;
+  conversations?: Conversation[];
+  inquiries?: Inquiry[];
+  quotes?: SentQuote[];
+  workWarning?: string;
   fetchedAt: number | null;
   status: "pending" | "error" | "success";
   offline: boolean;
@@ -55,13 +61,10 @@ export function TodayView({
   onRefresh: () => Promise<unknown> | void;
   help?: ReactNode;
   onQuote?: (r: OwnerRequest) => void;
+  onOpenWork?: (item: TodayWorkItem) => void;
+  requestsLink?: ReactNode;
 }) {
-  const [now, setNow] = useState(() => fetchedAt ?? 0);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useLiveClock(fetchedAt);
   const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
   const dateLine = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
@@ -69,106 +72,113 @@ export function TodayView({
     month: "long",
     day: "numeric",
   }).format(new Date(now || fetchedAt || 0));
-  const sortedNeeds = needs ? sortByUrgency(needs, now) : undefined;
+  const requestGroups = needs
+    ? partitionTodayRequests(needs, now)
+    : { next: undefined, elapsed: undefined, hiddenStale: 0 };
+  const work = needs
+    ? todayWorkItems({ requests: needs, conversations, inquiries, quotes }, now)
+    : [];
+  const actionCount =
+    (requestGroups.next?.length ?? 0) + (requestGroups.elapsed?.length ?? 0) + work.length;
   const jobs = today
-    ? [...today].sort((a, b) => a.startTime.localeCompare(b.startTime))
+    ? [...today].sort((a, b) => {
+        const rank: Record<JobState, number> = { now: 0, next: 1, done: 2 };
+        return (
+          rank[jobState(a, now)] - rank[jobState(b, now)] || a.startTime.localeCompare(b.startTime)
+        );
+      })
     : undefined;
-  const missed = sortedNeeds?.filter((r) => slotState(r.startTime, now) === "past").length ?? 0;
 
   return (
-    <PullToRefresh onRefresh={onRefresh}>
+    <PullToRefresh onRefresh={onRefresh} fetchedAt={fetchedAt}>
       <div className="mx-auto flex max-w-xl flex-col gap-6">
-        <header className="flex flex-col gap-1">
+        <header className="flex flex-col gap-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-            <h1 className="min-w-0 text-3xl font-bold">{now ? dateLine : "Today"}</h1>
+            <h1 className="min-w-0 text-3xl font-bold">
+              {needs
+                ? actionCount === 0
+                  ? "Nothing waiting on you"
+                  : `${actionCount} waiting on you`
+                : "Today"}
+            </h1>
             {help}
           </div>
-          {sortedNeeds && jobs && (
-            <p className="text-base text-section-dark-fg/80">
-              {sortedNeeds.length === 0
-                ? "Nothing waiting on you"
-                : `${sortedNeeds.length} waiting on you${missed ? ` (${missed} missed)` : ""}`}
-              {" · "}
-              {jobs.length === 0 ? "nothing booked today" : `${jobs.length} booked today`}
-            </p>
-          )}
-          <div className="flex items-center gap-2 text-sm text-section-dark-fg/60">
-            <span>{fetchedAt ? `Updated ${timeOfDay(fetchedAt)}` : "Loading…"}</span>
-            <button
-              type="button"
-              onClick={() => onRefresh()}
-              className="inline-flex min-h-10 items-center gap-1 px-2 underline underline-offset-4"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden />
-              Refresh
-            </button>
-          </div>
+          <p className="text-base text-section-dark-fg/70">
+            {dateLine}
+            {jobs &&
+              ` · ${jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`} in the diary`}
+          </p>
+          {workWarning && <p className="text-sm text-section-dark-fg/60">{workWarning}</p>}
         </header>
 
         {status === "error" && !needs && (
-          <p className="text-lg text-red-soft">
+          <p className="rounded-2xl border-2 border-red p-4 text-lg">
             Couldn't load appointments. Pull down to try again.
           </p>
         )}
 
-        <section aria-labelledby="needs-you" className="flex flex-col gap-3">
+        <section aria-labelledby="needs-you" className="flex flex-col gap-4">
           <h2 id="needs-you" className="text-xl font-bold">
             Needs you
           </h2>
-          {sortedNeeds && sortedNeeds.length === 0 && (
-            <p className="text-lg text-section-dark-fg/70">Nothing is waiting for you.</p>
+          {needs && actionCount === 0 && (
+            <div className="rounded-2xl border-2 border-success/60 bg-success/5 p-5 text-center">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-success" aria-hidden />
+              <h3 className="mt-3 text-xl font-bold">You're clear — go work</h3>
+              <p className="mt-2 text-base text-section-dark-fg/70">
+                No recent requests, unanswered messages or quote work waiting.
+              </p>
+            </div>
           )}
-          {sortedNeeds?.map((r) => {
-            const state = slotState(r.startTime, now);
-            const label = STATE_LABEL[state];
-            const kind: SheetKind = state === "past" ? "reschedule" : "confirm";
-            return (
-              <div key={r.id} className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  data-need={r.id}
-                  disabled={offline}
-                  onClick={() => setSheet({ kind, r })}
-                  className={`grid min-h-20 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left disabled:opacity-60 ${state === "past" ? "border-red" : state === "soon" ? "border-star-gold" : "border-border-dark"}`}
-                >
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span
-                      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase ${label.cls}`}
-                    >
-                      <label.Icon className="h-3.5 w-3.5" aria-hidden />
-                      {label.word}
-                    </span>
-                    <span className="text-lg font-bold break-words">{r.name}</span>
-                    <span className="text-base break-words text-section-dark-fg/80">
-                      {r.service}
-                    </span>
-                    <span className="text-sm font-semibold">
-                      <span className={state === "past" ? "line-through" : ""}>
-                        {fmtSlot(r.startTime)}
-                      </span>
-                      {" · "}
-                      {state === "past"
-                        ? `passed ${relativeSlot(r.startTime, now)}`
-                        : relativeSlot(r.startTime, now)}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1 text-sm font-bold">
-                    {state === "past" ? "Reschedule" : "Confirm"}
-                    <ChevronRight className="h-5 w-5" aria-hidden />
-                  </span>
-                </button>
-                {onQuote && (
-                  <button
-                    type="button"
-                    onClick={() => onQuote(r)}
-                    className="min-h-11 self-end px-2 text-sm font-semibold underline underline-offset-4"
-                  >
-                    Build a quote for {r.name.split(" ")[0]}
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          {requestGroups.next?.map((r) => (
+            <RequestCard
+              key={r.id}
+              r={r}
+              state={slotState(r.startTime, now)}
+              now={now}
+              offline={offline}
+              onOpen={(kind) => setSheet({ kind, r })}
+              {...(onQuote ? { onQuote } : {})}
+            />
+          ))}
+          {work.map((item) => (
+            <WorkCard
+              key={`${item.kind}-${item.id}`}
+              item={item}
+              now={now}
+              offline={offline}
+              onOpen={() => onOpenWork?.(item)}
+            />
+          ))}
+          {requestGroups.elapsed && requestGroups.elapsed.length > 0 && (
+            <section
+              aria-labelledby="elapsed-requests"
+              className="flex flex-col gap-3 border-t border-border-dark pt-4"
+            >
+              <h3 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
+                Elapsed — still needs a new time
+              </h3>
+              {requestGroups.elapsed.map((r) => (
+                <RequestCard
+                  key={r.id}
+                  r={r}
+                  state="past"
+                  now={now}
+                  offline={offline}
+                  onOpen={(kind) => setSheet({ kind, r })}
+                  {...(onQuote ? { onQuote } : {})}
+                />
+              ))}
+            </section>
+          )}
+          {requestGroups.hiddenStale > 0 && (
+            <div className="rounded-xl border border-border-dark p-3 text-sm text-section-dark-fg/70">
+              {requestGroups.hiddenStale} older missed{" "}
+              {requestGroups.hiddenStale === 1 ? "request is" : "requests are"} kept in Requests,
+              not clogging Today.
+              {requestsLink && <span className="mt-1 block">{requestsLink}</span>}
+            </div>
+          )}
         </section>
 
         <section aria-labelledby="today-jobs" className="flex flex-col gap-3">
@@ -176,7 +186,12 @@ export function TodayView({
             Today
           </h2>
           {jobs && jobs.length === 0 && (
-            <p className="text-lg text-section-dark-fg/70">Nothing booked today.</p>
+            <div className="rounded-2xl border-2 border-border-dark p-5">
+              <h3 className="text-xl font-bold">Nothing booked today</h3>
+              <p className="mt-2 text-base text-section-dark-fg/70">
+                The diary is clear. Empty time is not a problem to fix.
+              </p>
+            </div>
           )}
           {jobs?.map((j) => {
             const st = jobState(j, now);
@@ -186,33 +201,28 @@ export function TodayView({
                 key={j.id}
                 data-job={j.id}
                 data-job-state={st}
-                className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 rounded-2xl border-2 p-4 ${st === "now" ? "border-red" : "border-border-dark"} ${st === "done" ? "opacity-70" : ""}`}
+                className={`rounded-2xl border-2 p-4 ${st === "now" ? "border-star-gold" : "border-border-dark"} ${st === "done" ? "opacity-70" : ""}`}
               >
-                <div className="flex flex-col">
-                  <span className="text-lg font-bold">{fmtTime(j.startTime)}</span>
-                  <span className="text-sm text-section-dark-fg/60">to {fmtTime(j.endTime)}</span>
-                </div>
-                <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-lg font-bold">{fmtTime(j.startTime)}</p>
+                    <p className="text-sm text-section-dark-fg/60">to {fmtTime(j.endTime)}</p>
+                  </div>
                   <span
-                    className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase ${label.cls}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${label.cls}`}
                   >
                     <label.Icon className="h-3.5 w-3.5" aria-hidden />
                     {label.word}
                   </span>
-                  <span className="text-lg font-bold break-words">{j.name}</span>
-                  <span className="text-base break-words">{j.service}</span>
-                  <span className="text-sm text-section-dark-fg/70">
-                    {j.vehicle ?? "Vehicle not given"}
-                  </span>
-                  {j.phone && (
-                    <a
-                      href={`tel:${j.phone}`}
-                      className="inline-flex min-h-11 w-fit items-center text-base font-semibold underline underline-offset-4"
-                    >
-                      {j.phone}
-                    </a>
-                  )}
                 </div>
+                <div className="mt-3 flex items-start justify-between gap-3">
+                  <h3 className="min-w-0 text-lg font-bold break-words">{j.name}</h3>
+                  <CallButton name={j.name} phone={j.phone} />
+                </div>
+                <p className="text-base break-words">{j.service}</p>
+                <p className="text-sm text-section-dark-fg/70">
+                  {j.vehicle ?? "Vehicle not given"}
+                </p>
               </article>
             );
           })}
@@ -227,5 +237,76 @@ export function TodayView({
         )}
       </div>
     </PullToRefresh>
+  );
+}
+
+function WorkCard({
+  item,
+  now,
+  offline,
+  onOpen,
+}: {
+  item: TodayWorkItem;
+  now: number;
+  offline: boolean;
+  onOpen: () => void;
+}) {
+  const waitMinutes = Math.max(0, Math.floor((now - Date.parse(item.at)) / 60000));
+  const accepted = item.kind === "accepted";
+  const message = item.kind === "message";
+  const tone = accepted
+    ? "border-success"
+    : message && waitMinutes > 240
+      ? "border-red"
+      : message && waitMinutes > 60
+        ? "border-star-gold"
+        : "border-border-dark";
+  const label =
+    item.kind === "message"
+      ? `Waiting ${formatDuration(waitMinutes)}`
+      : item.kind === "quote"
+        ? "Needs a quote"
+        : item.kind === "accepted"
+          ? "Accepted — book it"
+          : "Gone quiet — chase";
+  const action =
+    item.kind === "message"
+      ? `Reply to ${item.name}`
+      : item.kind === "quote"
+        ? `Build a quote for ${item.name.split(" ")[0]}`
+        : item.kind === "accepted"
+          ? "Book accepted job"
+          : "Write a chase message";
+  return (
+    <article data-work={item.id} className={`rounded-2xl border-2 p-4 ${tone}`}>
+      <p className={`flex items-center gap-2 text-sm font-bold ${accepted ? "text-success" : ""}`}>
+        {message ? (
+          <MessageCircle className="h-4 w-4" aria-hidden />
+        ) : (
+          <FileText className="h-4 w-4" aria-hidden />
+        )}
+        {label}
+      </p>
+      <div className="mt-2 flex items-start justify-between gap-3">
+        <h3 className="min-w-0 text-xl font-bold break-words">{item.name}</h3>
+        <CallButton name={item.name} phone={item.phone} />
+      </div>
+      <p className="text-base break-words text-section-dark-fg/80">{item.service}</p>
+      <p className="text-base text-section-dark-fg/70">{item.vehicle ?? "Vehicle not given"}</p>
+      {item.totalCents !== undefined && (
+        <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(item.totalCents)}</p>
+      )}
+      {!message && (
+        <p className="mt-1 text-sm text-section-dark-fg/60">{formatAgo(item.at, now)}</p>
+      )}
+      <BigButton
+        variant={accepted ? "ghost" : "primary"}
+        className="mt-3"
+        disabled={offline}
+        onClick={onOpen}
+      >
+        {action}
+      </BigButton>
+    </article>
   );
 }

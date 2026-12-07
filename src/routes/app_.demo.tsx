@@ -16,6 +16,7 @@ import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
 import { InboxView } from "@/components/owner/InboxView";
 import { CalendarView } from "@/components/owner/CalendarView";
+import { SentView } from "@/components/owner/SentView";
 import { validCalendarDate, type CalendarMode } from "@/lib/owner/calendar";
 import { nyWall } from "@/lib/owner/time";
 import { requestToInquiry } from "@/lib/owner/quotes";
@@ -46,6 +47,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoThreads,
     makeDemoPayments,
     makeDemoCalendar,
+    makeDemoSentActivity,
   } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -59,6 +61,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     threads: makeDemoThreads(checkedAt),
     payments: makeDemoPayments(checkedAt),
     calendar: makeDemoCalendar(checkedAt),
+    sentActivity: makeDemoSentActivity(checkedAt),
     checkedAt,
   };
 });
@@ -68,6 +71,7 @@ type DemoSearch = {
   bucket?: Bucket;
   day?: "empty";
   inquiry?: string;
+  conversation?: string;
   view?: "calendar";
   date?: string;
   mode?: CalendarMode;
@@ -80,7 +84,8 @@ export const Route = createFileRoute("/app_/demo")({
     s["screen"] === "quotes" ||
     s["screen"] === "inbox" ||
     s["screen"] === "money" ||
-    s["screen"] === "welcome"
+    s["screen"] === "welcome" ||
+    s["screen"] === "sent"
       ? { screen: s["screen"] }
       : {}),
     ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
@@ -88,6 +93,7 @@ export const Route = createFileRoute("/app_/demo")({
       : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
+    ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
     ...(s["view"] === "calendar" ? { view: "calendar" as const } : {}),
     ...(validCalendarDate(s["date"]) ? { date: s["date"] } : {}),
     ...(s["mode"] === "week" || s["mode"] === "day" ? { mode: s["mode"] } : {}),
@@ -122,63 +128,74 @@ function DemoPage() {
     payments,
     checkedAt,
     calendar,
+    sentActivity,
   } = Route.useLoaderData();
-  const { screen = "today", day, inquiry, bucket, view, date, mode } = Route.useSearch();
+  const {
+    screen = "today",
+    day,
+    inquiry,
+    conversation,
+    bucket,
+    view,
+    date,
+    mode,
+  } = Route.useSearch();
   const navigate = Route.useNavigate();
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
-  const [calendarJobs, setCalendarJobs] = useState<OwnerRequest[]>(calendar.jobs);
-  const [calendarRequests, setCalendarRequests] = useState<OwnerRequest[]>(calendar.requests);
-  const calendarActions: RequestActions = {
-    confirm: async (r, choice) => {
-      setCalendarJobs((jobs) => [
-        ...jobs,
-        { ...r, endTime: new Date(endTimeFor(Date.parse(r.startTime), choice)).toISOString() },
-      ]);
-      setCalendarRequests((rs) => rs.filter((x) => x.id !== r.id));
-    },
-    reschedule: async (r, to) => {
-      const start = nyInstant(to.date, to.minutes);
-      const update = (rs: OwnerRequest[]) =>
-        rs.map((x) =>
-          x.id === r.id
-            ? {
-                ...x,
-                startTime: new Date(start).toISOString(),
-                endTime: new Date(start + to.lengthMinutes * 60000).toISOString(),
-              }
-            : x,
-        );
-      setCalendarJobs(update);
-      setCalendarRequests(update);
-    },
-    decline: async (r) => {
-      setCalendarRequests((rs) => rs.filter((x) => x.id !== r.id));
-    },
+  const [todayJobs, setTodayJobs] = useState<OwnerRequest[]>(jobs);
+  // The exact same stored request/job values feed both screens. No independent
+  // render-time fixture generation and no appointment hidden from Calendar.
+  const [calendarJobs, setCalendarJobs] = useState<OwnerRequest[]>([...calendar.jobs, ...jobs]);
+  const [calendarRequests, setCalendarRequests] = useState<OwnerRequest[]>([
+    ...calendar.requests,
+    ...initial,
+  ]);
+  const remove = (id: string) => {
+    setRequests((rs) => rs.filter((x) => x.id !== id));
+    setCalendarRequests((rs) => rs.filter((x) => x.id !== id));
   };
-  const remove = (id: string) => setRequests((rs) => rs.filter((x) => x.id !== id));
   // Local state only: no server function is called by any demo action.
-  const actions: RequestActions = {
-    confirm: async (r, choice) => {
-      endTimeFor(Date.parse(r.startTime), choice);
-      remove(r.id);
-    },
-    reschedule: async (r, to) => {
-      const s = nyInstant(to.date, to.minutes);
-      setRequests((rs) =>
-        rs.map((x) =>
-          x.id === r.id
-            ? {
-                ...x,
-                startTime: new Date(s).toISOString(),
-                endTime: new Date(s + to.lengthMinutes * 60000).toISOString(),
-              }
-            : x,
-        ),
+  const confirm = async (r: OwnerRequest, choice: Parameters<RequestActions["confirm"]>[1]) => {
+    const confirmed = {
+      ...r,
+      endTime: new Date(endTimeFor(Date.parse(r.startTime), choice)).toISOString(),
+    };
+    setCalendarJobs((js) => [...js.filter((x) => x.id !== r.id), confirmed]);
+    if (nyWall(Date.parse(r.startTime)).date === nyWall(checkedAt).date)
+      setTodayJobs((js) => [...js.filter((x) => x.id !== r.id), confirmed]);
+    remove(r.id);
+  };
+  const reschedule = async (
+    r: OwnerRequest,
+    to: { date: string; minutes: number; lengthMinutes: number },
+  ) => {
+    const start = nyInstant(to.date, to.minutes);
+    const update = (rs: OwnerRequest[]) =>
+      rs.map((x) =>
+        x.id === r.id
+          ? {
+              ...x,
+              startTime: new Date(start).toISOString(),
+              endTime: new Date(start + to.lengthMinutes * 60000).toISOString(),
+            }
+          : x,
       );
-    },
+    setRequests(update);
+    setCalendarRequests(update);
+    setCalendarJobs(update);
+    setTodayJobs((js) =>
+      update(js).filter(
+        (x) => x.id !== r.id || nyWall(Date.parse(x.startTime)).date === nyWall(checkedAt).date,
+      ),
+    );
+  };
+  const calendarActions: RequestActions = {
+    confirm,
+    reschedule,
     decline: async (r) => remove(r.id),
   };
+  const actions: RequestActions = { confirm, reschedule, decline: async (r) => remove(r.id) };
   const empty = day === "empty";
   return (
     <AppChrome
@@ -191,12 +208,14 @@ function DemoPage() {
     >
       {screen === "welcome" ? (
         <WelcomeView onDone={() => navigate({ search: (p) => ({ ...p, screen: "today" }) })} />
+      ) : screen === "sent" ? (
+        <SentView items={empty ? [] : sentActivity} now={checkedAt} status="success" />
       ) : screen === "money" ? (
         <MoneyView
           summary={moneySummary(
             empty
               ? { wave: { quotes: [], payments: [] }, bookedCount: 0 }
-              : { wave: { quotes, payments }, bookedCount: jobs.length },
+              : { wave: { quotes, payments }, bookedCount: todayJobs.length },
             checkedAt,
           )}
           onBucket={(b) => navigate({ search: (p) => ({ ...p, screen: "quotes", bucket: b }) })}
@@ -209,11 +228,13 @@ function DemoPage() {
             .filter(
               (q) => !q.events.some((e) => ["accepted", "declined", "expired"].includes(e.type)),
             )
-            .map((q) => ({ label: `${q.number} · ${q.service}`, email: q.email, phone: null }))}
+            .map((q) => ({ label: q.service, email: q.email, phone: q.phone ?? null }))}
           offline={!online}
           // The demo is preview-only, where reply sending is always off.
           sendingEnabled={false}
           onOpenQuote={() => navigate({ search: (p) => ({ ...p, screen: "quotes" }) })}
+          onOpenSent={() => navigate({ search: (p) => ({ ...p, screen: "sent" }) })}
+          {...(conversation ? { initialOpenId: conversation } : {})}
           actions={{
             // Local only: demo replies never leave the page.
             loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
@@ -253,7 +274,7 @@ function DemoPage() {
             <CalendarView
               jobs={empty ? [] : calendarJobs}
               requests={empty ? [] : calendarRequests}
-              date={date ?? calendar.monday}
+              date={date ?? nyWall(checkedAt).date}
               mode={mode}
               now={checkedAt}
               fetchedAt={checkedAt}
@@ -268,7 +289,10 @@ function DemoPage() {
           ) : (
             <TodayView
               needs={empty ? [] : requests}
-              today={empty ? [] : jobs}
+              today={empty ? [] : todayJobs}
+              conversations={empty ? [] : conversations}
+              inquiries={empty ? [] : inquiries}
+              quotes={empty ? [] : quotes}
               fetchedAt={checkedAt}
               status="success"
               offline={!online}
@@ -276,6 +300,24 @@ function DemoPage() {
               onRefresh={() => undefined}
               onQuote={(r) =>
                 navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })
+              }
+              onOpenWork={(item) => {
+                if (item.kind === "message")
+                  navigate({ search: (p) => ({ ...p, screen: "inbox", conversation: item.id }) });
+                else if (item.kind === "quote")
+                  navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }) });
+                else if (item.kind === "accepted")
+                  navigate({ search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }) });
+                else navigate({ search: (p) => ({ ...p, screen: "quotes" }) });
+              }}
+              requestsLink={
+                <Link
+                  to="/app/demo"
+                  search={(p) => ({ ...p, screen: "requests" })}
+                  className="underline underline-offset-4"
+                >
+                  See older requests →
+                </Link>
               }
               help={
                 <Link

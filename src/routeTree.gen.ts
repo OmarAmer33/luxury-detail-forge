@@ -29,6 +29,7 @@ import { Route as AppInstallRouteImport } from './routes/app.install'
 import { Route as AppMoneyRouteImport } from './routes/app.money'
 import { Route as AppQuotesRouteImport } from './routes/app.quotes'
 import { Route as AppRequestsRouteImport } from './routes/app.requests'
+import { Route as AppSentRouteImport } from './routes/app.sent'
 import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
@@ -136,6 +137,11 @@ const AppRequestsRoute = AppRequestsRouteImport.update({
   path: '/requests',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSentRoute = AppSentRouteImport.update({
+  id: '/sent',
+  path: '/sent',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWelcomeRoute = AppWelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/sent': typeof AppSentRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/sent': typeof AppSentRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/app/money': typeof AppMoneyRoute
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
+  '/app/sent': typeof AppSentRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app_/demo': typeof AppDemoRoute
   '/app_/login': typeof AppLoginRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/sent'
     | '/app/welcome'
     | '/app/demo'
     | '/app/login'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/sent'
     | '/app/welcome'
     | '/app/demo'
     | '/app/login'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/app/money'
     | '/app/quotes'
     | '/app/requests'
+    | '/app/sent'
     | '/app/welcome'
     | '/app_/demo'
     | '/app_/login'
@@ -503,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRequestsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/sent': {
+      id: '/app/sent'
+      path: '/sent'
+      fullPath: '/app/sent'
+      preLoaderRoute: typeof AppSentRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/welcome': {
       id: '/app/welcome'
       path: '/welcome'
@@ -554,6 +573,7 @@ interface AppRouteChildren {
   AppMoneyRoute: typeof AppMoneyRoute
   AppQuotesRoute: typeof AppQuotesRoute
   AppRequestsRoute: typeof AppRequestsRoute
+  AppSentRoute: typeof AppSentRoute
   AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -564,6 +584,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoneyRoute: AppMoneyRoute,
   AppQuotesRoute: AppQuotesRoute,
   AppRequestsRoute: AppRequestsRoute,
+  AppSentRoute: AppSentRoute,
   AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
 }

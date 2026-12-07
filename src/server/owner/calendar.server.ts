@@ -7,7 +7,7 @@ import type { Crm } from "./crm.server";
 export async function listCalendar(crm: Crm, date: string, now = Date.now()) {
   const monday = workingMonday(date);
   const start = nyInstant(monday, 0),
-    end = nyInstant(addDays(monday, 6), 0);
+    end = nyInstant(addDays(monday, 7), 0);
   // Real durations can span up to 72 hours. Fetch carry-in starts too.
   const events = await crm.listEvents(nyInstant(addDays(monday, -3), 0), end);
   const needs = events.filter(

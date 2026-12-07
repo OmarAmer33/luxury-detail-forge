@@ -19,8 +19,10 @@
 - owner_allowlist holds Derrick's two addresses plus omar@priklpay.com, which is the building agency's support/testing login, not a second owner; it is a candidate for removal at handover.
 - Money figures come only from src/lib/owner/money.ts; a figure without a source is a "missing" reason (never $0), every total shows its count, and diary bookings never get a value because appointments carry no price.
 - The demo host gate explicitly refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so the demo never depends on the custom-domain redirect.
-- The first-run screen (/app/welcome) is remembered per phone in localStorage (owner-welcome-seen); Help on Today reopens it.
+- First-run orientation is owner-scoped in owner_preferences and guards every authenticated entry path; only the explicit Show me tap marks it seen, then returns to the intended path. localStorage is offline fallback only; Help reopens it.
 - __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
 - __root.tsx also skips the Google tag (GA4 + Ads) and business JSON-LD on /app so owner use never counts as site traffic or remarketing; syncMarketingTag handles client-side crossings; tests/browser/tracking-boundary.py checks both directions.
-- Calendar lives inside Today (URL view/date/mode), not a sixth tab, preserving thumb-sized navigation; only the week/day preference is device-stored, never appointments.
+- Calendar lives inside Today (URL view/date/mode), not a sixth tab. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
 - Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar interactions reuse existing owner request actions without creating bookings.
+- owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
+- Non-goals: no auto-replies or auto-sent quotes; no bulk stale-request decline; no automatic cancellation/rescheduling of elapsed jobs; no profit from assumed costs; no accounting write without explicit confirmation and a permanent record; no forecast styled like measured figures.

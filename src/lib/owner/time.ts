@@ -88,3 +88,25 @@ export function timeOfDay(ms: number): string {
     minute: "2-digit",
   }).format(new Date(ms));
 }
+
+/** One compact ago format everywhere: 20m ago, 1h ago, 2d ago. */
+export function formatAgo(iso: string, now: number): string {
+  const min = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+  if (min < 2) return "just now";
+  if (min < 60) return `${min}m ago`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+/** Compact elapsed duration: 20m, 1h 35m, 2d. */
+export function formatDuration(minutes: number): string {
+  const min = Math.max(0, Math.floor(minutes));
+  if (min < 60) return `${min}m`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) {
+    const remainder = min % 60;
+    return `${hours}h${remainder ? ` ${remainder}m` : ""}`;
+  }
+  return `${Math.floor(hours / 24)}d`;
+}

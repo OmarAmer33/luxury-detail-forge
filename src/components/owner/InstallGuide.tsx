@@ -51,7 +51,7 @@ export function InstallGuide({ installed, onDone }: { installed: boolean; onDone
             key={s.title}
             className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 rounded-2xl border border-border-dark p-4"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red text-xl font-bold text-primary-foreground">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-section-dark-fg text-xl font-bold text-section-dark">
               {i + 1}
             </span>
             <div className="flex min-w-0 flex-col gap-2">

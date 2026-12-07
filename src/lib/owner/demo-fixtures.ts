@@ -259,7 +259,7 @@ export function makeDemoInquiries(now: number = Date.now()): Inquiry[] {
 export function makeDemoQuotes(now: number = Date.now()): SentQuote[] {
   const at = (days: number) => new Date(now - days * 86_400_000).toISOString();
   const due = (days: number) => new Date(now + days * 86_400_000).toISOString().slice(0, 10);
-  return [
+  const quotes: SentQuote[] = [
     {
       id: "q-s-1",
       number: "E-D101",
@@ -339,6 +339,15 @@ export function makeDemoQuotes(now: number = Date.now()): SentQuote[] {
       ],
     },
   ];
+  const details: Record<string, { vehicle: string; phone: string }> = {
+    "q-s-1": { vehicle: "2022 Chevrolet Tahoe — black", phone: "(555) 010-1010" },
+    "q-s-2": { vehicle: "2021 Toyota RAV4 — silver", phone: "(555) 010-6604" },
+    "q-s-3": { vehicle: "2020 Ford F-150 — blue", phone: "(555) 010-1020" },
+    "q-s-4": { vehicle: "2019 Honda Civic — white", phone: "(555) 010-1040" },
+    "q-s-5": { vehicle: "2024 Porsche Macan — grey", phone: "(555) 010-1050" },
+    "q-s-6": { vehicle: "2022 Kia Telluride — green", phone: "(555) 010-1060" },
+  };
+  return quotes.map((q) => ({ ...q, ...details[q.id] }));
 }
 
 /** Invented payments for the Money demo. */
@@ -406,6 +415,7 @@ export function makeDemoConversations(now: number = Date.now()): Conversation[] 
       contactId: "dc-1",
       name: "Sofia Marquez",
       phone: "(555) 010-3321",
+      vehicle: "2022 Kia Telluride — green",
       email: "sofia.m@example.com",
       preview: "Hi, do you have anything open Saturday morning for an interior clean?",
       lastAt: ago(20),
@@ -416,6 +426,7 @@ export function makeDemoConversations(now: number = Date.now()): Conversation[] 
       contactId: "dc-2",
       name: "Hana Kobayashi",
       phone: "(555) 010-6604",
+      vehicle: "2021 Toyota RAV4 — silver",
       email: "hana.k@example.com",
       preview: "Got the quote, thanks. Does that price include the wheels?",
       lastAt: ago(95),
@@ -426,6 +437,7 @@ export function makeDemoConversations(now: number = Date.now()): Conversation[] 
       contactId: "dc-3",
       name: "Darnell Price",
       phone: "(555) 010-8815",
+      vehicle: "2018 Toyota Camry — black",
       email: "darnell.p@example.com",
       preview: "Yes, Thursday at 10 works. See you then.",
       lastAt: ago(60 * 3),
@@ -436,6 +448,7 @@ export function makeDemoConversations(now: number = Date.now()): Conversation[] 
       contactId: "dc-4",
       name: "Trevor Banks",
       phone: "(555) 010-2290",
+      vehicle: "2021 Ford F-150 — blue",
       email: null,
       preview: "How much for ceramic coating on a 2021 F-150?",
       lastAt: ago(60 * 48),
@@ -474,4 +487,29 @@ export function makeDemoThreads(now: number = Date.now()): Record<string, Messag
     ],
     "c-wait-2d": [m("t1", "inbound", "How much for ceramic coating on a 2021 F-150?", 60 * 48)],
   };
+}
+
+import type { SentActivity } from "./activity";
+
+/** Exact outbound texts already present in the invented threads. */
+export function makeDemoSentActivity(now: number = Date.now()): SentActivity[] {
+  const threads = makeDemoThreads(now);
+  const people: Record<string, { name: string; phone: string }> = {
+    "c-quote": { name: "Hana Kobayashi", phone: "(555) 010-6604" },
+    "c-answered": { name: "Darnell Price", phone: "(555) 010-8815" },
+  };
+  return Object.entries(threads).flatMap(([conversationId, messages]) => {
+    const person = people[conversationId];
+    if (!person) return [];
+    return messages
+      .filter((message) => message.direction === "outbound")
+      .map((message) => ({
+        id: `sent-${message.id}`,
+        kind: "reply" as const,
+        recipientName: person.name,
+        recipientDetail: person.phone,
+        body: message.body,
+        sentAt: message.at,
+      }));
+  });
 }

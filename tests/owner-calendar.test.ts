@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import {
   calendarAxis,
   calendarDay,
+  calendarMissingItems,
   requestsForDay,
+  segmentDisplayEnd,
   segmentsForDay,
   workingDays,
   workingMonday,
@@ -13,7 +15,7 @@ import { listCalendar } from "../src/server/owner/calendar.server";
 import type { Crm, CrmEvent } from "../src/server/owner/crm.server";
 import type { OwnerRequest } from "../src/lib/owner/types";
 
-test("working week is Monday to Saturday, Sunday is never an empty column", () => {
+test("week always includes Sunday and This week on Sunday keeps today reachable", () => {
   expect(workingDays("2026-12-06")).toEqual([
     "2026-11-30",
     "2026-12-01",
@@ -21,9 +23,24 @@ test("working week is Monday to Saturday, Sunday is never an empty column", () =
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
+    "2026-12-06",
   ]);
   expect(workingMonday("2027-01-01")).toBe("2026-12-28");
-  expect(calendarDay("2026-12-06")).toBe("2026-12-05");
+  expect(calendarDay("2026-12-06")).toBe("2026-12-06");
+  expect(workingDays("2026-12-06")).toContain("2026-12-06");
+});
+
+test("no appointment shown on Today can be impossible to display in Calendar", () => {
+  const sunday = job("sunday-job", "2026-12-06", 17 * 60 + 14, 18 * 60 + 14);
+  const request = { ...job("sunday-request", "2026-12-06", 20 * 60 + 31, 21 * 60 + 1) };
+  expect(
+    calendarMissingItems({ jobs: [sunday], requests: [request] }, workingDays("2026-12-06")),
+  ).toEqual({ jobs: [], requests: [] });
+  expect(segmentsForDay([sunday], "2026-12-06")).toHaveLength(1);
+  const late = job("late-sunday", "2026-12-06", 22 * 60, 25 * 60);
+  const [segment] = segmentsForDay([late], "2026-12-06");
+  expect(segmentDisplayEnd("2026-12-06", segment!)).toBe(1440);
+  expect(calendarAxis([late], ["2026-12-06"]).end).toBe(1440);
 });
 
 test("full day is seven times the one-hour job; fixture week has an empty day and long+short", () => {
@@ -76,7 +93,7 @@ test("overlaps are side-by-side, adjacent jobs are not competing lanes", () => {
   ]);
 });
 
-test("calendar read includes carry-in confirmed jobs, missed requests, excludes cancelled/deleted/Sunday", async () => {
+test("calendar read includes carry-in confirmed jobs, missed requests and Sunday; excludes cancelled/deleted", async () => {
   const base = job("carry", "2026-12-05", 600, 3 * 1440 + 780);
   const events: CrmEvent[] = [
     { ...base, appointmentStatus: "confirmed" },
@@ -97,6 +114,6 @@ test("calendar read includes carry-in confirmed jobs, missed requests, excludes 
   } as unknown as Crm;
   const result = await listCalendar(crm, "2026-12-09", Date.parse("2026-12-09T15:00:00Z"));
   expect(result.jobs.map((r) => r.id)).toEqual(["carry"]);
-  expect(result.requests.map((r) => r.id)).toEqual(["asked"]);
-  expect(range).toEqual([nyInstant("2026-12-04", 0), nyInstant("2026-12-13", 0)]);
+  expect(result.requests.map((r) => r.id)).toEqual(["asked", "sunday"]);
+  expect(range).toEqual([nyInstant("2026-12-04", 0), nyInstant("2026-12-14", 0)]);
 });

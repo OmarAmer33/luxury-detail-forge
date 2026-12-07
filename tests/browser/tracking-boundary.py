@@ -6,7 +6,7 @@ import asyncio, re, sys
 from playwright.async_api import async_playwright, expect
 BASE = "http://localhost:8080"
 TRACK = re.compile(r"googletagmanager\.com|google-analytics\.com|doubleclick\.net|googleadservices\.com|google\.com/(pagead|ccm)")
-APP = ["/app", "/app?view=calendar", "/app/requests", "/app/quotes", "/app/inbox", "/app/money", "/app/login", "/app/demo", "/app/demo?screen=today&view=calendar", "/app/welcome"]
+APP = ["/app", "/app?view=calendar", "/app/requests", "/app/quotes", "/app/inbox", "/app/money", "/app/login", "/app/demo", "/app/demo?screen=today&view=calendar", "/app/welcome", "/app/sent", "/app/demo?screen=sent"]
 MARKETING = ["/", "/book"]
 fails = []
 async def visit(ctx, path):

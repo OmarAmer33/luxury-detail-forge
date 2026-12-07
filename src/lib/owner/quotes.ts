@@ -229,6 +229,8 @@ export type SentQuote = {
   customer: string;
   email: string;
   service: string;
+  vehicle?: string | null;
+  phone?: string | null;
   totalCents: number;
   dueDate: string; // YYYY-MM-DD
   events: QuoteEvent[];

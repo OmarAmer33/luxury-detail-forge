@@ -49,7 +49,7 @@ export function InstallPrompt() {
           await evt.prompt().catch(() => {});
           done();
         }}
-        className="min-h-12 rounded-lg bg-red px-4 text-sm font-bold text-primary-foreground"
+        className="min-h-12 rounded-lg bg-section-dark-fg px-4 text-sm font-bold text-section-dark"
       >
         Add
       </button>

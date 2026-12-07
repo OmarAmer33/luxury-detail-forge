@@ -129,7 +129,7 @@ describe("offline", () => {
       />,
     );
     const actions = buttons(html).filter((b) =>
-      /^(Confirm|Reschedule|Decline request)$/.test(b.text),
+      /^(Confirm appointment|Reschedule appointment|Decline request)/.test(b.text),
     );
     expect(actions.length).toBeGreaterThan(9);
     for (const b of actions) expect(b).toEqual({ ...b, disabled: true });
@@ -144,7 +144,7 @@ describe("offline", () => {
       />,
     );
     const actions = buttons(html).filter((b) =>
-      /^(Confirm|Reschedule|Decline request)$/.test(b.text),
+      /^(Confirm appointment|Reschedule appointment|Decline request)/.test(b.text),
     );
     for (const b of actions) expect(b).toEqual({ ...b, disabled: false });
   });
@@ -160,9 +160,9 @@ describe("offline", () => {
         onRefresh={() => {}}
       />,
     );
-    const rows = [...html.matchAll(/<button([^>]*data-need[^>]*)>/g)];
-    expect(rows).toHaveLength(9);
-    for (const r of rows) expect(r[1]).toContain('disabled=""');
+    const controls = buttons(html);
+    expect(controls.length).toBeGreaterThan(16);
+    for (const control of controls) expect(control.disabled).toBe(true);
   });
 });
 
@@ -200,7 +200,7 @@ test("iOS walkthrough never shows inside the installed app", () => {
 });
 
 // ---- Today ordering -----------------------------------------------------------
-test("Today puts Needs you (missed first) above today's jobs", () => {
+test("Today puts next requests above elapsed requests and today's jobs", () => {
   const now = Date.parse("2026-12-07T15:00:00Z");
   const html = renderToStaticMarkup(
     <TodayView
@@ -222,11 +222,12 @@ test("Today puts Needs you (missed first) above today's jobs", () => {
   const lastNeed = Math.max(...needIds.map((m) => m.index ?? 0));
   const firstJob = Math.min(...jobIds.map((m) => m.index ?? 0));
   expect(lastNeed).toBeLessThan(firstJob);
-  expect(needIds.slice(0, 2).map((m) => m[1])).toEqual(["demo-7", "demo-8"]); // missed ones first
+  expect(needIds.slice(0, 2).map((m) => m[1])).toEqual(["demo-9", "demo-1"]); // next first
+  expect(needIds.some((m) => m[1] === "demo-8")).toBe(false); // several days stale: Requests only
   expect([...html.matchAll(/data-job-state="([^"]+)"/g)].map((m) => m[1])).toEqual([
-    "done",
     "now",
     "next",
+    "done",
   ]);
 });
 
@@ -243,8 +244,8 @@ test("empty day says so plainly", () => {
       onRefresh={() => {}}
     />,
   );
-  expect(html).toContain("Nothing is waiting for you.");
-  expect(html).toContain("Nothing booked today.");
+  expect(html).toContain("You&#x27;re clear — go work");
+  expect(html).toContain("Nothing booked today");
 });
 
 test("manifest is linked only from shop-app pages", () => {

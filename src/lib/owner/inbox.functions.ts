@@ -64,6 +64,8 @@ export const ownerSendReply = createServerFn({ method: "POST" })
       .object({
         conversationId: z.string().min(1).max(100),
         message: z.string().trim().min(1).max(MAX_REPLY_CHARS),
+        recipientName: z.string().trim().min(1).max(200),
+        recipientPhone: z.string().trim().max(50).nullable(),
       })
       .parse(d),
   )
@@ -76,5 +78,16 @@ export const ownerSendReply = createServerFn({ method: "POST" })
       return { sent: false as const, reason: "disabled" as const };
     if (!token) return { sent: false as const, reason: "failed" as const };
     const { sendReply } = await import("@/server/owner/inbox-send.server");
-    return sendReply(token, { ...data, flag, host });
+    const result = await sendReply(token, { ...data, flag, host });
+    if (!result.sent) return result;
+    // The send has already succeeded: never retry it if recording fails.
+    const { error } = await context.supabase.from("owner_sent_activity").insert({
+      owner_id: context.userId,
+      kind: "reply",
+      recipient_name: data.recipientName,
+      recipient_detail: data.recipientPhone,
+      body: data.message,
+    });
+    if (error) console.error("[owner][inbox] sent but activity record failed:", error.message);
+    return { sent: true as const, recorded: !error };
   });

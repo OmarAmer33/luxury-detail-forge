@@ -1,40 +1,74 @@
-import { ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronRight } from "lucide-react";
 import { formatCents } from "@/lib/owner/quotes";
-import { BUCKET_LABELS, type Bucket, type Figure, type MoneySummary } from "@/lib/owner/money";
-
-const heading = "mt-8 text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase";
+import {
+  BUCKET_LABELS,
+  type Bucket,
+  type Figure,
+  type MoneyFigure,
+  type MoneySummary,
+} from "@/lib/owner/money";
 
 function plural(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-function Tile({ label, figure, one, many }: { label: string; figure: Figure; one: string; many: string }) {
+function FigureLine({ figure, one, many }: { figure: Figure; one: string; many: string }) {
+  if (figure.kind === "ok")
+    return (
+      <>
+        <p className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</p>
+        <p className="text-base text-section-dark-fg/70">{plural(figure.count, one, many)}</p>
+      </>
+    );
+  if (figure.kind === "count")
+    return (
+      <>
+        <p className="text-2xl font-bold">{plural(figure.count, one, many)}</p>
+        <p className="text-base text-section-dark-fg/70">{figure.note}</p>
+      </>
+    );
   return (
-    <div className="min-w-0 rounded-2xl border-2 border-border-dark p-4">
-      <p className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">{label}</p>
-      {figure.kind === "ok" ? (
-        <>
-          <p className="mt-1 text-[clamp(1.25rem,6.2vw,1.875rem)] font-bold whitespace-nowrap tabular-nums">
-            {formatCents(figure.cents)}
-          </p>
-          <p className="text-base font-semibold">{plural(figure.count, one, many)}</p>
-        </>
-      ) : figure.kind === "count" ? (
-        <>
-          <p className="mt-1 text-[clamp(1.25rem,6.2vw,1.875rem)] font-bold whitespace-nowrap tabular-nums">
-            {plural(figure.count, one, many)}
-          </p>
-          <p className="text-base text-section-dark-fg/70">{figure.note}</p>
-        </>
-      ) : (
-        <>
-          {figure.count !== undefined && (
-            <p className="mt-1 text-3xl font-bold">{plural(figure.count, one, many)}</p>
-          )}
-          <p className="mt-1 text-base font-semibold text-star-gold">{figure.reason}</p>
-        </>
+    <>
+      {figure.count !== undefined && (
+        <p className="text-xl font-bold">{plural(figure.count, one, many)}</p>
       )}
-    </div>
+      <p className="mt-1 text-base font-semibold text-section-dark-fg/70">{figure.reason}</p>
+    </>
+  );
+}
+
+function BucketButton({
+  bucket,
+  figure,
+  onClick,
+}: {
+  bucket: Bucket;
+  figure: MoneyFigure;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left ${bucket === "accepted" ? "border-success bg-success/5" : "border-border-dark"}`}
+    >
+      <span className="min-w-0">
+        <span className={`block text-lg font-bold ${bucket === "accepted" ? "text-success" : ""}`}>
+          {BUCKET_LABELS[bucket]}
+        </span>
+        {figure.kind === "ok" ? (
+          <span className="block text-base">
+            <span className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</span> ·{" "}
+            {plural(figure.count, "quote", "quotes")}
+          </span>
+        ) : (
+          <span className="block text-base font-semibold text-section-dark-fg/70">
+            {figure.reason}
+          </span>
+        )}
+      </span>
+      <ChevronRight className="h-6 w-6 shrink-0" aria-hidden />
+    </button>
   );
 }
 
@@ -52,43 +86,96 @@ export function MoneyView({
     month: "short",
     day: "numeric",
   });
+  const acceptedBucket = summary.buckets.find((b) => b.bucket === "accepted");
+  const remaining = summary.buckets.filter((b) => b.bucket !== "accepted");
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Money</h1>
       <p className="text-base text-section-dark-fg/70">This week, since {since}</p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Tile label="Booked" figure={summary.booked} one="job" many="jobs" />
-        <Tile label="Quoted" figure={summary.quoted} one="quote" many="quotes" />
-        <Tile label="Accepted" figure={summary.accepted} one="quote" many="quotes" />
-        <Tile label="Collected" figure={summary.collected} one="payment" many="payments" />
+
+      <section
+        className="mt-4 rounded-2xl border-2 border-success bg-success/5 p-5"
+        aria-labelledby="collected-heading"
+      >
+        <div className="flex items-center gap-2 text-success">
+          <CheckCircle2 className="h-5 w-5" aria-hidden />
+          <h2 id="collected-heading" className="text-sm font-bold tracking-wide uppercase">
+            Collected
+          </h2>
+        </div>
+        {summary.collected.kind === "ok" ? (
+          <>
+            <p className="mt-2 text-4xl font-bold break-words tabular-nums text-success">
+              {formatCents(summary.collected.cents)}
+            </p>
+            <p className="text-base text-section-dark-fg/70">
+              {plural(summary.collected.count, "payment", "payments")} received
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-lg font-semibold text-section-dark-fg/70">
+            {summary.collected.kind === "missing" ? summary.collected.reason : null}
+          </p>
+        )}
+      </section>
+
+      {acceptedBucket && (
+        <section className="mt-3" aria-label="Next money action">
+          <BucketButton
+            bucket="accepted"
+            figure={acceptedBucket.figure}
+            onClick={() => onBucket("accepted")}
+          />
+          <p className="mt-1 text-sm text-section-dark-fg/60">
+            Invoice these next · all accepted, not limited to this week
+          </p>
+        </section>
+      )}
+
+      <section
+        className="mt-5 rounded-xl border border-border-dark p-3 text-base"
+        aria-label="Quoted this week"
+      >
+        <span className="text-section-dark-fg/70">Quoted this week · </span>
+        {summary.quoted.kind === "ok" ? (
+          <span>
+            <strong className="tabular-nums">{formatCents(summary.quoted.cents)}</strong> ·{" "}
+            {plural(summary.quoted.count, "quote", "quotes")}
+          </span>
+        ) : (
+          <span className="font-semibold text-section-dark-fg/70">
+            {summary.quoted.kind === "missing" ? summary.quoted.reason : null}
+          </span>
+        )}
+      </section>
+
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <section className="rounded-2xl border-2 border-border-dark p-4">
+          <h2 className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">
+            Booked
+          </h2>
+          <div className="mt-2">
+            <FigureLine figure={summary.booked} one="job" many="jobs" />
+          </div>
+        </section>
+        <section className="rounded-2xl border-2 border-border-dark p-4">
+          <h2 className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">
+            Accepted
+          </h2>
+          <div className="mt-2">
+            <FigureLine figure={summary.accepted} one="quote" many="quotes" />
+          </div>
+        </section>
       </div>
 
-      <h2 className={heading}>Where your money is</h2>
+      <h2 className="mt-8 text-xl font-bold">Where your money is</h2>
+      <p className="mt-1 text-sm text-section-dark-fg/60">
+        All open and lapsed quotes · not limited to this week
+      </p>
       <ul className="mt-3 space-y-3">
-        {summary.buckets.map(({ bucket, figure }) => (
+        {remaining.map(({ bucket, figure }) => (
           <li key={bucket}>
-            <button
-              type="button"
-              onClick={() => onBucket(bucket)}
-              className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 border-border-dark p-4 text-left"
-            >
-              <span className="min-w-0">
-                <span className="block text-lg font-bold">{BUCKET_LABELS[bucket]}</span>
-                {figure.kind === "ok" ? (
-                  <span className="block text-base">
-                    <span className="text-2xl font-bold tabular-nums">
-                      {formatCents(figure.cents)}
-                    </span>{" "}
-                    · {plural(figure.count, "quote", "quotes")}
-                  </span>
-                ) : (
-                  <span className="block text-base font-semibold text-star-gold">
-                    {figure.reason}
-                  </span>
-                )}
-              </span>
-              <ChevronRight className="h-6 w-6 shrink-0" aria-hidden />
-            </button>
+            <BucketButton bucket={bucket} figure={figure} onClick={() => onBucket(bucket)} />
           </li>
         ))}
       </ul>

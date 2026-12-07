@@ -1,14 +1,11 @@
 # Roadmap
 
-- [x] Produce pre-deploy report and run tracking boundary check; no publishing.
-- [x] Add Monday–Saturday calendar inside Today with week/day views and real durations.
-- [x] Verify calendar fixtures, offline actions, phone layouts and regression tests; 118 offline tests passed, live appointment access not exercised.
-
-- [x] Make persisted bookings succeed despite CRM/email failures; 17 offline tests passed, no live submissions.
-
-- [x] Fix 1: Sunday empties time dropdown (book.tsx)
-- [x] Fix 2: Clear field errors on change (book.tsx)
-- [x] Fix 3: Homepage stat → 4.9★ / 193 Google Reviews (index.tsx)
-- [x] Verified via code inspection + build only — no form submissions
-
-- [x] Export Wave products, sales taxes, invoices read-only to .lovable/wave/
+- [x] 1. Calendar: include Sunday, make today reachable, unify Today/Calendar fixtures, add coverage tests.
+- [x] 2. First run: owner-scoped orientation on every authenticated entry, including email, code and iOS install paths.
+- [x] 3–8. Trust: complete counts/lists, live clocks/foreground refresh, shared fixture values, Money scope, one Inbox clock, read-only What I sent.
+- [x] 9–10. Safety: explicit decline consequences and consistent exact-effect confirmations; never enable appointment notifications.
+- [x] 11–20. Consistency: time format, shared controls, card ownership, vehicles/call controls, prices, badges and empty states.
+- [x] 21–23. Design: purposeful red/green/amber, action-first Today, collected-first Money.
+- [x] Record live 194-review observation and prohibited automation/accounting/forecast non-goals.
+- [x] Run offline tests, build checks and browser verification at phone sizes; block the public booking endpoint.
+- [x] Report exercised behavior, test count and every unfinished or unverified item. Do not accept, merge or publish.

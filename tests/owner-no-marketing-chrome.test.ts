@@ -3,7 +3,18 @@ import { readFileSync } from "node:fs";
 import { isOwnerAppPath } from "../src/lib/owner-path";
 
 describe("marketing chrome is not rendered on owner app routes", () => {
-  const appPaths = ["/app", "/app/", "/app/requests", "/app/quotes", "/app/inbox", "/app/money", "/app/login", "/app/demo", "/app/welcome"];
+  const appPaths = [
+    "/app",
+    "/app/",
+    "/app/requests",
+    "/app/quotes",
+    "/app/inbox",
+    "/app/money",
+    "/app/login",
+    "/app/demo",
+    "/app/welcome",
+    "/app/sent",
+  ];
   for (const p of appPaths) test(`${p} is owner app`, () => expect(isOwnerAppPath(p)).toBe(true));
   for (const p of ["/", "/apple", "/application", "/book", "/ceramic-coating"])
     test(`${p} is marketing`, () => expect(isOwnerAppPath(p)).toBe(false));

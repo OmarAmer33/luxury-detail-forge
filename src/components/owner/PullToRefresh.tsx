@@ -1,12 +1,15 @@
 import { useRef, useState, type ReactNode } from "react";
+import { timeOfDay } from "@/lib/owner/time";
 
 /** Pull down at the top of the screen to refresh (installed apps have no browser refresh). */
 export function PullToRefresh({
   onRefresh,
   children,
+  fetchedAt,
 }: {
   onRefresh: () => Promise<unknown> | void;
   children: ReactNode;
+  fetchedAt?: number | null;
 }) {
   const startY = useRef<number | null>(null);
   const [pull, setPull] = useState(0);
@@ -48,9 +51,7 @@ export function PullToRefresh({
         {busy
           ? "Refreshing…"
           : pull > 0
-            ? pull >= THRESHOLD * 0.8
-              ? "Let go to refresh"
-              : "Pull to refresh"
+            ? `${pull >= THRESHOLD * 0.8 ? "Let go to refresh" : "Pull to refresh"}${fetchedAt ? ` · Updated ${timeOfDay(fetchedAt)}` : ""}`
             : null}
       </div>
       {children}

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/app_/login")({
 
 const OWNER_EMAIL_KEY = "owner-app-email";
 const fieldClass =
-  "min-h-14 w-full rounded-xl border-2 border-border-dark bg-owner-field px-4 text-lg text-section-dark-fg outline-hidden focus:border-red";
+  "min-h-14 w-full rounded-xl border-2 border-border-dark bg-owner-field px-4 text-lg text-section-dark-fg outline-hidden focus:border-section-dark-fg";
 
 function LoginPage() {
   const send = useServerFn(ownerRequestLink);

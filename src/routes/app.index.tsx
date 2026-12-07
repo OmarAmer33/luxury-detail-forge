@@ -14,6 +14,8 @@ import { TodayView } from "@/components/owner/TodayView";
 import { CalendarView } from "@/components/owner/CalendarView";
 import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner/calendar";
 import { nyWall } from "@/lib/owner/time";
+import { ownerListConversations } from "@/lib/owner/inbox.functions";
+import type { TodayWorkItem } from "@/lib/owner/today-work";
 
 export const Route = createFileRoute("/app/")({
   validateSearch: (
@@ -38,6 +40,7 @@ function TodayPage() {
   const qc = useQueryClient();
   const online = useOnline();
   const navigate = useNavigate();
+  const inbox = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => ownerListConversations() });
   const q = useQuery({
     queryKey: ["owner", "today"],
     queryFn: () => load(),
@@ -98,12 +101,30 @@ function TodayPage() {
         <TodayView
           needs={q.data?.needs}
           today={q.data?.today}
+          conversations={inbox.data?.access === "ok" ? inbox.data.conversations : []}
+          workWarning={
+            inbox.status === "error" || inbox.data?.access === "denied"
+              ? "Messages aren't loaded, so the count above excludes them."
+              : "Wave isn't linked; accepted and sent-quote work isn't included yet."
+          }
           fetchedAt={q.dataUpdatedAt || null}
           status={q.status}
           offline={!online}
           actions={actions}
-          onRefresh={() => q.refetch()}
+          onRefresh={() => Promise.all([q.refetch(), inbox.refetch()])}
           onQuote={(r) => navigate({ to: "/app/quotes", search: { inquiry: r.id } })}
+          onOpenWork={(item: TodayWorkItem) => {
+            if (item.kind === "message")
+              navigate({ to: "/app/inbox", search: { conversation: item.id } });
+            else if (item.kind === "quote")
+              navigate({ to: "/app/quotes", search: { inquiry: item.id } });
+            else navigate({ to: "/app/quotes" });
+          }}
+          requestsLink={
+            <Link to="/app/requests" className="underline underline-offset-4">
+              See older requests →
+            </Link>
+          }
           help={
             <Link
               to="/app/welcome"

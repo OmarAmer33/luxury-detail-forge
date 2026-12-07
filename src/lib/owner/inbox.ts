@@ -1,5 +1,6 @@
 // Inbox logic: pure and offline. CRM shapes are normalised here so the screen
 // never depends on the provider's field names.
+import { formatDuration } from "./time";
 
 export type Conversation = {
   id: string;
@@ -7,6 +8,8 @@ export type Conversation = {
   name: string;
   phone: string | null;
   email: string | null;
+  /** Optional contact vehicle; unknown real records say so rather than inventing one. */
+  vehicle?: string | null;
   preview: string;
   lastAt: string; // ISO
   lastDirection: "inbound" | "outbound";
@@ -58,6 +61,7 @@ export function normalizeConversation(raw: unknown): Conversation | null {
     name: str(r["fullName"]) ?? str(r["contactName"]) ?? str(r["phone"]) ?? "Unknown customer",
     phone: str(r["phone"]),
     email: str(r["email"]),
+    vehicle: str(r["vehicle"]),
     preview: str(r["lastMessageBody"]) ?? "",
     lastAt,
     lastDirection: r["lastMessageDirection"] === "outbound" ? "outbound" : "inbound",
@@ -87,15 +91,16 @@ export function isOverdue(c: Conversation, now: number): boolean {
 }
 
 export function waitingLabel(min: number): string {
-  if (min < 1) return "Waiting just now";
-  if (min < 60) return `Waiting ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) {
-    const m = min % 60;
-    return `Waiting ${h} hr${m ? ` ${m} min` : ""}`;
-  }
-  const d = Math.floor(h / 24);
-  return `Waiting ${d} day${d === 1 ? "" : "s"}`;
+  return min < 1 ? "Waiting just now" : `Waiting ${formatDuration(min)}`;
+}
+
+/** Red is reserved for a customer who has already waited over four hours. */
+export function replyUrgency(c: Conversation, now: number): "routine" | "watch" | "urgent" | null {
+  const waiting = waitingMinutes(c, now);
+  if (waiting === null) return null;
+  if (waiting > 240) return "urgent";
+  if (waiting > 60) return "watch";
+  return "routine";
 }
 
 /** Newest first. */

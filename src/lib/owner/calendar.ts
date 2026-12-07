@@ -8,7 +8,9 @@ export function workingMonday(date: string): string {
 }
 export function workingDays(date: string): string[] {
   const monday = workingMonday(date);
-  return Array.from({ length: 6 }, (_, i) => addDays(monday, i));
+  // Sunday is normally closed, but real appointments can still exist then.
+  // Always show it so Today and Calendar can never disagree about a job.
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 export function validCalendarDate(value: unknown): value is string {
   return (
@@ -19,7 +21,20 @@ export function validCalendarDate(value: unknown): value is string {
   );
 }
 export function calendarDay(date: string): string {
-  return weekday(date) === 0 ? addDays(date, -1) : date;
+  return date;
+}
+
+/** Anything returned here would be visible on Today but impossible to find in Calendar. */
+export function calendarMissingItems(
+  items: { jobs: OwnerRequest[]; requests: OwnerRequest[] },
+  days: string[],
+): { jobs: OwnerRequest[]; requests: OwnerRequest[] } {
+  return {
+    jobs: items.jobs.filter((job) => !days.some((day) => segmentsForDay([job], day).length > 0)),
+    requests: items.requests.filter(
+      (request) => !days.some((day) => requestsForDay([request], day).length > 0),
+    ),
+  };
 }
 export type JobSegment = {
   job: OwnerRequest;
@@ -76,13 +91,18 @@ export function requestsForDay(requests: OwnerRequest[], date: string): OwnerReq
     .filter((r) => nyWall(Date.parse(r.startTime)).date === date)
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
+/** Where a segment ends visually. After-hours work may run to midnight, even on Sunday. */
+export function segmentDisplayEnd(date: string, segment: JobSegment): number {
+  const close = closingMinutes(date) ?? 1440;
+  if (segment.end !== 1440) return segment.end;
+  return segment.start < close ? close : 1440;
+}
+
 /** Common axis preserves proportions across days, including out-of-hours work. */
 export function calendarAxis(jobs: OwnerRequest[], days: string[]): { start: number; end: number } {
   const bounds = days.flatMap((d) =>
     segmentsForDay(jobs, d).map((s) => {
-      // Overnight/full-day spans occupy the working portion, not closed hours.
-      const close = closingMinutes(d) ?? 990;
-      return { start: s.start === 0 ? 570 : s.start, end: s.end === 1440 ? close : s.end };
+      return { start: s.start === 0 ? 570 : s.start, end: segmentDisplayEnd(d, s) };
     }),
   );
   return {

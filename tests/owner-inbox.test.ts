@@ -14,6 +14,7 @@ import {
   isOverdue,
   normalizeConversation,
   openQuoteFor,
+  replyUrgency,
   sortConversations,
   waitingLabel,
   waitingMinutes,
@@ -120,9 +121,13 @@ test("waiting time counts only unanswered conversations; over an hour is overdue
   expect(isOverdue(conv(60, "inbound"), NOW)).toBe(false);
   expect(isOverdue(conv(61, "inbound"), NOW)).toBe(true);
   expect(isOverdue(conv(600, "outbound"), NOW)).toBe(false);
-  expect(waitingLabel(20)).toBe("Waiting 20 min");
-  expect(waitingLabel(95)).toBe("Waiting 1 hr 35 min");
-  expect(waitingLabel(2 * 1440)).toBe("Waiting 2 days");
+  expect(waitingLabel(20)).toBe("Waiting 20m");
+  expect(waitingLabel(95)).toBe("Waiting 1h 35m");
+  expect(waitingLabel(2 * 1440)).toBe("Waiting 2d");
+  expect(replyUrgency(conv(20, "inbound"), NOW)).toBe("routine");
+  expect(replyUrgency(conv(95, "inbound"), NOW)).toBe("watch");
+  expect(replyUrgency(conv(2 * 1440, "inbound"), NOW)).toBe("urgent");
+  expect(replyUrgency(conv(2 * 1440, "outbound"), NOW)).toBeNull();
 });
 
 test("conversations sort newest first", () => {

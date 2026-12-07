@@ -90,6 +90,51 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_preferences: {
+        Row: {
+          owner_id: string
+          welcome_seen_at: string | null
+        }
+        Insert: {
+          owner_id?: string
+          welcome_seen_at?: string | null
+        }
+        Update: {
+          owner_id?: string
+          welcome_seen_at?: string | null
+        }
+        Relationships: []
+      }
+      owner_sent_activity: {
+        Row: {
+          body: string
+          id: string
+          kind: string
+          owner_id: string
+          recipient_detail: string | null
+          recipient_name: string
+          sent_at: string
+        }
+        Insert: {
+          body: string
+          id?: string
+          kind: string
+          owner_id?: string
+          recipient_detail?: string | null
+          recipient_name: string
+          sent_at?: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          kind?: string
+          owner_id?: string
+          recipient_detail?: string | null
+          recipient_name?: string
+          sent_at?: string
+        }
+        Relationships: []
+      }
       owner_set_prices: {
         Row: {
           inquiry_id: string

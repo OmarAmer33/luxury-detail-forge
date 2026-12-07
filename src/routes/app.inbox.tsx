@@ -9,10 +9,13 @@ import { useOnline } from "@/lib/owner/use-online";
 import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
 
 export const Route = createFileRoute("/app/inbox")({
+  validateSearch: (s: Record<string, unknown>): { conversation?: string } =>
+    typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {},
   component: InboxPage,
 });
 
 function InboxPage() {
+  const { conversation } = Route.useSearch();
   const online = useOnline();
   const navigate = useNavigate();
   const list = useServerFn(ownerListConversations);
@@ -53,9 +56,19 @@ function InboxPage() {
       openQuotes={openQuotes}
       offline={!online}
       onOpenQuote={() => navigate({ to: "/app/quotes" })}
+      onOpenSent={() => navigate({ to: "/app/sent" })}
+      {...(conversation ? { initialOpenId: conversation } : {})}
       actions={{
         loadThread: (c) => thread({ data: { id: c.id } }),
-        sendReply: (c, text) => send({ data: { conversationId: c.id, message: text } }),
+        sendReply: (c, text) =>
+          send({
+            data: {
+              conversationId: c.id,
+              message: text,
+              recipientName: c.name,
+              recipientPhone: c.phone,
+            },
+          }),
       }}
     />
   );

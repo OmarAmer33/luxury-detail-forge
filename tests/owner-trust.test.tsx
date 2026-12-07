@@ -1,0 +1,118 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TodayView } from "../src/components/owner/TodayView";
+import { QuotesView } from "../src/components/owner/QuotesView";
+import { InboxView } from "../src/components/owner/InboxView";
+import { MoneyView } from "../src/components/owner/MoneyView";
+import { SentView } from "../src/components/owner/SentView";
+import {
+  makeDemoConversations,
+  makeDemoInquiries,
+  makeDemoJobs,
+  makeDemoPayments,
+  makeDemoQuotes,
+  makeDemoRequests,
+  makeDemoSentActivity,
+} from "../src/lib/owner/demo-fixtures";
+import type { RequestActions } from "../src/components/owner/RequestsView";
+import { moneySummary } from "../src/lib/owner/money";
+import { formatAgo, formatDuration } from "../src/lib/owner/time";
+
+const NOW = Date.parse("2026-12-07T00:13:00Z");
+const noop: RequestActions = {
+  confirm: async () => {},
+  reschedule: async () => {},
+  decline: async () => {},
+};
+
+test("Today headline equals every actionable card across requests, messages and quotes", () => {
+  const requests = makeDemoRequests(NOW);
+  const html = renderToStaticMarkup(
+    <TodayView
+      needs={requests}
+      today={makeDemoJobs(NOW)}
+      conversations={makeDemoConversations(NOW)}
+      inquiries={makeDemoInquiries(NOW)}
+      quotes={makeDemoQuotes(NOW)}
+      fetchedAt={NOW}
+      status="success"
+      offline={false}
+      actions={noop}
+      onRefresh={() => {}}
+    />,
+  );
+  const requestCards = [...html.matchAll(/data-need="/g)].length;
+  const otherCards = [...html.matchAll(/data-work="/g)].length;
+  expect(html).toContain(`${requestCards + otherCards} waiting on you`);
+  expect(requestCards).toBe(8); // three-day-old Jamal stays on Requests
+  expect(otherCards).toBe(9); // 3 messages + 4 standalone inquiries + accepted + chase
+  expect(html).toContain("1 older missed request is kept in Requests");
+});
+
+test("Quotes action count includes all and only actionable groups, with no truncation", () => {
+  const html = renderToStaticMarkup(
+    <QuotesView
+      inquiries={makeDemoInquiries(NOW)}
+      quotes={makeDemoQuotes(NOW)}
+      map={[]}
+      now={NOW}
+    />,
+  );
+  expect(html).toContain("6 items need action · all shown below");
+  expect(html).toContain("6 total · all shown");
+});
+
+test("Inbox headline counts all four rows while separately saying three wait", () => {
+  const conversations = makeDemoConversations(NOW);
+  const html = renderToStaticMarkup(
+    <InboxView
+      conversations={conversations}
+      now={NOW}
+      openQuotes={[]}
+      offline={false}
+      sendingEnabled={false}
+      actions={{
+        loadThread: async () => ({ access: "ok", messages: [] }),
+        sendReply: async () => ({ sent: false }),
+      }}
+    />,
+  );
+  expect(html).toContain("4 conversations · 3 waiting for a reply");
+  expect(html).not.toContain("Over an hour");
+  expect(html).not.toContain("E-D102");
+});
+
+test("Money leads with collected and labels buckets outside the week", () => {
+  const quotes = makeDemoQuotes(NOW);
+  const payments = makeDemoPayments(NOW);
+  const html = renderToStaticMarkup(
+    <MoneyView
+      summary={moneySummary({ wave: { quotes, payments }, bookedCount: 3 }, NOW)}
+      onBucket={() => {}}
+    />,
+  );
+  expect(html.indexOf("Collected")).toBeLessThan(html.indexOf("Quoted this week"));
+  expect(html).toContain("All open and lapsed quotes · not limited to this week");
+  expect(html.indexOf("Accepted, not invoiced")).toBeLessThan(html.indexOf("Where your money is"));
+});
+
+test("What I sent renders the exact outbound text and recipient", () => {
+  const items = makeDemoSentActivity(NOW);
+  const html = renderToStaticMarkup(<SentView items={items} now={NOW} status="success" />).replace(
+    /&#x27;/g,
+    "'",
+  );
+  expect(items.length).toBeGreaterThan(0);
+  for (const item of items) {
+    expect(html).toContain(item.recipientName);
+    expect(html).toContain(item.body);
+  }
+});
+
+test("one compact timestamp and duration format is used", () => {
+  expect(formatAgo(new Date(NOW - 20 * 60000).toISOString(), NOW)).toBe("20m ago");
+  expect(formatAgo(new Date(NOW - 95 * 60000).toISOString(), NOW)).toBe("1h ago");
+  expect(formatAgo(new Date(NOW - 2 * 86400000).toISOString(), NOW)).toBe("2d ago");
+  expect(formatDuration(95)).toBe("1h 35m");
+  expect(formatDuration(2 * 1440)).toBe("2d");
+});
