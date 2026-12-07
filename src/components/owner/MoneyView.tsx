@@ -80,25 +80,27 @@ export function MoneyView({
   summary: MoneySummary;
   onBucket: (b: Bucket) => void;
 }) {
-  const [y, m, d] = summary.weekStart.split("-").map(Number);
+  const [y, m, d] = summary.windowStart.split("-").map(Number);
   const since = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", {
     timeZone: "UTC",
     weekday: "short",
     month: "short",
     day: "numeric",
   });
+  // Green is for good news: a zero is shown plainly, not celebrated.
+  const cameIn = summary.collected.kind === "ok" && summary.collected.cents > 0;
   const acceptedBucket = summary.buckets.find((b) => b.bucket === "accepted");
   const remaining = summary.buckets.filter((b) => b.bucket !== "accepted");
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Money</h1>
-      <p className="text-base text-section-dark-fg/70">This week, since {since}</p>
+      <p className="text-base text-section-dark-fg/70">Last 7 days, since {since}</p>
 
       <section
-        className="mt-4 rounded-2xl border-2 border-success bg-success/5 p-5"
+        className={`mt-4 rounded-2xl border-2 p-5 ${cameIn ? "border-success bg-success/5" : "border-border-dark"}`}
         aria-labelledby="collected-heading"
       >
-        <div className="flex items-center gap-2 text-success">
+        <div className={`flex items-center gap-2 ${cameIn ? "text-success" : ""}`}>
           <CheckCircle2 className="h-5 w-5" aria-hidden />
           <h2 id="collected-heading" className="text-sm font-bold tracking-wide uppercase">
             Collected
@@ -106,12 +108,23 @@ export function MoneyView({
         </div>
         {summary.collected.kind === "ok" ? (
           <>
-            <p className="mt-2 text-4xl font-bold break-words tabular-nums text-success">
+            <p
+              className={`mt-2 text-4xl font-bold break-words tabular-nums ${cameIn ? "text-success" : ""}`}
+            >
               {formatCents(summary.collected.cents)}
             </p>
             <p className="text-base text-section-dark-fg/70">
-              {plural(summary.collected.count, "payment", "payments")} received
+              {plural(summary.collected.count, "payment", "payments")} received in the last 7 days
             </p>
+            {summary.collectedBefore.kind === "ok" && (
+              <p className="mt-2 text-base text-section-dark-fg/70">
+                The 7 days before:{" "}
+                <strong className="tabular-nums text-section-dark-fg">
+                  {formatCents(summary.collectedBefore.cents)}
+                </strong>{" "}
+                · {plural(summary.collectedBefore.count, "payment", "payments")}
+              </p>
+            )}
           </>
         ) : (
           <p className="mt-2 text-lg font-semibold text-section-dark-fg/70">
@@ -128,16 +141,16 @@ export function MoneyView({
             onClick={() => onBucket("accepted")}
           />
           <p className="mt-1 text-sm text-section-dark-fg/60">
-            Invoice these next · all accepted, not limited to this week
+            Invoice these next · all accepted, not limited to the last 7 days
           </p>
         </section>
       )}
 
       <section
         className="mt-5 rounded-xl border border-border-dark p-3 text-base"
-        aria-label="Quoted this week"
+        aria-label="Quoted in the last 7 days"
       >
-        <span className="text-section-dark-fg/70">Quoted this week · </span>
+        <span className="text-section-dark-fg/70">Quoted, last 7 days · </span>
         {summary.quoted.kind === "ok" ? (
           <span>
             <strong className="tabular-nums">{formatCents(summary.quoted.cents)}</strong> ·{" "}
@@ -171,7 +184,7 @@ export function MoneyView({
 
       <h2 className="mt-8 text-xl font-bold">Where your money is</h2>
       <p className="mt-1 text-sm text-section-dark-fg/60">
-        All open and lapsed quotes · not limited to this week
+        Every quote still out or expired · not limited to the last 7 days
       </p>
       <ul className="mt-3 space-y-3">
         {remaining.map(({ bucket, figure }) => (

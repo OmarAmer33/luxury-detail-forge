@@ -146,3 +146,27 @@ export function ownerPriceRecords(
     set_at: at,
   }));
 }
+
+// ---- When a draft comes into being ----------------------------------------
+
+export type DraftValue = { size: VehicleSize | null; lines: QuoteLine[] };
+
+/** Something he entered: a confirmed vehicle size or at least one line. */
+export function draftHasInput(v: DraftValue): boolean {
+  return v.size !== null || v.lines.length > 0;
+}
+
+export const draftFingerprint = (v: DraftValue): string => JSON.stringify([v.size, v.lines]);
+
+/**
+ * Whether an edit should be saved. Opening the sheet is not an edit, so an
+ * untouched sheet leaves no trace; and a draft is only created by real input.
+ * `last` is what is stored (or what the sheet opened with when nothing is).
+ */
+export function shouldSaveDraft(
+  last: { exists: boolean; print: string },
+  next: DraftValue,
+): boolean {
+  if (draftFingerprint(next) === last.print) return false;
+  return last.exists || draftHasInput(next);
+}

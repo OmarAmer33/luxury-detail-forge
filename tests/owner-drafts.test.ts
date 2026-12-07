@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createDebouncedSaver, parseDraftRow } from "../src/lib/owner/quote-drafts";
+import {
+  createDebouncedSaver, draftFingerprint, mayClearDraft, parseDraftRow, shouldSaveDraft,
+} from "../src/lib/owner/quote-drafts";
 import {
   addLine, buildDraftLines, FORBIDDEN_TAX_IDS, quoteHash, requestToInquiry, setPrice, setQuantity,
   type MapRow, type QuoteLine,
@@ -159,4 +161,35 @@ test("waiting requests carry the customer's email from the contact record", asyn
   expect(rs.map((r) => r.email)).toEqual(["jane@example.com", null]);
   expect(requestToInquiry(rs[0]!).email).toBe("jane@example.com");
   expect(requestToInquiry(rs[1]!).email).toBeNull();
+});
+
+test("opening a quote sheet and closing it untouched saves nothing", () => {
+  const opened = { size: null, lines: [] as QuoteLine[] };
+  const last = { exists: false, print: draftFingerprint(opened) };
+  // Re-rendering the same untouched value, however many times, is not an edit.
+  expect(shouldSaveDraft(last, { size: null, lines: [] })).toBe(false);
+  expect(shouldSaveDraft(last, opened)).toBe(false);
+});
+
+test("a draft is created by the first real input: a size, a line or a typed price", () => {
+  const last = { exists: false, print: draftFingerprint({ size: null, lines: [] }) };
+  expect(shouldSaveDraft(last, { size: "suv", lines: [] })).toBe(true);
+  const line = addLine([], "Engine bay");
+  expect(shouldSaveDraft(last, { size: null, lines: line })).toBe(true);
+  expect(shouldSaveDraft(last, { size: null, lines: setPrice(line, line[0]!.key, "150.00") })).toBe(true);
+});
+
+test("reopening a stored draft untouched does not rewrite it; an edit does", () => {
+  const lines = editedDraft();
+  const last = { exists: true, print: draftFingerprint({ size: "car", lines }) };
+  expect(shouldSaveDraft(last, { size: "car", lines: [...lines] })).toBe(false);
+  expect(shouldSaveDraft(last, { size: "car", lines: [] })).toBe(true);
+});
+
+test("a draft holding a price he typed is still kept for good", () => {
+  const line = addLine([], "Ceramic top-up");
+  const lines = setPrice(line, line[0]!.key, "250.00");
+  const draft = { lines, updatedAt: "2020-01-01T00:00:00Z" };
+  for (const reason of ["sent", "declined", "stale"] as const)
+    expect(mayClearDraft(draft, reason, Date.parse("2026-12-07T12:00:00Z"))).toBe(false);
 });

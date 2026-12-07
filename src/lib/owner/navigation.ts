@@ -1,4 +1,4 @@
-export const OWNER_APP_VERSION = "1.1.0";
+export const OWNER_APP_VERSION = "1.1.1";
 
 export const OWNER_TAB_PATHS = [
   "/app",
@@ -96,8 +96,22 @@ export function readOwnerScroll(tab: OwnerTabPath): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+/**
+ * Address parameters that open one thing once (a quote sheet, a conversation,
+ * a Money drill-down). They are never remembered for a tab: a remembered one
+ * reopens the same sheet every time he returns, with no way out.
+ */
+export const ONE_SHOT_SEARCH_KEYS = ["inquiry", "conversation", "bucket"] as const;
+
+export function withoutOneShot(search: Record<string, unknown>): Record<string, unknown> {
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(search))
+    if (!(ONE_SHOT_SEARCH_KEYS as readonly string[]).includes(key)) kept[key] = value;
+  return kept;
+}
+
 export function saveOwnerTabSearch(tab: OwnerTabPath, search: Record<string, unknown>): void {
-  session()?.setItem(`${SEARCH_PREFIX}${tab}`, JSON.stringify(search));
+  session()?.setItem(`${SEARCH_PREFIX}${tab}`, JSON.stringify(withoutOneShot(search)));
 }
 
 export function readOwnerTabSearch(tab: OwnerTabPath): Record<string, unknown> {
@@ -105,7 +119,7 @@ export function readOwnerTabSearch(tab: OwnerTabPath): Record<string, unknown> {
     const raw = session()?.getItem(`${SEARCH_PREFIX}${tab}`);
     const parsed: unknown = raw ? JSON.parse(raw) : {};
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
+      ? withoutOneShot(parsed as Record<string, unknown>)
       : {};
   } catch {
     return {};

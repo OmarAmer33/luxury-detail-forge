@@ -11,16 +11,14 @@ import {
 } from "@/lib/owner/quotes.functions";
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { QuotesView } from "@/components/owner/QuotesView";
-import type { Bucket } from "@/lib/owner/money";
+import { isBucket, type Bucket } from "@/lib/owner/money";
 
 type Search = { inquiry?: string; bucket?: Bucket };
 
 export const Route = createFileRoute("/app/quotes")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
-    ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
-      ? { bucket: s["bucket"] }
-      : {}),
+    ...(isBucket(s["bucket"]) ? { bucket: s["bucket"] } : {}),
   }),
   component: QuotesPage,
 });
@@ -49,6 +47,14 @@ function QuotesPage() {
       map={map.data}
       now={Date.now()}
       {...(inquiry ? { openId: inquiry } : {})}
+      onOpenIdUsed={() =>
+        navigate({
+          to: "/app/quotes",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, inquiry: undefined }),
+        })
+      }
       {...(bucket ? { bucket } : {})}
       prepareSend={(lines, email) => prepare({ data: { lines, email } })}
       drafts={drafts.data}

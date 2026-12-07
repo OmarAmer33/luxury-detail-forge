@@ -71,9 +71,13 @@ export function InboxView({
   onOpenQuote,
   onOpenSent,
   initialOpenId,
+  onInitialOpenUsed,
   sendingEnabled,
   onOpenCustomer,
 }: {
+  /** Called once the address's conversation has opened, so the address stops
+   *  asking for it and it cannot reopen itself after he closes it. */
+  onInitialOpenUsed?: () => void;
   sendingEnabled: boolean;
   onOpenCustomer?: (customer: CustomerRef) => void;
   conversations: Conversation[];
@@ -88,8 +92,12 @@ export function InboxView({
   const clock = useLiveClock(now);
   const [open, setOpen] = useState<Conversation | null>(null);
   useEffect(() => {
-    if (initialOpenId) setOpen(conversations.find((c) => c.id === initialOpenId) ?? null);
-  }, [initialOpenId, conversations]);
+    if (!initialOpenId) return;
+    setOpen(conversations.find((c) => c.id === initialOpenId) ?? null);
+    onInitialOpenUsed?.();
+    // only when the requested conversation changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOpenId]);
   const waiting = conversations.filter((c) => waitingMinutes(c, clock) !== null).length;
   return (
     <div>

@@ -356,6 +356,7 @@ export function makeDemoPayments(now: number = Date.now()): Payment[] {
   return [
     { id: "p-1", amountCents: 21318, at: at(0.5) },
     { id: "p-2", amountCents: 18650, at: at(1.5) },
+    { id: "p-4", amountCents: 31200, at: at(9) },
     { id: "p-3", amountCents: 9500, at: at(40) },
   ];
 }

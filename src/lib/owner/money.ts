@@ -1,6 +1,6 @@
 // Pure money summary for the Money screen. Never invents a number: a figure
 // whose source is missing says what is missing instead of showing $0.
-import { addDays, nyInstant, nyWall, weekday } from "./time";
+import { addDays, nyInstant, nyWall } from "./time";
 import { quoteState, type SentQuote } from "./quotes";
 
 /** A figure that can carry money, or says why it can't be shown. A bucket's
@@ -14,12 +14,17 @@ export type MoneyFigure =
 export type Figure = MoneyFigure | { kind: "count"; count: number; note: string };
 
 export type Payment = { id: string; amountCents: number; at: string };
-export type Bucket = "open" | "accepted" | "lapsed";
+/** One name per quote state, the same words the Quotes screen uses. */
+export const BUCKETS = ["open", "accepted", "quiet", "lapsed"] as const;
+export type Bucket = (typeof BUCKETS)[number];
 export const BUCKET_LABELS: Record<Bucket, string> = {
   open: "Open quotes",
   accepted: "Accepted, not invoiced",
-  lapsed: "Lapsed",
+  quiet: "Gone quiet — chase",
+  lapsed: "Expired",
 };
+export const isBucket = (value: unknown): value is Bucket =>
+  (BUCKETS as readonly unknown[]).includes(value);
 
 export type MoneySources = {
   /** Wave data, or null when Wave is not linked. */
@@ -29,7 +34,10 @@ export type MoneySources = {
 };
 
 export type MoneySummary = {
-  weekStart: string; // YYYY-MM-DD, Monday, New York
+  /** First day of the window: today and the six days before it, New York. */
+  windowStart: string; // YYYY-MM-DD
+  /** Collected in the seven days before the window, for comparison only. */
+  collectedBefore: Figure;
   booked: Figure;
   quoted: Figure;
   accepted: Figure;
@@ -42,16 +50,23 @@ export const WAVE_NOT_LINKED = "Wave isn't linked yet";
 export const BOOKED_NOTE = "in the diary";
 export const BOOKED_NOT_LOADED = "Job count isn't loaded yet";
 
-/** Monday 00:00 New York time of the week containing `now`, as an instant. */
-export function weekStartMs(now: number): { date: string; ms: number } {
+/**
+ * The money window: today and the six days before it, from midnight New York.
+ * A calendar week would read $0 every Monday; this never resets, so a zero
+ * means nothing came in, not that the week just started.
+ */
+export function lastSevenDays(now: number): { date: string; ms: number; beforeMs: number } {
   const today = nyWall(now).date;
-  const back = (weekday(today) + 6) % 7; // weekday(): 0 = Sunday
-  const date = addDays(today, -back);
-  return { date, ms: nyInstant(date, 0) };
+  const date = addDays(today, -6);
+  return { date, ms: nyInstant(date, 0), beforeMs: nyInstant(addDays(today, -13), 0) };
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const fig = (cents: number[]): MoneyFigure => ({ kind: "ok", cents: sum(cents), count: cents.length });
+const fig = (cents: number[]): MoneyFigure => ({
+  kind: "ok",
+  cents: sum(cents),
+  count: cents.length,
+});
 const at = (q: SentQuote, t: string) => {
   const e = q.events.find((x) => x.type === t);
   return e ? Date.parse(e.at) : null;
@@ -61,6 +76,7 @@ export function bucketOf(q: SentQuote, now: number): Bucket | null {
   const s = quoteState(q, now);
   if (s === "accepted") return q.events.some((e) => e.type === "invoiced") ? null : "accepted";
   if (s === "expired") return "lapsed";
+  if (s === "quiet") return "quiet";
   return "open";
 }
 
@@ -70,7 +86,7 @@ export function bucketQuotes(qs: SentQuote[], bucket: Bucket, now: number): Sent
 }
 
 export function moneySummary(src: MoneySources, now: number): MoneySummary {
-  const { date, ms } = weekStartMs(now);
+  const { date, ms, beforeMs } = lastSevenDays(now);
   const inWeek = (t: number | null) => t !== null && t >= ms && t <= now;
   // Booked is a count, not money: a diary entry carries no price, so there is
   // nothing to total. Once the quoting engine is live and an accepted quote
@@ -83,27 +99,36 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
   if (!src.wave) {
     const missing: MoneyFigure = { kind: "missing", reason: WAVE_NOT_LINKED };
     return {
-      weekStart: date,
+      windowStart: date,
+      collectedBefore: missing,
       booked,
       quoted: missing,
       accepted: missing,
       collected: missing,
-      buckets: (["open", "accepted", "lapsed"] as const).map((bucket) => ({
+      buckets: BUCKETS.map((bucket) => ({
         bucket,
         figure: missing,
       })),
     };
   }
   const { quotes, payments } = src.wave;
-  const buckets = (["open", "accepted", "lapsed"] as const)
-    .map((bucket) => ({
-      bucket,
-      figure: fig(bucketQuotes(quotes, bucket, now).map((q) => q.totalCents)),
-    }))
+  const buckets = BUCKETS.map((bucket) => ({
+    bucket,
+    figure: fig(bucketQuotes(quotes, bucket, now).map((q) => q.totalCents)),
+  }))
     // Money at risk first.
-    .sort((a, b) => (b.figure.kind === "ok" ? b.figure.cents : 0) - (a.figure.kind === "ok" ? a.figure.cents : 0));
+    .sort(
+      (a, b) =>
+        (b.figure.kind === "ok" ? b.figure.cents : 0) -
+        (a.figure.kind === "ok" ? a.figure.cents : 0),
+    );
   return {
-    weekStart: date,
+    windowStart: date,
+    collectedBefore: fig(
+      payments
+        .filter((p) => Date.parse(p.at) >= beforeMs && Date.parse(p.at) < ms)
+        .map((p) => p.amountCents),
+    ),
     booked,
     quoted: fig(quotes.filter((q) => inWeek(at(q, "sent"))).map((q) => q.totalCents)),
     accepted: fig(quotes.filter((q) => inWeek(at(q, "accepted"))).map((q) => q.totalCents)),

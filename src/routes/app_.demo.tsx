@@ -10,7 +10,7 @@ import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { MoneyView } from "@/components/owner/MoneyView";
 import { WelcomeView } from "@/components/owner/WelcomeView";
-import { moneySummary, type Bucket } from "@/lib/owner/money";
+import { isBucket, moneySummary, type Bucket } from "@/lib/owner/money";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
 import { QuotesView } from "@/components/owner/QuotesView";
@@ -93,9 +93,7 @@ type DemoSearch = {
 export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
     screen: normalizeDemoScreen(s["screen"]),
-    ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
-      ? { bucket: s["bucket"] }
-      : {}),
+    ...(isBucket(s["bucket"]) ? { bucket: s["bucket"] } : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
     ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
@@ -314,6 +312,13 @@ function DemoPage() {
           }
           onOpenCustomer={openCustomer}
           {...(conversation ? { initialOpenId: conversation } : {})}
+          onInitialOpenUsed={() =>
+            navigate({
+              replace: true,
+              resetScroll: false,
+              search: (p) => ({ ...p, conversation: undefined }),
+            })
+          }
           actions={{
             // Local only: demo replies never leave the page.
             loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
@@ -330,6 +335,13 @@ function DemoPage() {
           saveDraft={async () => undefined}
           onOpenCustomer={openCustomer}
           {...(inquiry ? { openId: inquiry } : {})}
+          onOpenIdUsed={() =>
+            navigate({
+              replace: true,
+              resetScroll: false,
+              search: (p) => ({ ...p, inquiry: undefined }),
+            })
+          }
           {...(bucket ? { bucket } : {})}
         />
       ) : screen === "requests" ? (

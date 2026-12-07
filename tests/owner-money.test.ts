@@ -7,7 +7,8 @@ import {
   WAVE_NOT_LINKED,
   bucketQuotes,
   moneySummary,
-  weekStartMs,
+  lastSevenDays,
+  BUCKET_LABELS,
 } from "../src/lib/owner/money";
 import type { SentQuote } from "../src/lib/owner/quotes";
 
@@ -26,10 +27,36 @@ const q = (id: string, cents: number, events: SentQuote["events"], due = "2027-0
   events,
 });
 
-test("the week starts Monday midnight in New York", () => {
-  expect(weekStartMs(NOW)).toEqual({ date: "2026-12-07", ms: Date.parse("2026-12-07T05:00:00Z") });
-  // Sunday still belongs to the week that began the Monday before.
-  expect(weekStartMs(Date.parse("2026-12-06T20:00:00Z")).date).toBe("2026-11-30");
+test("the money window is today and the six days before, from midnight New York", () => {
+  expect(lastSevenDays(NOW)).toEqual({
+    date: "2026-12-03",
+    ms: Date.parse("2026-12-03T05:00:00Z"),
+    beforeMs: Date.parse("2026-11-26T05:00:00Z"),
+  });
+});
+
+test("Monday morning still shows what came in over the last seven days, not $0", () => {
+  // Monday 7 Dec 2026, 8 AM in New York: nothing collected yet this calendar week.
+  const monday = Date.parse("2026-12-07T13:00:00Z");
+  const payments = [
+    { id: "fri", amountCents: 21318, at: "2026-12-04T18:00:00Z" },
+    { id: "sat", amountCents: 18650, at: "2026-12-05T16:00:00Z" },
+    { id: "prior", amountCents: 9500, at: "2026-11-27T16:00:00Z" },
+    { id: "old", amountCents: 700, at: "2026-11-01T16:00:00Z" },
+  ];
+  const s = moneySummary({ wave: { quotes: [], payments }, bookedCount: 0 }, monday);
+  expect(s.windowStart).toBe("2026-12-01");
+  expect(s.collected).toEqual({ kind: "ok", cents: 39968, count: 2 });
+  expect(s.collectedBefore).toEqual({ kind: "ok", cents: 9500, count: 1 });
+});
+
+test("one state, one name: gone-quiet and expired match the Quotes screen wording", () => {
+  expect(BUCKET_LABELS.quiet).toBe("Gone quiet — chase");
+  expect(BUCKET_LABELS.lapsed).toBe("Expired");
+  expect(Object.values(BUCKET_LABELS)).not.toContain("Lapsed");
+  const quotesView = readFileSync(join(import.meta.dir, "../src/components/owner/QuotesView.tsx"), "utf8");
+  expect(quotesView).toContain('label: "Gone quiet — chase"');
+  expect(quotesView).toContain('label: "Expired"');
 });
 
 test("without Wave every figure says what is missing, never $0", () => {
@@ -44,7 +71,7 @@ test("booked is a plain job count with a quiet note, never a made-up total", () 
   expect(s.booked).toEqual({ kind: "count", count: 4, note: BOOKED_NOTE });
 });
 
-test("every weekly figure carries its count and counts only this week", () => {
+test("every windowed figure carries its count and counts only the last seven days", () => {
   const quotes = [
     q("a", 10000, [{ type: "sent", at: iso(NOW - DAY) }]),
     q("b", 400000, [{ type: "sent", at: iso(NOW - 2 * DAY) }, { type: "accepted", at: iso(NOW - DAY) }]),
@@ -60,7 +87,7 @@ test("every weekly figure carries its count and counts only this week", () => {
   expect(s.collected).toEqual({ kind: "ok", cents: 2500, count: 1 });
 });
 
-test("buckets: open, accepted-not-invoiced, lapsed — sorted by money at risk", () => {
+test("buckets: open, accepted-not-invoiced, gone quiet, expired — sorted by money at risk", () => {
   const quotes = [
     q("open-small", 1000, [{ type: "sent", at: iso(NOW - DAY) }]),
     q("open-big", 9000, [{ type: "sent", at: iso(NOW - DAY) }]),
@@ -71,10 +98,12 @@ test("buckets: open, accepted-not-invoiced, lapsed — sorted by money at risk",
       { type: "invoiced", at: iso(NOW - DAY) },
     ]),
     q("lapsed", 50000, [{ type: "sent", at: iso(NOW - 40 * DAY) }], "2026-11-01"),
+    q("quiet", 20000, [{ type: "sent", at: iso(NOW - 5 * DAY) }]),
   ];
   const s = moneySummary({ wave: { quotes, payments: [] }, bookedCount: 0 }, NOW);
   expect(s.buckets).toEqual([
     { bucket: "lapsed", figure: { kind: "ok", cents: 50000, count: 1 } },
+    { bucket: "quiet", figure: { kind: "ok", cents: 20000, count: 1 } },
     { bucket: "open", figure: { kind: "ok", cents: 10000, count: 2 } },
     { bucket: "accepted", figure: { kind: "ok", cents: 3000, count: 1 } },
   ]);

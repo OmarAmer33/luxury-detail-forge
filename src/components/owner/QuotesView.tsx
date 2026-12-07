@@ -37,7 +37,13 @@ import {
   type SentQuote,
   type VehicleSize,
 } from "@/lib/owner/quotes";
-import { createDebouncedSaver, type SavedDraft } from "@/lib/owner/quote-drafts";
+import {
+  createDebouncedSaver,
+  draftFingerprint,
+  shouldSaveDraft,
+  type DraftValue,
+  type SavedDraft,
+} from "@/lib/owner/quote-drafts";
 import { formatAgo, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
@@ -89,8 +95,12 @@ export function QuotesView({
   saveDraft,
   bucket,
   onOpenCustomer,
+  onOpenIdUsed,
 }: {
   bucket?: Bucket;
+  /** Called once the address's `openId` has opened its sheet, and again on
+   *  close, so the address stops asking for that sheet. */
+  onOpenIdUsed?: () => void;
   onOpenCustomer?: (customer: CustomerRef) => void;
   drafts?: SavedDraft[];
   saveDraft?: SaveDraft;
@@ -118,7 +128,11 @@ export function QuotesView({
     });
   }, [drafts]);
   useEffect(() => {
-    if (openId) setOpen(inquiries.find((i) => i.id === openId) ?? null);
+    if (!openId) return;
+    setOpen(inquiries.find((i) => i.id === openId) ?? null);
+    // The address has done its job. Left in place it would reopen this sheet
+    // on every return to Quotes and every reload.
+    onOpenIdUsed?.();
     // only when the requested inquiry changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
@@ -344,7 +358,10 @@ export function QuotesView({
           draft={local[open.id] ?? null}
           onSaved={(d) => setLocal((cur) => ({ ...cur, [d.inquiryId]: d }))}
           saveDraft={saveDraft}
-          onClose={() => setOpen(null)}
+          onClose={() => {
+            setOpen(null);
+            if (openId) onOpenIdUsed?.();
+          }}
         />
       )}
       <BottomSheet open={!!chase} title="Chase message" onClose={() => setChase(null)}>
@@ -381,8 +398,6 @@ function ChaseBody({ q }: { q: SentQuote }) {
     </div>
   );
 }
-
-type DraftValue = { size: VehicleSize | null; lines: QuoteLine[] };
 
 function DraftSheet({
   inquiry,
@@ -421,13 +436,14 @@ function DraftSheet({
         onError: () => setSaved((s) => ({ ...s, state: "error" })),
       },
     );
-  const first = useRef(true);
+  // What is stored for this request, or what the sheet opened with. Opening is
+  // not an edit: nothing is saved until he confirms a size or enters a line.
+  const last = useRef({ exists: draft !== null, print: draftFingerprint({ size, lines }) });
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    saver.current?.push({ size, lines });
+    const value = { size, lines };
+    if (!shouldSaveDraft(last.current, value)) return;
+    last.current = { exists: true, print: draftFingerprint(value) };
+    saver.current?.push(value);
   }, [size, lines]);
   useEffect(() => {
     const flush = () => void saver.current?.flush();

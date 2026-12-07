@@ -25,4 +25,7 @@
 - Calendar lives inside Today (URL view/date/mode), not a sixth tab. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
 - Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar interactions reuse existing owner request actions without creating bookings.
 - owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
+- Sheet-opening address parameters (inquiry, conversation, bucket) are one-shot: stripped with a replace once used and never stored per tab (navigation.ts); tests/browser/quote-drawer.py guards it.
+- Drafts save only through shouldSaveDraft: opening a sheet is not an edit.
+- Money uses lastSevenDays, never a calendar week; BUCKET_LABELS names quote states for both Money and Quotes.
 - Non-goals: no auto-replies or auto-sent quotes; no bulk stale-request decline; no automatic cancellation/rescheduling of elapsed jobs; no profit from assumed costs; no accounting write without explicit confirmation and a permanent record; no forecast styled like measured figures.

@@ -67,6 +67,9 @@ function InboxPage() {
         })
       }
       {...(conversation ? { initialOpenId: conversation } : {})}
+      onInitialOpenUsed={() =>
+        navigate({ to: "/app/inbox", replace: true, resetScroll: false, search: {} })
+      }
       actions={{
         loadThread: (c) => thread({ data: { id: c.id } }),
         sendReply: (c, text) =>

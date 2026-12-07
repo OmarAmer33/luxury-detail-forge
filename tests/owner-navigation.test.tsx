@@ -13,6 +13,7 @@ import {
   readOwnerTabSearch,
   saveOwnerScroll,
   saveOwnerTabSearch,
+  withoutOneShot,
 } from "../src/lib/owner/navigation";
 import { buildCustomer, customerKey, customerRef } from "../src/lib/owner/customer";
 import {
@@ -177,7 +178,7 @@ test("customer names become real destinations when the screen supplies navigatio
   expect([...html.matchAll(/data-customer="/g)].length).toBe(requests.length);
 });
 
-test("Money's three destination buttons have distinct accessible names", () => {
+test("Money's destination buttons have distinct accessible names", () => {
   const html = renderToStaticMarkup(
     <MoneyView
       summary={moneySummary({ wave: null, bookedCount: null }, Date.now())}
@@ -186,5 +187,22 @@ test("Money's three destination buttons have distinct accessible names", () => {
   );
   expect(html).toContain('aria-label="Show quotes: Open quotes"');
   expect(html).toContain('aria-label="Show quotes: Accepted, not invoiced"');
-  expect(html).toContain('aria-label="Show quotes: Lapsed"');
+  expect(html).toContain('aria-label="Show quotes: Gone quiet — chase"');
+  expect(html).toContain('aria-label="Show quotes: Expired"');
+  expect(html).not.toContain("Lapsed");
+});
+
+test("a tab never remembers a parameter that opens a sheet", () => {
+  // Reproduces the stuck drawer: Today sent him to Quotes with an inquiry.
+  saveOwnerTabSearch("/app/quotes", { screen: "quotes", inquiry: "demo-7", bucket: "quiet" });
+  expect(readOwnerTabSearch("/app/quotes")).toEqual({ screen: "quotes" });
+  saveOwnerTabSearch("/app/inbox", { conversation: "c-1" });
+  expect(readOwnerTabSearch("/app/inbox")).toEqual({});
+  // A value stored by an older build is cleaned on the way out too.
+  values.set("owner-nav-search-v1:/app/quotes", JSON.stringify({ inquiry: "demo-7", view: "x" }));
+  expect(readOwnerTabSearch("/app/quotes")).toEqual({ view: "x" });
+  expect(withoutOneShot({ view: "calendar", date: "2026-12-07" })).toEqual({
+    view: "calendar",
+    date: "2026-12-07",
+  });
 });

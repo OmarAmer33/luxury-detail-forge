@@ -91,8 +91,8 @@ test("Money leads with collected and labels buckets outside the week", () => {
       onBucket={() => {}}
     />,
   );
-  expect(html.indexOf("Collected")).toBeLessThan(html.indexOf("Quoted this week"));
-  expect(html).toContain("All open and lapsed quotes · not limited to this week");
+  expect(html.indexOf("Collected")).toBeLessThan(html.indexOf("Quoted, last 7 days"));
+  expect(html).toContain("Every quote still out or expired · not limited to the last 7 days");
   expect(html.indexOf("Accepted, not invoiced")).toBeLessThan(html.indexOf("Where your money is"));
 });
 
