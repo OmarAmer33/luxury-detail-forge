@@ -29,7 +29,7 @@ export const isBucket = (value: unknown): value is Bucket =>
 export type MoneySources = {
   /** Wave data, or null when Wave is not linked. */
   wave: { quotes: SentQuote[]; payments: Payment[] } | null;
-  /** Jobs confirmed into the diary this week. Diary entries carry no price. */
+  /** Jobs confirmed into the diary, as counted by the caller. Diary entries carry no price. */
   bookedCount: number | null;
 };
 

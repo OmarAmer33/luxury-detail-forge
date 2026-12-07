@@ -56,6 +56,14 @@ function QuotesPage() {
         })
       }
       {...(bucket ? { bucket } : {})}
+      onBucketDone={() =>
+        navigate({
+          to: "/app/quotes",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, bucket: undefined }),
+        })
+      }
       prepareSend={(lines, email) => prepare({ data: { lines, email } })}
       drafts={drafts.data}
       saveDraft={(d) => save({ data: d })}

@@ -343,6 +343,13 @@ function DemoPage() {
             })
           }
           {...(bucket ? { bucket } : {})}
+          onBucketDone={() =>
+            navigate({
+              replace: true,
+              resetScroll: false,
+              search: (p) => ({ ...p, bucket: undefined }),
+            })
+          }
         />
       ) : screen === "requests" ? (
         <RequestsView

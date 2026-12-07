@@ -96,7 +96,10 @@ export function QuotesView({
   bucket,
   onOpenCustomer,
   onOpenIdUsed,
+  onBucketDone,
 }: {
+  /** Removes the Money drill-down from the address, so it can be put away. */
+  onBucketDone?: () => void;
   bucket?: Bucket;
   /** Called once the address's `openId` has opened its sheet, and again on
    *  close, so the address stops asking for that sheet. */
@@ -153,7 +156,21 @@ export function QuotesView({
 
       {bucket && (
         <section aria-label={BUCKET_LABELS[bucket]}>
-          <h2 className={heading}>{BUCKET_LABELS[bucket]} — biggest first</h2>
+          <div className="mt-8 flex items-center justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-bold text-section-dark-fg">
+              {BUCKET_LABELS[bucket]} — biggest first
+            </h2>
+            {onBucketDone && (
+              <button
+                type="button"
+                onClick={onBucketDone}
+                aria-label={`Hide ${BUCKET_LABELS[bucket]}`}
+                className="min-h-12 shrink-0 px-2 text-base font-semibold underline underline-offset-4"
+              >
+                Hide
+              </button>
+            )}
+          </div>
           {bucketQuotes(quotes, bucket, clock).length === 0 ? (
             <p className="mt-3 text-lg">
               {quotes.length === 0 && sentNote ? sentNote : "None right now."}
