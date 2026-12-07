@@ -1,5 +1,5 @@
 import { ownerHeadMeta } from "@/lib/owner/head";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound, useRouterState } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import { isDemoHost } from "@/lib/owner/demo-host";
 import { endTimeFor } from "@/lib/owner/durations";
 import { nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
-import { AppChrome, type DemoScreen } from "@/components/owner/AppChrome";
+import { AppChrome } from "@/components/owner/AppChrome";
 import { MoneyView } from "@/components/owner/MoneyView";
 import { WelcomeView } from "@/components/owner/WelcomeView";
 import { moneySummary, type Bucket } from "@/lib/owner/money";
@@ -17,10 +17,21 @@ import { QuotesView } from "@/components/owner/QuotesView";
 import { InboxView } from "@/components/owner/InboxView";
 import { CalendarView } from "@/components/owner/CalendarView";
 import { SentView } from "@/components/owner/SentView";
+import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
+import { AccountView } from "@/components/owner/AccountView";
+import { CustomerView } from "@/components/owner/CustomerView";
+import { InstallGuide } from "@/components/owner/InstallGuide";
 import { validCalendarDate, type CalendarMode } from "@/lib/owner/calendar";
 import { nyWall } from "@/lib/owner/time";
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { useOnline } from "@/lib/owner/use-online";
+import {
+  normalizeDemoScreen,
+  ownerTabForPath,
+  readOwnerTabSearch,
+  type DemoScreen,
+} from "@/lib/owner/navigation";
+import { buildCustomer, type CustomerRef } from "@/lib/owner/customer";
 
 // The price map is not private; read it only after the host check passed.
 async function loadQuoteMap() {
@@ -72,6 +83,8 @@ type DemoSearch = {
   day?: "empty";
   inquiry?: string;
   conversation?: string;
+  customer?: string;
+  name?: string;
   view?: "calendar";
   date?: string;
   mode?: CalendarMode;
@@ -79,21 +92,15 @@ type DemoSearch = {
 
 export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
-    ...(s["screen"] === "requests" ||
-    s["screen"] === "today" ||
-    s["screen"] === "quotes" ||
-    s["screen"] === "inbox" ||
-    s["screen"] === "money" ||
-    s["screen"] === "welcome" ||
-    s["screen"] === "sent"
-      ? { screen: s["screen"] }
-      : {}),
+    screen: normalizeDemoScreen(s["screen"]),
     ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
       ? { bucket: s["bucket"] }
       : {}),
     ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
     ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
+    ...(typeof s["customer"] === "string" ? { customer: s["customer"] } : {}),
+    ...(typeof s["name"] === "string" ? { name: s["name"] } : {}),
     ...(s["view"] === "calendar" ? { view: "calendar" as const } : {}),
     ...(validCalendarDate(s["date"]) ? { date: s["date"] } : {}),
     ...(s["mode"] === "week" || s["mode"] === "day" ? { mode: s["mode"] } : {}),
@@ -139,7 +146,9 @@ function DemoPage() {
     view,
     date,
     mode,
-  } = Route.useSearch();
+    customer: customerId,
+    name,
+  } = useRouterState({ select: (state) => state.location.search }) as DemoSearch;
   const navigate = Route.useNavigate();
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
@@ -197,19 +206,82 @@ function DemoPage() {
   };
   const actions: RequestActions = { confirm, reschedule, decline: async (r) => remove(r.id) };
   const empty = day === "empty";
+  const openCustomer = (customer: CustomerRef) =>
+    navigate({
+      resetScroll: false,
+      search: (previous) => ({
+        ...previous,
+        screen: "customer",
+        customer: customer.key,
+        name: customer.name,
+      }),
+    });
+  const onScreen = (next: DemoScreen) => {
+    const tab = ownerTabForPath("", next);
+    navigate({
+      replace: !!tab,
+      resetScroll: false,
+      search: (previous) =>
+        tab
+          ? { ...(readOwnerTabSearch(tab) as DemoSearch), screen: next }
+          : { ...previous, screen: next, customer: undefined, name: undefined },
+    });
+  };
+  const customer = buildCustomer(
+    customerId ?? "",
+    {
+      jobs: [...todayJobs, ...calendarJobs],
+      requests: [...requests, ...calendarRequests],
+      inquiries: [...inquiries, ...requests.map(requestToInquiry)],
+      quotes,
+      conversations,
+    },
+    name,
+  );
+  const conversationId = customer?.conversations[0]?.id;
+  const back = () => {
+    if (window.history.length > 1) window.history.back();
+    else onScreen("today");
+  };
   return (
-    <AppChrome
-      demo={{
-        screen,
-        onScreen: (next) =>
-          navigate({ search: ({ bucket: _drop, ...p }) => ({ ...p, screen: next }) }),
-      }}
-      lastFetched={checkedAt}
-    >
+    <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
       {screen === "welcome" ? (
-        <WelcomeView onDone={() => navigate({ search: (p) => ({ ...p, screen: "today" }) })} />
+        <WelcomeView onDone={() => onScreen("today")} />
+      ) : screen === "install" ? (
+        <InstallGuide installed={false} onDone={() => onScreen("account")} />
+      ) : screen === "account" ? (
+        <AccountView
+          email={null}
+          demo
+          onHelp={() => onScreen("welcome")}
+          onInstall={() => onScreen("install")}
+        />
+      ) : screen === "customer" ? (
+        customer ? (
+          <CustomerView
+            customer={customer}
+            now={checkedAt}
+            thread={
+              conversationId ? { access: "ok", messages: threads[conversationId] ?? [] } : null
+            }
+            sourceNote="All invented demo jobs, requests and quotes currently loaded."
+            onBack={back}
+          />
+        ) : (
+          <div>
+            <h1 className="text-3xl font-bold">Customer not found</h1>
+            <p className="mt-3 text-lg text-section-dark-fg/70">
+              No demo record matches this customer.
+            </p>
+          </div>
+        )
       ) : screen === "sent" ? (
-        <SentView items={empty ? [] : sentActivity} now={checkedAt} status="success" />
+        <SentView
+          items={empty ? [] : sentActivity}
+          now={checkedAt}
+          status="success"
+          onOpenCustomer={openCustomer}
+        />
       ) : screen === "money" ? (
         <MoneyView
           summary={moneySummary(
@@ -218,7 +290,9 @@ function DemoPage() {
               : { wave: { quotes, payments }, bookedCount: todayJobs.length },
             checkedAt,
           )}
-          onBucket={(b) => navigate({ search: (p) => ({ ...p, screen: "quotes", bucket: b }) })}
+          onBucket={(b) =>
+            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes", bucket: b }) })
+          }
         />
       ) : screen === "inbox" ? (
         <InboxView
@@ -232,8 +306,13 @@ function DemoPage() {
           offline={!online}
           // The demo is preview-only, where reply sending is always off.
           sendingEnabled={false}
-          onOpenQuote={() => navigate({ search: (p) => ({ ...p, screen: "quotes" }) })}
-          onOpenSent={() => navigate({ search: (p) => ({ ...p, screen: "sent" }) })}
+          onOpenQuote={() =>
+            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) })
+          }
+          onOpenSent={() =>
+            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "sent" }) })
+          }
+          onOpenCustomer={openCustomer}
           {...(conversation ? { initialOpenId: conversation } : {})}
           actions={{
             // Local only: demo replies never leave the page.
@@ -249,27 +328,31 @@ function DemoPage() {
           now={checkedAt}
           drafts={empty ? [] : drafts}
           saveDraft={async () => undefined}
+          onOpenCustomer={openCustomer}
           {...(inquiry ? { openId: inquiry } : {})}
           {...(bucket ? { bucket } : {})}
         />
-      ) : screen === "today" ? (
+      ) : screen === "requests" ? (
+        <RequestsView
+          requests={empty ? [] : requests}
+          status="success"
+          checkedAt={checkedAt}
+          actions={actions}
+          offline={!online}
+          onOpenCustomer={openCustomer}
+        />
+      ) : (
         <>
-          <div className="mx-auto mb-5 flex max-w-4xl gap-2" aria-label="Today views">
-            <button
-              className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
-              aria-pressed={view !== "calendar"}
-              onClick={() => navigate({ search: (p) => ({ ...p, view: undefined }) })}
-            >
-              Today
-            </button>
-            <button
-              className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
-              aria-pressed={view === "calendar"}
-              onClick={() => navigate({ search: (p) => ({ ...p, view: "calendar" }) })}
-            >
-              Calendar
-            </button>
-          </div>
+          <TodayViewSwitch
+            calendar={view === "calendar"}
+            onChange={(nextCalendar) =>
+              navigate({
+                replace: true,
+                resetScroll: false,
+                search: (p) => ({ ...p, view: nextCalendar ? "calendar" : undefined }),
+              })
+            }
+          />
           {view === "calendar" ? (
             <CalendarView
               jobs={empty ? [] : calendarJobs}
@@ -282,8 +365,12 @@ function DemoPage() {
               offline={!online}
               actions={calendarActions}
               onRefresh={() => undefined}
+              onOpenCustomer={openCustomer}
               onChange={(nextDate, nextMode) =>
-                navigate({ search: (p) => ({ ...p, date: nextDate, mode: nextMode }) })
+                navigate({
+                  resetScroll: false,
+                  search: (p) => ({ ...p, date: nextDate, mode: nextMode }),
+                })
               }
             />
           ) : (
@@ -298,47 +385,44 @@ function DemoPage() {
               offline={!online}
               actions={actions}
               onRefresh={() => undefined}
+              onOpenCustomer={openCustomer}
               onQuote={(r) =>
-                navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }) })
+                navigate({
+                  resetScroll: false,
+                  search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }),
+                })
               }
               onOpenWork={(item) => {
                 if (item.kind === "message")
-                  navigate({ search: (p) => ({ ...p, screen: "inbox", conversation: item.id }) });
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "inbox", conversation: item.id }),
+                  });
                 else if (item.kind === "quote")
-                  navigate({ search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }) });
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }),
+                  });
                 else if (item.kind === "accepted")
-                  navigate({ search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }) });
-                else navigate({ search: (p) => ({ ...p, screen: "quotes" }) });
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }),
+                  });
+                else navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) });
               }}
               requestsLink={
                 <Link
                   to="/app/demo"
+                  resetScroll={false}
                   search={(p) => ({ ...p, screen: "requests" })}
                   className="underline underline-offset-4"
                 >
                   See older requests →
                 </Link>
               }
-              help={
-                <Link
-                  to="/app/demo"
-                  search={(p) => ({ ...p, screen: "welcome" })}
-                  className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
-                >
-                  Help
-                </Link>
-              }
             />
           )}
         </>
-      ) : (
-        <RequestsView
-          requests={empty ? [] : requests}
-          status="success"
-          checkedAt={checkedAt}
-          actions={actions}
-          offline={!online}
-        />
       )}
     </AppChrome>
   );

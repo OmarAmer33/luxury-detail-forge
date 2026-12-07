@@ -29,6 +29,8 @@ import { formatAgo, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet } from "./OwnerShell";
 import { CallButton } from "./CallButton";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type InboxActions = {
   loadThread: (c: Conversation) => Promise<ThreadResult>;
@@ -70,8 +72,10 @@ export function InboxView({
   onOpenSent,
   initialOpenId,
   sendingEnabled,
+  onOpenCustomer,
 }: {
   sendingEnabled: boolean;
+  onOpenCustomer?: (customer: CustomerRef) => void;
   conversations: Conversation[];
   now: number;
   openQuotes: OpenQuote[];
@@ -131,16 +135,17 @@ export function InboxView({
             return (
               <li key={c.id} className={`rounded-2xl border-2 p-4 ${tone}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(c)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <span className="block text-xl font-bold break-words">{c.name}</span>
-                    <span className="mt-1 block text-base text-section-dark-fg/70">
+                  <div className="min-w-0 flex-1">
+                    <CustomerName
+                      customer={customerRef(c)}
+                      {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                      disabled={offline}
+                      className="text-xl"
+                    />
+                    <p className="mt-1 text-base text-section-dark-fg/70">
                       {c.vehicle ?? "Vehicle not given"}
-                    </span>
-                  </button>
+                    </p>
+                  </div>
                   <CallButton name={c.name} phone={c.phone} />
                 </div>
                 <button type="button" onClick={() => setOpen(c)} className="mt-2 w-full text-left">

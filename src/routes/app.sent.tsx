@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { CustomerRef } from "@/lib/owner/customer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { SentView } from "@/components/owner/SentView";
@@ -13,7 +14,22 @@ export const Route = createFileRoute("/app/sent")({
 });
 
 function SentPage() {
+  const navigate = useNavigate();
   const load = useServerFn(ownerListSentActivity);
   const query = useQuery({ queryKey: ["owner", "sent-activity"], queryFn: () => load() });
-  return <SentView items={query.data ?? []} now={Date.now()} status={query.status} />;
+  return (
+    <SentView
+      items={query.data ?? []}
+      now={Date.now()}
+      status={query.status}
+      onOpenCustomer={(customer: CustomerRef) =>
+        navigate({
+          to: "/app/customers/$customerId",
+          params: { customerId: customer.key },
+          search: { name: customer.name },
+          resetScroll: false,
+        })
+      }
+    />
+  );
 }

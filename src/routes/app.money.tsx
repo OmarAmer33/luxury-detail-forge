@@ -14,7 +14,7 @@ function MoneyPage() {
   return (
     <MoneyView
       summary={summary}
-      onBucket={(bucket) => navigate({ to: "/app/quotes", search: { bucket } })}
+      onBucket={(bucket) => navigate({ to: "/app/quotes", search: { bucket }, resetScroll: false })}
     />
   );
 }

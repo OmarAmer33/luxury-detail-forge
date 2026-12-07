@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { CustomerRef } from "@/lib/owner/customer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ownerListRequests } from "@/lib/owner/requests.functions";
@@ -15,17 +16,17 @@ import type { Bucket } from "@/lib/owner/money";
 type Search = { inquiry?: string; bucket?: Bucket };
 
 export const Route = createFileRoute("/app/quotes")({
-  validateSearch: (s: Record<string, unknown>): Search =>
-    ({
-      ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
-      ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
-        ? { bucket: s["bucket"] }
-        : {}),
-    }),
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
+    ...(s["bucket"] === "open" || s["bucket"] === "accepted" || s["bucket"] === "lapsed"
+      ? { bucket: s["bucket"] }
+      : {}),
+  }),
   component: QuotesPage,
 });
 
 function QuotesPage() {
+  const navigate = useNavigate();
   const { inquiry, bucket } = Route.useSearch();
   const listRequests = useServerFn(ownerListRequests);
   const loadMap = useServerFn(ownerQuoteMap);
@@ -53,6 +54,14 @@ function QuotesPage() {
       drafts={drafts.data}
       saveDraft={(d) => save({ data: d })}
       sentNote="Sent quotes appear here once Wave is linked."
+      onOpenCustomer={(customer: CustomerRef) =>
+        navigate({
+          to: "/app/customers/$customerId",
+          params: { customerId: customer.key },
+          search: { name: customer.name },
+          resetScroll: false,
+        })
+      }
     />
   );
 }

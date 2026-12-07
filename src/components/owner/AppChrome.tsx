@@ -1,6 +1,14 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CalendarCheck, DollarSign, FileText, Inbox, Sun, WifiOff } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import {
+  CalendarCheck,
+  CircleUserRound,
+  DollarSign,
+  FileText,
+  Inbox,
+  Sun,
+  WifiOff,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { OwnerFrame } from "./OwnerShell";
 import { InstallPrompt } from "./InstallPrompt";
 import { timeOfDay } from "@/lib/owner/time";
@@ -9,23 +17,32 @@ import { useLastFetched } from "@/lib/owner/use-last-fetched";
 import { useQueryClient } from "@tanstack/react-query";
 import { registerOwnerServiceWorker } from "@/lib/owner/sw-register";
 import {
+  normalizeDemoScreen,
+  ownerLocationTitle,
+  ownerTabClass,
+  ownerTabForPath,
+  readOwnerScroll,
+  readOwnerTabSearch,
+  saveOwnerScroll,
+  saveOwnerTabSearch,
+  type DemoScreen,
+  type OwnerTabPath,
+} from "@/lib/owner/navigation";
+import {
   IOS_WALKTHROUGH_SEEN_KEY,
   readDevice,
   shouldShowIosWalkthrough,
 } from "@/lib/owner/standalone";
 
 const tabs = [
-  { to: "/app", label: "Today", icon: Sun, exact: true },
-  { to: "/app/requests", label: "Requests", icon: CalendarCheck, exact: false },
-  { to: "/app/quotes", label: "Quotes", icon: FileText, exact: false },
-  { to: "/app/inbox", label: "Inbox", icon: Inbox, exact: false },
-  { to: "/app/money", label: "Money", icon: DollarSign, exact: false },
+  { to: "/app", label: "Today", icon: Sun, screen: "today" },
+  { to: "/app/requests", label: "Requests", icon: CalendarCheck, screen: "requests" },
+  { to: "/app/quotes", label: "Quotes", icon: FileText, screen: "quotes" },
+  { to: "/app/inbox", label: "Inbox", icon: Inbox, screen: "inbox" },
+  { to: "/app/money", label: "Money", icon: DollarSign, screen: "money" },
 ] as const;
 
-export type DemoScreen = "today" | "requests" | "quotes" | "inbox" | "money" | "welcome" | "sent";
-
-const tabClass =
-  "flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold text-section-dark-fg/60";
+export type { DemoScreen } from "@/lib/owner/navigation";
 
 export function OfflineBanner({ lastFetched }: { lastFetched: number | null }) {
   return (
@@ -58,8 +75,38 @@ export function AppChrome({
   const cacheFetched = useLastFetched();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const location = useRouterState({ select: (s) => s.location });
+  const path = location.pathname;
   const shownFetched = lastFetched ?? cacheFetched;
+  const demoScreen = demo ? normalizeDemoScreen(location.search["screen"]) : undefined;
+  const activeTab = ownerTabForPath(path, demoScreen);
+  const calendar = location.search["view"] === "calendar";
+  const title = ownerLocationTitle(path, demoScreen, calendar);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollKey = activeTab ?? `detail:${demoScreen ? `demo-${demoScreen}` : path}`;
+
+  // Router scroll restoration varies with navigation direction. This single
+  // per-tab session memory behaves the same for every tab pair.
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const restore = () => {
+      element.scrollTop = activeTab ? readOwnerScroll(activeTab) : 0;
+    };
+    const frame = requestAnimationFrame(restore);
+    const onScroll = () => {
+      if (activeTab) saveOwnerScroll(activeTab, element.scrollTop);
+    };
+    element.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      element.removeEventListener("scroll", onScroll);
+    };
+  }, [scrollKey, activeTab]);
+
+  useEffect(() => {
+    if (activeTab) saveOwnerTabSearch(activeTab, location.search);
+  }, [activeTab, location.search, location.searchStr]);
 
   useEffect(() => {
     if (demo) return;
@@ -87,8 +134,31 @@ export function AppChrome({
 
   return (
     <OwnerFrame>
+      <header className="flex min-h-14 shrink-0 items-center justify-between border-b border-border-dark px-4 pt-[env(safe-area-inset-top)]">
+        <p data-owner-location className="text-base font-extrabold text-section-dark-fg">
+          {title}
+        </p>
+        {demo ? (
+          <button
+            type="button"
+            aria-label="Account and settings"
+            onClick={() => demo.onScreen("account")}
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-section-dark-fg/80"
+          >
+            <CircleUserRound className="h-6 w-6" aria-hidden />
+          </button>
+        ) : (
+          <Link
+            to="/app/account"
+            aria-label="Account and settings"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-section-dark-fg/80"
+          >
+            <CircleUserRound className="h-6 w-6" aria-hidden />
+          </Link>
+        )}
+      </header>
       <div
-        className={`border-b px-3 pt-[max(0.2rem,env(safe-area-inset-top))] pb-0.5 text-center text-[10px] font-semibold ${demo ? "border-star-gold/40 text-star-gold" : online ? "border-border-dark text-section-dark-fg/50" : "border-star-gold text-star-gold"}`}
+        className={`shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold ${demo ? "border-star-gold/40 text-star-gold" : online ? "border-border-dark text-section-dark-fg/50" : "border-star-gold text-star-gold"}`}
       >
         {demo
           ? "Demo data — not real customers"
@@ -97,35 +167,40 @@ export function AppChrome({
             : `Offline — changes paused${shownFetched ? ` · loaded ${timeOfDay(shownFetched)}` : ""}`}
       </div>
       <div
+        ref={scrollRef}
         data-owner-scroll
-        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6"
+        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6"
       >
         {!demo && <InstallPrompt />}
         {children}
       </div>
-      <nav className="grid grid-cols-5 border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]">
+      <nav
+        aria-label="Main navigation"
+        className="grid shrink-0 grid-cols-5 border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]"
+      >
         {tabs.map((t) => {
+          const active = activeTab === t.to;
+          const icon = (
+            <t.icon
+              className="h-6 w-6"
+              aria-hidden
+              strokeWidth={active ? 3 : 2}
+              fill={active ? "currentColor" : "none"}
+              fillOpacity={active ? 0.28 : 0}
+            />
+          );
           if (demo) {
-            const screen =
-              t.label === "Today"
-                ? "today"
-                : t.label === "Requests"
-                  ? "requests"
-                  : t.label === "Quotes"
-                    ? "quotes"
-                    : t.label === "Inbox"
-                      ? "inbox"
-                      : "money";
-            const active = screen === demo.screen;
             return (
               <button
                 key={t.to}
                 type="button"
-                onClick={() => demo.onScreen(screen)}
+                data-owner-tab={t.label}
+                data-active={active ? "true" : "false"}
+                onClick={() => demo.onScreen(t.screen)}
                 aria-current={active ? "page" : undefined}
-                className={`${tabClass} ${active ? "text-section-dark-fg" : ""}`}
+                className={ownerTabClass(active)}
               >
-                <t.icon className="h-6 w-6" aria-hidden />
+                {icon}
                 {t.label}
               </button>
             );
@@ -134,11 +209,15 @@ export function AppChrome({
             <Link
               key={t.to}
               to={t.to}
-              activeOptions={{ exact: t.exact }}
-              className={tabClass}
-              activeProps={{ className: "text-section-dark-fg" }}
+              replace
+              resetScroll={false}
+              search={() => readOwnerTabSearch(t.to as OwnerTabPath)}
+              data-owner-tab={t.label}
+              data-active={active ? "true" : "false"}
+              aria-current={active ? "page" : undefined}
+              className={ownerTabClass(active)}
             >
-              <t.icon className="h-6 w-6" aria-hidden />
+              {icon}
               {t.label}
             </Link>
           );

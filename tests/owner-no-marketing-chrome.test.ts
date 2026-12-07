@@ -14,6 +14,8 @@ describe("marketing chrome is not rendered on owner app routes", () => {
     "/app/demo",
     "/app/welcome",
     "/app/sent",
+    "/app/account",
+    "/app/customers/phone:5550106604",
   ];
   for (const p of appPaths) test(`${p} is owner app`, () => expect(isOwnerAppPath(p)).toBe(true));
   for (const p of ["/", "/apple", "/application", "/book", "/ceramic-coating"])

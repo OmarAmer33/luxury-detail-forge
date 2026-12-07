@@ -2,15 +2,19 @@ import { CheckCircle2, FileText, MessageCircle } from "lucide-react";
 import type { SentActivity } from "@/lib/owner/activity";
 import { formatAgo } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export function SentView({
   items,
   now,
   status,
+  onOpenCustomer,
 }: {
   items: SentActivity[];
   now: number;
   status: "pending" | "error" | "success";
+  onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const clock = useLiveClock(now);
   return (
@@ -47,7 +51,15 @@ export function SentView({
                   <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden />
                 )}
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold break-words">{item.recipientName}</h2>
+                  <CustomerName
+                    customer={customerRef({
+                      name: item.recipientName,
+                      phone: item.kind === "reply" ? item.recipientDetail : null,
+                      email: item.kind === "quote" ? item.recipientDetail : null,
+                    })}
+                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                    className="text-xl"
+                  />
                   <p className="text-sm text-section-dark-fg/60">
                     {item.kind === "reply" ? "Text message" : "Quote"} ·{" "}
                     {formatAgo(item.sentAt, clock)}

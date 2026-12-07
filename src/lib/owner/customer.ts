@@ -1,0 +1,102 @@
+import { phoneKey, type Conversation } from "./inbox";
+import type { Inquiry, SentQuote } from "./quotes";
+import type { OwnerRequest } from "./types";
+
+export type CustomerRef = { key: string; name: string };
+type Contact = { name: string; phone?: string | null; email?: string | null };
+
+/** Phone (last ten digits), then email; a name is only the no-contact fallback. */
+export function customerKey(contact: Contact): string {
+  const phone = phoneKey(contact.phone ?? null);
+  if (phone) return `phone:${phone}`;
+  const email = contact.email?.trim().toLowerCase();
+  if (email) return `email:${email}`;
+  return `name:${
+    contact.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "unknown"
+  }`;
+}
+
+export function customerRef(contact: Contact): CustomerRef {
+  return { key: customerKey(contact), name: contact.name };
+}
+
+export type CustomerDetails = {
+  key: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  vehicles: string[];
+  jobs: OwnerRequest[];
+  requests: OwnerRequest[];
+  inquiries: Inquiry[];
+  quotes: SentQuote[];
+  conversations: Conversation[];
+};
+
+function unique<T extends { id: string }>(items: T[]): T[] {
+  return [...new Map(items.map((item) => [item.id, item])).values()];
+}
+
+export function buildCustomer(
+  key: string,
+  source: {
+    jobs?: OwnerRequest[];
+    requests?: OwnerRequest[];
+    inquiries?: Inquiry[];
+    quotes?: SentQuote[];
+    conversations?: Conversation[];
+  },
+  preferredName?: string,
+): CustomerDetails | null {
+  const jobs = unique((source.jobs ?? []).filter((r) => customerKey(r) === key)).sort((a, b) =>
+    b.startTime.localeCompare(a.startTime),
+  );
+  const requests = unique((source.requests ?? []).filter((r) => customerKey(r) === key)).sort(
+    (a, b) => b.startTime.localeCompare(a.startTime),
+  );
+  const inquiries = unique((source.inquiries ?? []).filter((q) => customerKey(q) === key)).sort(
+    (a, b) => b.receivedAt.localeCompare(a.receivedAt),
+  );
+  const quotes = unique(
+    (source.quotes ?? []).filter((q) => customerKey({ ...q, name: q.customer }) === key),
+  );
+  const conversations = unique((source.conversations ?? []).filter((c) => customerKey(c) === key));
+  if (
+    !jobs.length &&
+    !requests.length &&
+    !inquiries.length &&
+    !quotes.length &&
+    !conversations.length
+  )
+    return null;
+  const contacts: Contact[] = [
+    ...conversations,
+    ...jobs,
+    ...requests,
+    ...inquiries,
+    ...quotes.map((q) => ({ ...q, name: q.customer })),
+  ];
+  const vehicles = [
+    ...new Set(
+      [...jobs, ...requests, ...inquiries, ...quotes, ...conversations]
+        .map((item) => item.vehicle)
+        .filter((vehicle): vehicle is string => !!vehicle?.trim()),
+    ),
+  ];
+  return {
+    key,
+    name: preferredName || contacts[0]?.name || "Customer",
+    phone: contacts.find((contact) => contact.phone)?.phone ?? null,
+    email: contacts.find((contact) => contact.email)?.email ?? null,
+    vehicles,
+    jobs,
+    requests,
+    inquiries,
+    quotes,
+    conversations,
+  };
+}

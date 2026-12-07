@@ -11,6 +11,7 @@ export type TodayWorkItem = {
   name: string;
   vehicle: string | null;
   phone: string | null;
+  email?: string | null;
   service: string;
   at: string;
   totalCents?: number;
@@ -47,6 +48,7 @@ export function todayWorkItems(
       name: c.name,
       vehicle: c.vehicle ?? null,
       phone: c.phone,
+      email: c.email,
       service: c.preview,
       at: c.lastAt,
     }));
@@ -58,6 +60,7 @@ export function todayWorkItems(
       name: q.name,
       vehicle: q.vehicle,
       phone: q.phone,
+      email: q.email,
       service: q.service,
       at: q.receivedAt,
     }));
@@ -73,6 +76,7 @@ export function todayWorkItems(
       name: q.customer,
       vehicle: q.vehicle ?? null,
       phone: q.phone ?? null,
+      email: q.email,
       service: q.service,
       at: q.events[q.events.length - 1]?.at ?? `${q.dueDate}T12:00:00Z`,
       totalCents: q.totalCents,

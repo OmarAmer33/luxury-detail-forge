@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { CustomerRef } from "@/lib/owner/customer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/app/requests")({
 const KEY = ["owner", "requests"] as const;
 
 function RequestsPage() {
+  const navigate = useNavigate();
   const list = useServerFn(ownerListRequests);
   const confirm = useServerFn(ownerConfirmRequest);
   const reschedule = useServerFn(ownerRescheduleRequest);
@@ -42,6 +44,14 @@ function RequestsPage() {
       onRetry={() => q.refetch()}
       actions={actions}
       offline={!online}
+      onOpenCustomer={(customer: CustomerRef) =>
+        navigate({
+          to: "/app/customers/$customerId",
+          params: { customerId: customer.key },
+          search: { name: customer.name },
+          resetScroll: false,
+        })
+      }
     />
   );
 }

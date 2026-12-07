@@ -17,3 +17,27 @@ export const ownerHeadLinks = [
   { rel: "manifest", href: "/app/manifest.webmanifest" },
   { rel: "apple-touch-icon", href: "/app/icons/apple-touch-icon.png" },
 ];
+
+export function ownerPageHead(title: string, description: string) {
+  return {
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: title },
+      { name: "twitter:description", content: description },
+      ...ownerHeadMeta.filter(
+        (item) =>
+          !(
+            "name" in item &&
+            ["description", "twitter:title", "twitter:description"].includes(item.name ?? "")
+          ) &&
+          !("property" in item && ["og:title", "og:description"].includes(item.property ?? "")),
+      ),
+    ],
+    links: ownerHeadLinks,
+  };
+}

@@ -7,6 +7,7 @@ import { ownerListRequests } from "@/lib/owner/requests.functions";
 import { NO_ACCESS_READ, type OpenQuote } from "@/lib/owner/inbox";
 import { useOnline } from "@/lib/owner/use-online";
 import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
+import type { CustomerRef } from "@/lib/owner/customer";
 
 export const Route = createFileRoute("/app/inbox")({
   validateSearch: (s: Record<string, unknown>): { conversation?: string } =>
@@ -55,8 +56,16 @@ function InboxPage() {
       now={Date.now()}
       openQuotes={openQuotes}
       offline={!online}
-      onOpenQuote={() => navigate({ to: "/app/quotes" })}
-      onOpenSent={() => navigate({ to: "/app/sent" })}
+      onOpenQuote={() => navigate({ to: "/app/quotes", resetScroll: false })}
+      onOpenSent={() => navigate({ to: "/app/sent", resetScroll: false })}
+      onOpenCustomer={(customer: CustomerRef) =>
+        navigate({
+          to: "/app/customers/$customerId",
+          params: { customerId: customer.key },
+          search: { name: customer.name },
+          resetScroll: false,
+        })
+      }
       {...(conversation ? { initialOpenId: conversation } : {})}
       actions={{
         loadThread: (c) => thread({ data: { id: c.id } }),

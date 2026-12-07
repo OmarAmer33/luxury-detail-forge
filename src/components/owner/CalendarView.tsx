@@ -17,6 +17,8 @@ import { slotState } from "@/lib/owner/urgency";
 import { BottomSheet, BigButton } from "./OwnerShell";
 import { RequestSheet, fmtSlot, type RequestActions, type SheetKind } from "./RequestsView";
 import { CallButton } from "./CallButton";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(
@@ -37,7 +39,9 @@ export function CalendarView({
   actions,
   onChange,
   onRefresh,
+  onOpenCustomer,
 }: {
+  onOpenCustomer?: (customer: CustomerRef) => void;
   jobs?: OwnerRequest[];
   requests?: OwnerRequest[];
   date: string;
@@ -296,6 +300,12 @@ export function CalendarView({
       )}
       {detail && (
         <BottomSheet open title={detail.r.name} onClose={() => setDetail(null)}>
+          <CustomerName
+            customer={customerRef(detail.r)}
+            {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+            disabled={offline}
+            className="mb-3 text-xl"
+          />
           <p className="mb-2 text-lg font-bold">
             {detail.pending
               ? slotState(detail.r.startTime, clock) === "past"

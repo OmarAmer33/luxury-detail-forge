@@ -68,7 +68,7 @@ export function InstallGuide({ installed, onDone }: { installed: boolean; onDone
         Done — or do this later
       </BigButton>
       <p className="text-sm text-section-dark-fg/60">
-        You can come back to these steps any time from Help on the Today screen.
+        You can come back to these steps any time from Account at the top of the screen.
       </p>
     </div>
   );

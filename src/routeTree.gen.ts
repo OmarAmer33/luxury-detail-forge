@@ -24,6 +24,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VipShowroomRouteImport } from './routes/vip-showroom'
 import { Route as WindowTintRouteImport } from './routes/window-tint'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAccountRouteImport } from './routes/app.account'
 import { Route as AppInboxRouteImport } from './routes/app.inbox'
 import { Route as AppInstallRouteImport } from './routes/app.install'
 import { Route as AppMoneyRouteImport } from './routes/app.money'
@@ -35,6 +36,7 @@ import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
 import { Route as BlogChoosingCarWrapFinishesRouteImport } from './routes/blog.choosing-car-wrap-finishes'
 import { Route as ApiPublicSendBookingEmailRouteImport } from './routes/api/public/send-booking-email'
+import { Route as AppCustomersCustomerIdRouteImport } from './routes/app.customers.$customerId'
 import { Route as AppAuthCallbackRouteImport } from './routes/app_.auth.callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -112,6 +114,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInboxRoute = AppInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
@@ -169,6 +176,11 @@ const ApiPublicSendBookingEmailRoute =
     path: '/api/public/send-booking-email',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
+  id: '/customers/$customerId',
+  path: '/customers/$customerId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAuthCallbackRoute = AppAuthCallbackRouteImport.update({
   id: '/app_/auth/callback',
   path: '/app/auth/callback',
@@ -190,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
+  '/app/account': typeof AppAccountRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
@@ -202,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -218,6 +232,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
+  '/app/account': typeof AppAccountRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
@@ -230,6 +245,7 @@ export interface FileRoutesByTo {
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app': typeof AppIndexRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesById {
@@ -248,6 +264,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/vip-showroom': typeof VipShowroomRoute
   '/window-tint': typeof WindowTintRoute
+  '/app/account': typeof AppAccountRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/install': typeof AppInstallRoute
   '/app/money': typeof AppMoneyRoute
@@ -260,6 +277,7 @@ export interface FileRoutesById {
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app_/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRouteTypes {
@@ -279,6 +297,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/vip-showroom'
     | '/window-tint'
+    | '/app/account'
     | '/app/inbox'
     | '/app/install'
     | '/app/money'
@@ -291,6 +310,7 @@ export interface FileRouteTypes {
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
     | '/api/public/send-booking-email'
+    | '/app/customers/$customerId'
     | '/app/auth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -307,6 +327,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/vip-showroom'
     | '/window-tint'
+    | '/app/account'
     | '/app/inbox'
     | '/app/install'
     | '/app/money'
@@ -319,6 +340,7 @@ export interface FileRouteTypes {
     | '/blog/choosing-car-wrap-finishes'
     | '/app'
     | '/api/public/send-booking-email'
+    | '/app/customers/$customerId'
     | '/app/auth/callback'
   id:
     | '__root__'
@@ -336,6 +358,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/vip-showroom'
     | '/window-tint'
+    | '/app/account'
     | '/app/inbox'
     | '/app/install'
     | '/app/money'
@@ -348,6 +371,7 @@ export interface FileRouteTypes {
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
     | '/api/public/send-booking-email'
+    | '/app/customers/$customerId'
     | '/app_/auth/callback'
   fileRoutesById: FileRoutesById
 }
@@ -480,6 +504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/account': {
+      id: '/app/account'
+      path: '/account'
+      fullPath: '/app/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/inbox': {
       id: '/app/inbox'
       path: '/inbox'
@@ -557,6 +588,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSendBookingEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/customers/$customerId': {
+      id: '/app/customers/$customerId'
+      path: '/customers/$customerId'
+      fullPath: '/app/customers/$customerId'
+      preLoaderRoute: typeof AppCustomersCustomerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app_/auth/callback': {
       id: '/app_/auth/callback'
       path: '/app/auth/callback'
@@ -568,6 +606,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppInboxRoute: typeof AppInboxRoute
   AppInstallRoute: typeof AppInstallRoute
   AppMoneyRoute: typeof AppMoneyRoute
@@ -576,9 +615,11 @@ interface AppRouteChildren {
   AppSentRoute: typeof AppSentRoute
   AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppInboxRoute: AppInboxRoute,
   AppInstallRoute: AppInstallRoute,
   AppMoneyRoute: AppMoneyRoute,
@@ -587,6 +628,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSentRoute: AppSentRoute,
   AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
+  AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

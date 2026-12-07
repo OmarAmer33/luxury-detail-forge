@@ -9,3 +9,15 @@
 - [x] Record live 194-review observation and prohibited automation/accounting/forecast non-goals.
 - [x] Run offline tests, build checks and browser verification at phone sizes; block the public booking endpoint.
 - [x] Report exercised behavior, test count and every unfinished or unverified item. Do not accept, merge or publish.
+
+## Navigation review N1–N11
+
+- [x] N1/N2/N3/N9: make active tabs and Today/Calendar selection unmistakable; Calendar remains a view inside Today and location stays visible after scrolling.
+- [x] N4/N5: preserve scroll per tab for the session and retain Calendar view when returning to Today; test every tab pair.
+- [x] N6: make primary tab switches replace history while detail navigation keeps normal Back behavior.
+- [x] N7: unknown demo screens fall back plainly to Today.
+- [x] N8: add read-only customer details with jobs, quotes, conversation and vehicles, linked from names.
+- [x] N10: name Money controls and audit owner controls for accessible names.
+- [x] N11: add findable account details, sign out, Help/orientation and app version.
+- [x] Add focused offline tests and exercise all navigation fixes in a phone-sized browser with the public booking endpoint blocked.
+- [x] Report the chosen history model, customer scope, five-tab active-state verification, test count and every unverified item; do not accept, merge or publish.

@@ -43,6 +43,8 @@ import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { BUCKET_LABELS, bucketQuotes, type Bucket } from "@/lib/owner/money";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type SaveDraft = (d: {
   inquiryId: string;
@@ -86,8 +88,10 @@ export function QuotesView({
   drafts = [],
   saveDraft,
   bucket,
+  onOpenCustomer,
 }: {
   bucket?: Bucket;
+  onOpenCustomer?: (customer: CustomerRef) => void;
   drafts?: SavedDraft[];
   saveDraft?: SaveDraft;
   inquiries: Inquiry[];
@@ -148,7 +152,11 @@ export function QuotesView({
                   className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border-2 border-border-dark p-4"
                 >
                   <span className="min-w-0">
-                    <span className="block text-xl font-bold break-words">{q.customer}</span>
+                    <CustomerName
+                      customer={customerRef({ ...q, name: q.customer })}
+                      {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                      className="text-xl"
+                    />
                     <span className="block text-base text-section-dark-fg/80">
                       {q.number} · {q.service}
                     </span>
@@ -173,7 +181,11 @@ export function QuotesView({
                   <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> Accepted — book it
                 </p>
                 <div className="mt-2 flex items-start justify-between gap-3">
-                  <p className="min-w-0 text-xl font-bold break-words">{q.customer}</p>
+                  <CustomerName
+                    customer={customerRef({ ...q, name: q.customer })}
+                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                    className="min-w-0 text-xl"
+                  />
                   <CallButton name={q.customer} phone={q.phone ?? null} />
                 </div>
                 <p className="text-base text-section-dark-fg/80">{q.service}</p>
@@ -195,16 +207,16 @@ export function QuotesView({
           {inquiries.map((q) => (
             <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
               <div className="flex items-start justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setOpen(q)}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <span className="block text-xl font-bold break-words">{q.name}</span>
-                  <span className="block text-sm text-section-dark-fg/60">
+                <div className="min-w-0 flex-1">
+                  <CustomerName
+                    customer={customerRef(q)}
+                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                    className="text-xl"
+                  />
+                  <p className="text-sm text-section-dark-fg/60">
                     {formatAgo(q.receivedAt, clock)}
-                  </span>
-                </button>
+                  </p>
+                </div>
                 <CallButton name={q.name} phone={q.phone} />
               </div>
               <button type="button" onClick={() => setOpen(q)} className="mt-2 w-full text-left">
@@ -249,7 +261,11 @@ export function QuotesView({
                 days
               </p>
               <div className="mt-2 flex items-start justify-between gap-3">
-                <p className="min-w-0 text-xl font-bold break-words">{q.customer}</p>
+                <CustomerName
+                  customer={customerRef({ ...q, name: q.customer })}
+                  {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                  className="min-w-0 text-xl"
+                />
                 <CallButton name={q.customer} phone={q.phone ?? null} />
               </div>
               <p className="text-base text-section-dark-fg/80">{q.service}</p>
@@ -277,16 +293,14 @@ export function QuotesView({
           return (
             <li key={q.id} className={`rounded-2xl border-2 p-4 ${ui.cls}`}>
               <div className="flex items-start justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setExpanded(isOpen ? null : q.id)}
-                  className="min-w-0 flex-1 text-left"
-                >
-                  <span className="block text-xl font-bold break-words">{q.customer}</span>
-                  <span className="block text-lg font-bold tabular-nums">
-                    {formatCents(q.totalCents)}
-                  </span>
-                </button>
+                <div className="min-w-0 flex-1">
+                  <CustomerName
+                    customer={customerRef({ ...q, name: q.customer })}
+                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                    className="text-xl"
+                  />
+                  <p className="text-lg font-bold tabular-nums">{formatCents(q.totalCents)}</p>
+                </div>
                 <CallButton name={q.customer} phone={q.phone ?? null} />
               </div>
               <button

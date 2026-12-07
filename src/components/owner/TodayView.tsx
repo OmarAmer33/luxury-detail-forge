@@ -18,6 +18,8 @@ import { RequestCard, RequestSheet, type RequestActions, type SheetKind } from "
 import { PullToRefresh } from "./PullToRefresh";
 import { BigButton } from "./OwnerShell";
 import { CallButton } from "./CallButton";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 const fmtTime = (iso: string) => timeOfDay(Date.parse(iso));
 
@@ -46,6 +48,7 @@ export function TodayView({
   help,
   onQuote,
   onOpenWork,
+  onOpenCustomer,
   requestsLink,
 }: {
   needs: OwnerRequest[] | undefined;
@@ -62,6 +65,7 @@ export function TodayView({
   help?: ReactNode;
   onQuote?: (r: OwnerRequest) => void;
   onOpenWork?: (item: TodayWorkItem) => void;
+  onOpenCustomer?: (customer: CustomerRef) => void;
   requestsLink?: ReactNode;
 }) {
   const now = useLiveClock(fetchedAt);
@@ -139,6 +143,7 @@ export function TodayView({
               offline={offline}
               onOpen={(kind) => setSheet({ kind, r })}
               {...(onQuote ? { onQuote } : {})}
+              {...(onOpenCustomer ? { onOpenCustomer } : {})}
             />
           ))}
           {work.map((item) => (
@@ -148,6 +153,7 @@ export function TodayView({
               now={now}
               offline={offline}
               onOpen={() => onOpenWork?.(item)}
+              {...(onOpenCustomer ? { onOpenCustomer } : {})}
             />
           ))}
           {requestGroups.elapsed && requestGroups.elapsed.length > 0 && (
@@ -167,6 +173,7 @@ export function TodayView({
                   offline={offline}
                   onOpen={(kind) => setSheet({ kind, r })}
                   {...(onQuote ? { onQuote } : {})}
+                  {...(onOpenCustomer ? { onOpenCustomer } : {})}
                 />
               ))}
             </section>
@@ -216,7 +223,12 @@ export function TodayView({
                   </span>
                 </div>
                 <div className="mt-3 flex items-start justify-between gap-3">
-                  <h3 className="min-w-0 text-lg font-bold break-words">{j.name}</h3>
+                  <CustomerName
+                    customer={customerRef(j)}
+                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                    disabled={offline}
+                    className="min-w-0 text-lg"
+                  />
                   <CallButton name={j.name} phone={j.phone} />
                 </div>
                 <p className="text-base break-words">{j.service}</p>
@@ -245,11 +257,13 @@ function WorkCard({
   now,
   offline,
   onOpen,
+  onOpenCustomer,
 }: {
   item: TodayWorkItem;
   now: number;
   offline: boolean;
   onOpen: () => void;
+  onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const waitMinutes = Math.max(0, Math.floor((now - Date.parse(item.at)) / 60000));
   const accepted = item.kind === "accepted";
@@ -288,7 +302,12 @@ function WorkCard({
         {label}
       </p>
       <div className="mt-2 flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-xl font-bold break-words">{item.name}</h3>
+        <CustomerName
+          customer={customerRef(item)}
+          {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+          disabled={offline}
+          className="min-w-0 text-xl"
+        />
         <CallButton name={item.name} phone={item.phone} />
       </div>
       <p className="text-base break-words text-section-dark-fg/80">{item.service}</p>

@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,6 +16,8 @@ import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner
 import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
 import type { TodayWorkItem } from "@/lib/owner/today-work";
+import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
+import type { CustomerRef } from "@/lib/owner/customer";
 
 export const Route = createFileRoute("/app/")({
   validateSearch: (
@@ -31,7 +33,11 @@ export const Route = createFileRoute("/app/")({
 function TodayPage() {
   const load = useServerFn(ownerToday);
   const loadCalendar = useServerFn(ownerCalendar);
-  const search = Route.useSearch();
+  const search = useRouterState({ select: (state) => state.location.search }) as {
+    view?: "calendar";
+    date?: string;
+    mode?: CalendarMode;
+  };
   const localNavigate = Route.useNavigate();
   const date = search.date ?? nyWall(Date.now()).date;
   const confirm = useServerFn(ownerConfirmRequest);
@@ -61,24 +67,25 @@ function TodayPage() {
     reschedule: (r, to) => after(reschedule({ data: { id: r.id, ...to } })),
     decline: (r) => after(decline({ data: { id: r.id } })),
   };
+  const openCustomer = (customer: CustomerRef) =>
+    navigate({
+      to: "/app/customers/$customerId",
+      params: { customerId: customer.key },
+      search: { name: customer.name },
+      resetScroll: false,
+    });
   return (
     <>
-      <div className="mx-auto mb-5 flex max-w-4xl gap-2" aria-label="Today views">
-        <button
-          className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
-          aria-pressed={search.view !== "calendar"}
-          onClick={() => localNavigate({ search: (p) => ({ ...p, view: undefined }) })}
-        >
-          Today
-        </button>
-        <button
-          className="min-h-12 rounded-xl border border-border-dark px-5 font-bold"
-          aria-pressed={search.view === "calendar"}
-          onClick={() => localNavigate({ search: (p) => ({ ...p, view: "calendar" }) })}
-        >
-          Calendar
-        </button>
-      </div>
+      <TodayViewSwitch
+        calendar={search.view === "calendar"}
+        onChange={(calendar) =>
+          localNavigate({
+            replace: true,
+            resetScroll: false,
+            search: (previous) => ({ ...previous, view: calendar ? "calendar" : undefined }),
+          })
+        }
+      />
       {search.view === "calendar" ? (
         <CalendarView
           jobs={calendar.data?.jobs}
@@ -94,8 +101,9 @@ function TodayPage() {
             calendar.refetch();
           }}
           onChange={(nextDate, mode) =>
-            localNavigate({ search: (p) => ({ ...p, date: nextDate, mode }) })
+            localNavigate({ resetScroll: false, search: (p) => ({ ...p, date: nextDate, mode }) })
           }
+          onOpenCustomer={openCustomer}
         />
       ) : (
         <TodayView
@@ -112,10 +120,13 @@ function TodayPage() {
           offline={!online}
           actions={actions}
           onRefresh={() => Promise.all([q.refetch(), inbox.refetch()])}
-          onQuote={(r) => navigate({ to: "/app/quotes", search: { inquiry: r.id } })}
+          onOpenCustomer={openCustomer}
+          onQuote={(r) =>
+            navigate({ to: "/app/quotes", search: { inquiry: r.id }, resetScroll: false })
+          }
           onOpenWork={(item: TodayWorkItem) => {
             if (item.kind === "message")
-              navigate({ to: "/app/inbox", search: { conversation: item.id } });
+              navigate({ to: "/app/inbox", search: { conversation: item.id }, resetScroll: false });
             else if (item.kind === "quote")
               navigate({ to: "/app/quotes", search: { inquiry: item.id } });
             else navigate({ to: "/app/quotes" });

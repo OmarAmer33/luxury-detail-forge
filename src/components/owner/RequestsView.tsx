@@ -7,6 +7,8 @@ import { addDays, formatAgo, formatMinutes, nyWall, slotsFor } from "@/lib/owner
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
+import { CustomerName } from "./CustomerName";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type RequestActions = {
   confirm: (r: OwnerRequest, choice: DurationChoice) => Promise<unknown>;
@@ -38,8 +40,10 @@ export function RequestsView({
   onRetry,
   actions,
   offline = false,
+  onOpenCustomer,
 }: {
   offline?: boolean;
+  onOpenCustomer?: (customer: CustomerRef) => void;
   requests: OwnerRequest[] | undefined;
   status: "pending" | "error" | "success";
   checkedAt: number | null;
@@ -89,6 +93,7 @@ export function RequestsView({
           now={now}
           offline={offline}
           onOpen={(kind) => setSheet({ kind, r })}
+          {...(onOpenCustomer ? { onOpenCustomer } : {})}
         />
       ))}
       {sheet && (
@@ -143,6 +148,7 @@ export function RequestCard({
   offline,
   onOpen,
   onQuote,
+  onOpenCustomer,
 }: {
   r: OwnerRequest;
   state: SlotState;
@@ -150,6 +156,7 @@ export function RequestCard({
   offline: boolean;
   onOpen: (kind: SheetKind) => void;
   onQuote?: (r: OwnerRequest) => void;
+  onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const label = STATE_LABEL[state];
   const when = relativeSlot(r.startTime, now);
@@ -178,7 +185,12 @@ export function RequestCard({
         </span>
       </div>
       <div className="flex min-w-0 items-start justify-between gap-3">
-        <h2 className="min-w-0 text-xl font-bold break-words">{r.name}</h2>
+        <CustomerName
+          customer={customerRef(r)}
+          {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+          disabled={offline}
+          className="min-w-0 text-xl"
+        />
         <CallButton name={r.name} phone={r.phone} />
       </div>
       <p className="text-lg break-words">{r.service}</p>

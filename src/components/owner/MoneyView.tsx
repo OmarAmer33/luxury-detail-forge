@@ -49,6 +49,7 @@ function BucketButton({
   return (
     <button
       type="button"
+      aria-label={`Show quotes: ${BUCKET_LABELS[bucket]}`}
       onClick={onClick}
       className={`grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left ${bucket === "accepted" ? "border-success bg-success/5" : "border-border-dark"}`}
     >
