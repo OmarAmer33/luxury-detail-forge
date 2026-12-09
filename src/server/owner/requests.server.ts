@@ -1,6 +1,7 @@
 // Requests screen logic. Pure orchestration over the appointments client so it
 // can be tested offline with a mocked fetch.
-import type { OwnerRequest } from "@/lib/owner/types";
+import type { ClashParty, OwnerRequest } from "@/lib/owner/types";
+import { findClashes } from "@/lib/owner/clashes";
 import { endTimeFor, type DurationChoice } from "@/lib/owner/durations";
 import { nyInstant, nyWall } from "@/lib/owner/time";
 import type { Crm, CrmEvent } from "./crm.server";
@@ -52,9 +53,48 @@ export async function enrich(crm: Crm, events: CrmEvent[]): Promise<OwnerRequest
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
+/**
+ * Marks each request whose time is already taken, with the other appointment's
+ * details so both can be seen. Reads only; contacts are fetched just for the
+ * confirmed jobs involved in a clash.
+ */
+export async function withClashes(
+  crm: Crm,
+  events: CrmEvent[],
+  requests: OwnerRequest[],
+): Promise<OwnerRequest[]> {
+  const clashes = findClashes(events);
+  if (clashes.size === 0) return requests;
+  const known = new Map(requests.map((r) => [r.id, r]));
+  const missingIds = new Set([...clashes.values()].flat().filter((id) => !known.has(id)));
+  const missing = events.filter((e) => missingIds.has(e.id));
+  const extra = missing.length ? await enrich(crm, missing).catch(() => []) : [];
+  for (const r of extra) known.set(r.id, r);
+  const status = new Map(events.map((e) => [e.id, e.appointmentStatus]));
+  return requests.map((r) => {
+    const parties = (clashes.get(r.id) ?? [])
+      .map((id): ClashParty | null => {
+        const o = known.get(id);
+        const ev = events.find((e) => e.id === id);
+        if (!o && !ev) return null;
+        return {
+          id,
+          name: o?.name ?? "Unknown customer",
+          service: o?.service ?? "Service not given",
+          vehicle: o?.vehicle ?? null,
+          startTime: o?.startTime ?? new Date(ev!.startTime).toISOString(),
+          endTime: o?.endTime ?? new Date(ev!.endTime).toISOString(),
+          confirmed: status.get(id) !== "new",
+        };
+      })
+      .filter((p): p is ClashParty => p !== null);
+    return parties.length ? { ...r, clashesWith: parties } : r;
+  });
+}
+
 export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
-  const events = (await crm.listEvents(now - 30 * DAY, now + 120 * DAY)).filter(isUnconfirmed);
-  return enrich(crm, events);
+  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  return withClashes(crm, events, await enrich(crm, events.filter(isUnconfirmed)));
 }
 
 const BOOKED = new Set(["confirmed", "showed"]);
@@ -74,7 +114,7 @@ export async function listToday(
       nyWall(Date.parse(e.startTime)).date === today,
   );
   const [needs, jobs] = await Promise.all([enrich(crm, needsEv), enrich(crm, todayEv)]);
-  return { needs, today: jobs, fetchedAt: now };
+  return { needs: await withClashes(crm, events, needs), today: jobs, fetchedAt: now };
 }
 
 export async function confirmRequest(

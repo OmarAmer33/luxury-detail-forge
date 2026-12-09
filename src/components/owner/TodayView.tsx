@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   CheckCircle2,
   CircleCheck,
   CircleDot,
@@ -20,8 +21,25 @@ import { BigButton } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import {
+  bookingProblemDetail,
+  bookingProblemLine,
+  type BookingProblem,
+} from "@/lib/owner/booking-health";
 
 const fmtTime = (iso: string) => timeOfDay(Date.parse(iso));
+
+/** "2026-12-11" -> "Fri, Dec 11", built from the parts so the day never shifts. */
+function problemDate(s: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return s;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))));
+}
 
 const JOB_LABEL: Record<JobState, { word: string; Icon: typeof Clock3; cls: string }> = {
   now: { word: "In progress", Icon: CircleDot, cls: "bg-star-gold text-section-dark" },
@@ -40,6 +58,8 @@ export function TodayView({
   inquiries = [],
   quotes = [],
   workWarning,
+  bookingProblems = [],
+  bookingCheckFailed = false,
   fetchedAt,
   status,
   offline,
@@ -57,6 +77,9 @@ export function TodayView({
   inquiries?: Inquiry[];
   quotes?: SentQuote[];
   workWarning?: string;
+  /** Saved website bookings from the last 7 days that did not fully come through. */
+  bookingProblems?: BookingProblem[];
+  bookingCheckFailed?: boolean;
   fetchedAt: number | null;
   status: "pending" | "error" | "success";
   offline: boolean;
@@ -70,6 +93,8 @@ export function TodayView({
 }) {
   const now = useLiveClock(fetchedAt);
   const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
+  const [showProblems, setShowProblems] = useState(false);
+  const problemLine = bookingProblemLine(bookingProblems);
   const dateLine = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     weekday: "long",
@@ -114,6 +139,56 @@ export function TodayView({
           </p>
           {workWarning && <p className="text-sm text-section-dark-fg/60">{workWarning}</p>}
         </header>
+
+        {problemLine && (
+          <section
+            aria-label="Bookings that didn't come through"
+            className="rounded-2xl border-2 border-red p-4"
+          >
+            <p className="flex items-start gap-2 text-lg font-bold">
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+              <span className="min-w-0">{problemLine}</span>
+            </p>
+            <button
+              type="button"
+              aria-expanded={showProblems}
+              onClick={() => setShowProblems((v) => !v)}
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+            >
+              {showProblems ? "Hide them" : "See which"}
+            </button>
+            {showProblems && (
+              <ul className="mt-3 flex flex-col gap-3">
+                {bookingProblems.map((p) => (
+                  <li
+                    key={p.id}
+                    data-booking-problem={p.id}
+                    className="min-w-0 border-t border-border-dark pt-3"
+                  >
+                    <div className="flex min-w-0 items-start justify-between gap-3">
+                      <p className="min-w-0 text-xl font-bold break-words">{p.name}</p>
+                      <CallButton name={p.name} phone={p.phone} />
+                    </div>
+                    <p className="text-lg break-words">{p.service}</p>
+                    <p className="text-base break-words text-section-dark-fg/70">{p.vehicle}</p>
+                    <p className="text-base">
+                      Asked for {problemDate(p.date)} at {p.time}
+                    </p>
+                    <p className="mt-1 text-base font-semibold">{bookingProblemDetail(p)}</p>
+                    <p className="text-sm text-section-dark-fg/60">
+                      Came in {formatAgo(p.createdAt, now)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        {!problemLine && bookingCheckFailed && (
+          <p className="text-sm text-section-dark-fg/60">
+            Couldn't check whether every website booking came through. Pull down to try again.
+          </p>
+        )}
 
         {status === "error" && !needs && (
           <p className="rounded-2xl border-2 border-red p-4 text-lg">

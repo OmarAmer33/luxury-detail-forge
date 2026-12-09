@@ -7,8 +7,19 @@ const insert = mock(async (_row: unknown) => {
   if (insertFailure === "throw") throw new Error("database unavailable");
   return { error: insertFailure === "error" ? { message: "insert rejected" } : null };
 });
+let updateFailure: "error" | "throw" | null = null;
+const updates: { row: Record<string, unknown>; id: unknown }[] = [];
+const update = mock((row: Record<string, unknown>) => ({
+  eq: (_col: string, id: unknown) => ({
+    abortSignal: async (_signal: AbortSignal) => {
+      if (updateFailure === "throw") throw new Error("database unavailable");
+      updates.push({ row, id });
+      return { error: updateFailure === "error" ? { message: "update rejected" } : null };
+    },
+  }),
+}));
 mock.module("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { from: () => ({ insert }) },
+  supabaseAdmin: { from: () => ({ insert, update }) },
 }));
 mock.module("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => options,
@@ -18,6 +29,13 @@ let post: (args: { request: Request }) => Promise<Response>;
 let emailMode: "ok" | "reject" | "throw" | "timeout" = "ok";
 let crmMode: "ok" | "reject" | "throw" | "retry" | "contact-only" = "ok";
 let appointmentCalls = 0;
+let smsMode: "ok" | "reject" | "throw" | "timeout" | "slow" = "ok";
+const smsBodies: Record<string, unknown>[] = [];
+const order: string[] = [];
+const SMS_URL = "https://services.leadconnectorhq.com/conversations/messages";
+const LIVE = "https://topeliteauto.com/api/public/send-booking-email";
+const originalSmsFlag = process.env.OWNER_BOOKING_SMS_ENABLED;
+const originalSmsContact = process.env.OWNER_SMS_CONTACT_ID;
 const calls: string[] = [];
 const originalFetch = globalThis.fetch;
 const originalEmailKey = process.env.RESEND_API_KEY;
@@ -45,6 +63,14 @@ function setup() {
   emailMode = "ok";
   crmMode = "ok";
   appointmentCalls = 0;
+  smsMode = "ok";
+  smsBodies.length = 0;
+  order.length = 0;
+  updateFailure = null;
+  updates.length = 0;
+  update.mockClear();
+  delete process.env.OWNER_BOOKING_SMS_ENABLED;
+  delete process.env.OWNER_SMS_CONTACT_ID;
   calls.length = 0;
   insert.mockClear();
   logs.mockClear();
@@ -53,7 +79,22 @@ function setup() {
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     calls.push(url);
+    if (url === SMS_URL) {
+      // The shop text is independent of the CRM mode and only ever follows a save.
+      expect(insert).toHaveBeenCalledTimes(1);
+      expect(init?.signal).toBeDefined();
+      smsBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      order.push("sms-start");
+      if (smsMode === "timeout") throw new DOMException("SMS deadline exceeded", "TimeoutError");
+      if (smsMode === "throw") throw new Error("SMS network unavailable");
+      if (smsMode === "slow") await new Promise((r) => setTimeout(r, 60));
+      order.push("sms-end");
+      return smsMode === "reject"
+        ? new Response("Forbidden", { status: 403 })
+        : Response.json({ messageId: "offline-sms" });
+    }
     if (url === "https://api.resend.com/emails") {
+      order.push("email");
       expect(insert).toHaveBeenCalledTimes(1);
       expect(init?.signal).toBeDefined();
       if (emailMode === "timeout")
@@ -89,11 +130,20 @@ afterEach(() => {
   else process.env.RESEND_API_KEY = originalEmailKey;
   if (originalCrmKey === undefined) delete process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
   else process.env.GHL_PRIVATE_INTEGRATION_TOKEN = originalCrmKey;
+  if (originalSmsFlag === undefined) delete process.env.OWNER_BOOKING_SMS_ENABLED;
+  else process.env.OWNER_BOOKING_SMS_ENABLED = originalSmsFlag;
+  if (originalSmsContact === undefined) delete process.env.OWNER_SMS_CONTACT_ID;
+  else process.env.OWNER_SMS_CONTACT_ID = originalSmsContact;
 });
 
-async function run(body: unknown = payload) {
+function smsOn() {
+  process.env.OWNER_BOOKING_SMS_ENABLED = "true";
+  process.env.OWNER_SMS_CONTACT_ID = "offline-shop-contact";
+}
+
+async function run(body: unknown = payload, url = "https://offline.invalid/") {
   return post({
-    request: new Request("https://offline.invalid/", {
+    request: new Request(url, {
       method: "POST",
       body: JSON.stringify(body),
     }),
@@ -105,7 +155,12 @@ describe("persisted booking success boundary (offline)", () => {
     setup();
     const res = await run();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, emailSent: true, crmSynced: true });
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: true,
+      crmSynced: true,
+      derrickSmsSent: false,
+    });
   });
 
   for (const mode of ["reject", "throw", "timeout", "missing-key"] as const) {
@@ -115,7 +170,12 @@ describe("persisted booking success boundary (offline)", () => {
       else emailMode = mode;
       const res = await run();
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ success: true, emailSent: false, crmSynced: true });
+      expect(await res.json()).toEqual({
+        success: true,
+        emailSent: false,
+        crmSynced: true,
+        derrickSmsSent: false,
+      });
       const row = insert.mock.calls[0]?.[0] as { id: string };
       expect(row.id).toMatch(/^[0-9a-f-]{36}$/);
       const failure = logs.mock.calls.find((call) => call[0] === "[booking][email-failed]");
@@ -129,7 +189,9 @@ describe("persisted booking success boundary (offline)", () => {
     const timeout = spyOn(AbortSignal, "timeout");
     try {
       await run();
-      expect(timeout.mock.calls.at(-1)).toEqual([4000]);
+      // The last deadline is the 3s outcome write; the email's is the one before it.
+      expect(timeout.mock.calls.at(-1)).toEqual([3000]);
+      expect(timeout.mock.calls.at(-2)).toEqual([4000]);
     } finally {
       timeout.mockRestore();
     }
@@ -142,7 +204,12 @@ describe("persisted booking success boundary (offline)", () => {
       else crmMode = mode;
       const res = await run();
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ success: true, emailSent: true, crmSynced: false });
+      expect(await res.json()).toEqual({
+        success: true,
+        emailSent: true,
+        crmSynced: false,
+        derrickSmsSent: false,
+      });
     });
   }
 
@@ -150,7 +217,12 @@ describe("persisted booking success boundary (offline)", () => {
     setup();
     crmMode = "retry";
     const res = await run();
-    expect(await res.json()).toEqual({ success: true, emailSent: true, crmSynced: true });
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: true,
+      crmSynced: true,
+      derrickSmsSent: false,
+    });
     expect(appointmentCalls).toBe(2);
   });
 
@@ -160,7 +232,12 @@ describe("persisted booking success boundary (offline)", () => {
     emailMode = "throw";
     const res = await run();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, emailSent: false, crmSynced: false });
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: false,
+      crmSynced: false,
+      derrickSmsSent: false,
+    });
   });
 
   for (const mode of ["error", "throw"] as const) {
@@ -171,6 +248,7 @@ describe("persisted booking success boundary (offline)", () => {
       expect(res.status).toBe(500);
       expect(await res.json()).toEqual({ success: false, error: "Unable to save booking" });
       expect(calls).toEqual([]);
+      expect(update).not.toHaveBeenCalled();
     });
   }
 
@@ -199,5 +277,222 @@ describe("persisted booking success boundary (offline)", () => {
     expect(await res.json()).toEqual({ success: true });
     expect(insert).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
+    expect(update).not.toHaveBeenCalled();
   });
+});
+
+describe("text to the shop on every booking (offline)", () => {
+  test("off by default: no text even on the live site", async () => {
+    setup();
+    process.env.OWNER_SMS_CONTACT_ID = "offline-shop-contact";
+    const res = await run(payload, LIVE);
+    expect(await res.json()).toMatchObject({ success: true, derrickSmsSent: false });
+    expect(calls).not.toContain(SMS_URL);
+    expect(updates[0]?.row).toMatchObject({
+      owner_sms_sent: false,
+      owner_sms_failure: "switched off",
+    });
+  });
+
+  for (const flag of ["TRUE", "1", "yes", ""]) {
+    test(`flag ${JSON.stringify(flag)} is not "true", so no text`, async () => {
+      setup();
+      smsOn();
+      process.env.OWNER_BOOKING_SMS_ENABLED = flag;
+      await run(payload, LIVE);
+      expect(calls).not.toContain(SMS_URL);
+    });
+  }
+
+  for (const host of [
+    "https://offline.invalid/",
+    "http://localhost:8080/",
+    "https://top-elite-auto.lovable.app/",
+    "https://id-preview--x.lovable.app/",
+    "https://topeliteauto.com.evil.example/",
+  ]) {
+    test(`switched on but on ${host}: forced off`, async () => {
+      setup();
+      smsOn();
+      const res = await run(payload, host);
+      expect(await res.json()).toMatchObject({ success: true, derrickSmsSent: false });
+      expect(calls).not.toContain(SMS_URL);
+    });
+  }
+
+  test("switched on, on the live site: exactly one text, from the shop number, no opt-out wording", async () => {
+    setup();
+    smsOn();
+    const res = await run(payload, LIVE);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: true,
+      crmSynced: true,
+      derrickSmsSent: true,
+    });
+    expect(calls.filter((u) => u === SMS_URL)).toHaveLength(1);
+    expect(smsBodies[0]).toMatchObject({
+      type: "SMS",
+      contactId: "offline-shop-contact",
+      fromNumber: "+19083410202",
+    });
+    const message = String(smsBodies[0]?.["message"]);
+    for (const part of ["Offline Test", "Test vehicle", "Full Detail", "Nov 2", "11:00 AM"])
+      expect(message).toContain(part);
+    expect(message).toMatch(/confirm or decline/i);
+    expect(message).not.toMatch(/stop|unsubscribe|opt.?out|top elite/i);
+    expect(message.length).toBeLessThanOrEqual(220);
+    // It goes to the shop's own contact record, never to the customer's.
+    expect(JSON.stringify(smsBodies[0])).not.toContain("offline-contact");
+    expect(JSON.stringify(smsBodies[0])).not.toContain("2025550100");
+    expect(calls).toContain("https://api.resend.com/emails");
+    expect(updates[0]?.row).toMatchObject({ owner_sms_sent: true, owner_sms_failure: null });
+  });
+
+  for (const mode of ["reject", "throw", "timeout"] as const) {
+    test(`text ${mode}: booking still succeeds, email still goes, failure is logged not thrown`, async () => {
+      setup();
+      smsOn();
+      smsMode = mode;
+      const res = await run(payload, LIVE);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        success: true,
+        emailSent: true,
+        crmSynced: true,
+        derrickSmsSent: false,
+      });
+      expect(calls.filter((u) => u === SMS_URL)).toHaveLength(1); // never retried
+      expect(logs.mock.calls.some((c) => c[0] === "[booking][owner-sms-failed]")).toBe(true);
+      expect(updates[0]?.row["owner_sms_failure"]).toBe(
+        mode === "reject" ? "rejected (403)" : mode === "timeout" ? "timed out" : "threw",
+      );
+    });
+  }
+
+  test("a slow text never holds the email back", async () => {
+    setup();
+    smsOn();
+    smsMode = "slow";
+    const res = await run(payload, LIVE);
+    expect(await res.json()).toMatchObject({ emailSent: true, derrickSmsSent: true });
+    expect(order.indexOf("email")).toBeGreaterThan(-1);
+    expect(order.indexOf("email")).toBeLessThan(order.indexOf("sms-end"));
+  });
+
+  test("the text has its own four-second deadline", async () => {
+    setup();
+    smsOn();
+    const timeout = spyOn(AbortSignal, "timeout");
+    try {
+      await run(payload, LIVE);
+      expect(timeout.mock.calls.filter((c) => c[0] === 4000).length).toBeGreaterThanOrEqual(2);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  test("the text goes out even when the CRM appointment and the email both fail", async () => {
+    setup();
+    smsOn();
+    crmMode = "contact-only";
+    emailMode = "reject";
+    const res = await run(payload, LIVE);
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: false,
+      crmSynced: false,
+      derrickSmsSent: true,
+    });
+  });
+
+  test("no shop contact configured: skipped with a reason, nothing sent", async () => {
+    setup();
+    process.env.OWNER_BOOKING_SMS_ENABLED = "true";
+    await run(payload, LIVE);
+    expect(calls).not.toContain(SMS_URL);
+    expect(updates[0]?.row["owner_sms_failure"]).toBe("shop contact not configured");
+  });
+});
+
+describe("what happened is stored on the booking row (offline)", () => {
+  test("a clean booking records success against its own id", async () => {
+    setup();
+    await run();
+    const saved = insert.mock.calls[0]?.[0] as { id: string };
+    expect(updates).toHaveLength(1);
+    expect(updates[0]?.id).toBe(saved.id);
+    expect(updates[0]?.row).toMatchObject({
+      crm_synced: true,
+      crm_failure: null,
+      email_sent: true,
+      email_failure: null,
+      slot_conflict: false,
+    });
+    expect(typeof updates[0]?.row["delivery_recorded_at"]).toBe("string");
+  });
+
+  test("the insert itself is unchanged: no outcome fields at save time", async () => {
+    setup();
+    await run();
+    const saved = insert.mock.calls[0]?.[0] as Record<string, unknown>;
+    for (const k of ["crm_synced", "email_sent", "owner_sms_sent", "slot_conflict"])
+      expect(k in saved).toBe(false);
+  });
+
+  const crmReasons = {
+    reject: "contact upsert failed (401)",
+    throw: "contact upsert threw",
+    "contact-only": "appointment rejected (401)",
+    "missing-key": "CRM token not configured",
+  } as const;
+  for (const mode of ["reject", "throw", "contact-only", "missing-key"] as const) {
+    test(`CRM ${mode} is recorded with its reason`, async () => {
+      setup();
+      if (mode === "missing-key") delete process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
+      else crmMode = mode;
+      await run();
+      expect(updates[0]?.row).toMatchObject({
+        crm_synced: false,
+        crm_failure: crmReasons[mode],
+        email_sent: true,
+      });
+    });
+  }
+
+  test("an email failure is recorded with the provider's reason", async () => {
+    setup();
+    emailMode = "reject";
+    await run();
+    expect(updates[0]?.row).toMatchObject({ crm_synced: true, email_sent: false });
+    expect(String(updates[0]?.row["email_failure"])).toContain("Resend error 503");
+  });
+
+  test("a slot that was already taken is recorded as a conflict, and still counts as synced", async () => {
+    setup();
+    crmMode = "retry";
+    await run();
+    expect(updates[0]?.row).toMatchObject({
+      crm_synced: true,
+      crm_failure: null,
+      slot_conflict: true,
+    });
+  });
+
+  for (const mode of ["error", "throw"] as const) {
+    test(`recording ${mode} can never fail a saved booking`, async () => {
+      setup();
+      updateFailure = mode;
+      const res = await run();
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        success: true,
+        emailSent: true,
+        crmSynced: true,
+        derrickSmsSent: false,
+      });
+      expect(logs.mock.calls.some((c) => c[0] === "[booking][outcome-not-recorded]")).toBe(true);
+    });
+  }
 });

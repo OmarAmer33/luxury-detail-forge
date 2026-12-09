@@ -59,6 +59,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoPayments,
     makeDemoCalendar,
     makeDemoSentActivity,
+    makeDemoBookingProblems,
   } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -73,6 +74,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     payments: makeDemoPayments(checkedAt),
     calendar: makeDemoCalendar(checkedAt),
     sentActivity: makeDemoSentActivity(checkedAt),
+    bookingProblems: makeDemoBookingProblems(checkedAt),
     checkedAt,
   };
 });
@@ -80,7 +82,8 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
 type DemoSearch = {
   screen?: DemoScreen;
   bucket?: Bucket;
-  day?: "empty";
+  /** "trouble" shows example bookings that didn't come through. */
+  day?: "empty" | "trouble";
   inquiry?: string;
   conversation?: string;
   customer?: string;
@@ -94,7 +97,7 @@ export const Route = createFileRoute("/app_/demo")({
   validateSearch: (s: Record<string, unknown>): DemoSearch => ({
     screen: normalizeDemoScreen(s["screen"]),
     ...(isBucket(s["bucket"]) ? { bucket: s["bucket"] } : {}),
-    ...(s["day"] === "empty" ? { day: "empty" as const } : {}),
+    ...(s["day"] === "empty" || s["day"] === "trouble" ? { day: s["day"] } : {}),
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
     ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
     ...(typeof s["customer"] === "string" ? { customer: s["customer"] } : {}),
@@ -134,6 +137,7 @@ function DemoPage() {
     checkedAt,
     calendar,
     sentActivity,
+    bookingProblems,
   } = Route.useLoaderData();
   const {
     screen = "today",
@@ -399,6 +403,7 @@ function DemoPage() {
               conversations={empty ? [] : conversations}
               inquiries={empty ? [] : inquiries}
               quotes={empty ? [] : quotes}
+              bookingProblems={day === "trouble" ? bookingProblems : []}
               fetchedAt={checkedAt}
               status="success"
               offline={!online}

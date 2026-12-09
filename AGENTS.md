@@ -11,21 +11,22 @@
 - Quote prices map through the quote_service_map table (service × size → Wave product or manual); only State Tax may be attached to a quote line.
 - Quote drafts autosave (debounced, flushed on close/backgrounding) to quote_drafts keyed by owner + inquiry under owner-only RLS; a stored draft that fails validation is dropped rather than half-restored.
 - Draft keeping rules live in mayClearDraft (src/lib/owner/quote-drafts.ts); owner-typed prices are also upserted into owner_set_prices, which has no delete policy, so the only record of his own pricing can't be lost.
-- Stale-draft cleanup runs when he opens the drafts list, not on a schedule, to avoid polling compute.
+- Stale-draft cleanup runs when he opens the drafts list, not on a schedule (no polling).
 - Inbox replies: src/server/owner/inbox-send.server.ts is the only send path, imported solely by ownerSendReply in src/lib/owner/inbox.functions.ts, called only from the Send button (ESLint + tests/owner-inbox.test.ts); it sends once, never retries, and takes the recipient from the conversation, not the browser.
 - The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.
 - Reply sending has the same switch as quotes (reply-switch.server.ts): REPLIES_SEND_ENABLED must be "true" and the host topeliteauto.com, checked in ownerSendReply and again in sendReply before any network call; previews show a locked Send.
-- CRM 401/403 on inbox reads or sends surface as "no access" messages, never a generic error, so the reader checks permissions rather than hunting elsewhere.
+- CRM 401/403 on inbox reads or sends show as "no access", never a generic error, so permissions get checked first.
 - owner_allowlist holds Derrick's two addresses plus omar@priklpay.com, which is the building agency's support/testing login, not a second owner; it is a candidate for removal at handover.
 - Money figures come only from src/lib/owner/money.ts; a figure without a source is a "missing" reason (never $0), every total shows its count, and diary bookings never get a value because appointments carry no price.
-- The demo host gate explicitly refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so the demo never depends on the custom-domain redirect.
+- The demo host gate refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so it never relies on the custom-domain redirect.
 - First-run orientation is owner-scoped in owner_preferences and guards every authenticated entry path; only the explicit Show me tap marks it seen, then returns to the intended path. localStorage is offline fallback only; Help reopens it.
 - __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
 - __root.tsx also skips the Google tag (GA4 + Ads) and business JSON-LD on /app so owner use never counts as site traffic or remarketing; syncMarketingTag handles client-side crossings; tests/browser/tracking-boundary.py checks both directions.
 - Calendar lives inside Today (URL view/date/mode), not a sixth tab. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
-- Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar interactions reuse existing owner request actions without creating bookings.
+- Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar actions reuse the owner request actions.
 - owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
 - Sheet-opening address parameters (inquiry, conversation, bucket) are one-shot: stripped with a replace once used and never stored per tab (navigation.ts); tests/browser/quote-drawer.py guards it.
 - Drafts save only through shouldSaveDraft: opening a sheet is not an edit.
 - Money uses lastSevenDays, never a calendar week; BUCKET_LABELS names quote states for both Money and Quotes.
+- Booking outcomes are saved by a best-effort update after the insert, never in it, so they cannot fail a booking; blank means not recorded.
 - Non-goals: no auto-replies or auto-sent quotes; no bulk stale-request decline; no automatic cancellation/rescheduling of elapsed jobs; no profit from assumed costs; no accounting write without explicit confirmation and a permanent record; no forecast styled like measured figures.

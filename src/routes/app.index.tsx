@@ -15,6 +15,7 @@ import { CalendarView } from "@/components/owner/CalendarView";
 import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner/calendar";
 import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
+import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
 import type { TodayWorkItem } from "@/lib/owner/today-work";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import type { CustomerRef } from "@/lib/owner/customer";
@@ -47,6 +48,12 @@ function TodayPage() {
   const online = useOnline();
   const navigate = useNavigate();
   const inbox = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => ownerListConversations() });
+  const loadProblems = useServerFn(ownerBookingProblems);
+  const problems = useQuery({
+    queryKey: ["owner", "booking-problems"],
+    queryFn: () => loadProblems(),
+    enabled: online && search.view !== "calendar",
+  });
   const q = useQuery({
     queryKey: ["owner", "today"],
     queryFn: () => load(),
@@ -115,11 +122,13 @@ function TodayPage() {
               ? "Messages aren't loaded, so the count above excludes them."
               : "Wave isn't linked; accepted and sent-quote work isn't included yet."
           }
+          bookingProblems={problems.data ?? []}
+          bookingCheckFailed={problems.status === "error"}
           fetchedAt={q.dataUpdatedAt || null}
           status={q.status}
           offline={!online}
           actions={actions}
-          onRefresh={() => Promise.all([q.refetch(), inbox.refetch()])}
+          onRefresh={() => Promise.all([q.refetch(), inbox.refetch(), problems.refetch()])}
           onOpenCustomer={openCustomer}
           onQuote={(r) =>
             navigate({ to: "/app/quotes", search: { inquiry: r.id }, resetScroll: false })

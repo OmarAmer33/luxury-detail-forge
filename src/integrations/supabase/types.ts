@@ -13,7 +13,12 @@ export type Database = {
         Row: {
           condition: string
           created_at: string
+          crm_failure: string | null
+          crm_synced: boolean | null
+          delivery_recorded_at: string | null
           email: string
+          email_failure: string | null
+          email_sent: boolean | null
           followup_email_id: string | null
           gclid: string | null
           hear_about: string | null
@@ -21,10 +26,13 @@ export type Database = {
           marketing_consent: boolean | null
           name: string
           notes: string | null
+          owner_sms_failure: string | null
+          owner_sms_sent: boolean | null
           phone: string
           preferred_date: string
           preferred_time: string
           service: string
+          slot_conflict: boolean | null
           source: string | null
           status: string
           status_updated_at: string | null
@@ -35,7 +43,12 @@ export type Database = {
         Insert: {
           condition: string
           created_at?: string
+          crm_failure?: string | null
+          crm_synced?: boolean | null
+          delivery_recorded_at?: string | null
           email: string
+          email_failure?: string | null
+          email_sent?: boolean | null
           followup_email_id?: string | null
           gclid?: string | null
           hear_about?: string | null
@@ -43,10 +56,13 @@ export type Database = {
           marketing_consent?: boolean | null
           name: string
           notes?: string | null
+          owner_sms_failure?: string | null
+          owner_sms_sent?: boolean | null
           phone: string
           preferred_date: string
           preferred_time: string
           service: string
+          slot_conflict?: boolean | null
           source?: string | null
           status?: string
           status_updated_at?: string | null
@@ -57,7 +73,12 @@ export type Database = {
         Update: {
           condition?: string
           created_at?: string
+          crm_failure?: string | null
+          crm_synced?: boolean | null
+          delivery_recorded_at?: string | null
           email?: string
+          email_failure?: string | null
+          email_sent?: boolean | null
           followup_email_id?: string | null
           gclid?: string | null
           hear_about?: string | null
@@ -65,10 +86,13 @@ export type Database = {
           marketing_consent?: boolean | null
           name?: string
           notes?: string | null
+          owner_sms_failure?: string | null
+          owner_sms_sent?: boolean | null
           phone?: string
           preferred_date?: string
           preferred_time?: string
           service?: string
+          slot_conflict?: boolean | null
           source?: string | null
           status?: string
           status_updated_at?: string | null

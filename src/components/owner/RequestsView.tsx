@@ -3,7 +3,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, Clock } from "lucide-react"
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
-import { addDays, formatAgo, formatMinutes, nyWall, slotsFor } from "@/lib/owner/time";
+import { addDays, formatAgo, formatMinutes, nyWall, slotsFor, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
@@ -18,6 +18,12 @@ export type RequestActions = {
   ) => Promise<unknown>;
   decline: (r: OwnerRequest) => Promise<unknown>;
 };
+
+/** End of a clashing job: just the time on the same day, the full date otherwise. */
+function fmtClashEnd(startIso: string, endIso: string) {
+  const sameDay = nyWall(Date.parse(startIso)).date === nyWall(Date.parse(endIso)).date;
+  return sameDay ? timeOfDay(Date.parse(endIso)) : fmtSlot(endIso);
+}
 
 export function fmtSlot(iso: string) {
   return new Intl.DateTimeFormat("en-US", {
@@ -171,8 +177,37 @@ export function RequestCard({
     <article
       data-need={r.id}
       data-state={state}
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${tone}`}
+      {...(r.clashesWith?.length ? { "data-clash": "true" } : {})}
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-red" : tone}`}
     >
+      {r.clashesWith && r.clashesWith.length > 0 && (
+        <div role="group" aria-label="Clash" className="rounded-xl border-2 border-red p-3">
+          <p className="flex items-center gap-2 text-lg font-bold">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red" aria-hidden />
+            Clash — this time is already taken
+          </p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {r.clashesWith.map((c) => (
+              <li key={c.id} className="min-w-0 text-base">
+                <span className="font-semibold break-words">{c.name}</span>
+                <span className="block break-words text-section-dark-fg/80">
+                  {c.service}
+                  {c.vehicle ? ` · ${c.vehicle}` : ""}
+                </span>
+                <span className="block text-section-dark-fg/80">
+                  {fmtSlot(c.startTime)} to {fmtClashEnd(c.startTime, c.endTime)}
+                </span>
+                <span className="block text-sm font-semibold">
+                  {c.confirmed ? "Already confirmed in your diary" : "Also waiting on you"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-section-dark-fg/70">
+            Both are booked for the same time. Keep one and move or decline the other.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <span
           className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold normal-case ${recentlyMissed ? "bg-red text-primary-foreground" : state === "soon" && !withinThreeHours ? "border border-border-dark" : label.cls}`}

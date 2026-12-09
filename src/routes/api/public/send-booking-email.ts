@@ -203,6 +203,32 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
 
         let crmSynced = false;
         let emailSent = false;
+        // Why each step fell short, stored on the booking row afterwards.
+        let crmFailure: string | null = "not attempted";
+        let emailFailure: string | null = null;
+        let slotConflict = false;
+
+        // Text to the shop's own phone (never a customer). Started now so it
+        // runs alongside the CRM and email work instead of after it; it has its
+        // own 4s cap, its own error handling, and never rejects.
+        const ownerSms: Promise<{ sent: boolean; failure: string | null }> = (async () => {
+          const { sendOwnerBookingSms } = await import("@/server/booking/owner-sms.server");
+          let host: string | null = null;
+          try {
+            host = new URL(request.url).hostname;
+          } catch {
+            host = null;
+          }
+          return sendOwnerBookingSms(d, {
+            flag: process.env.OWNER_BOOKING_SMS_ENABLED,
+            host,
+            token: process.env.GHL_PRIVATE_INTEGRATION_TOKEN,
+            contactId: process.env.OWNER_SMS_CONTACT_ID,
+          });
+        })().catch((err) => {
+          console.error("[booking][owner-sms-failed]", err);
+          return { sent: false, failure: "threw" };
+        });
 
         // GoHighLevel contact sync. Best-effort after persistence:
         // every error is logged and swallowed; the response and email are
@@ -213,6 +239,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           const ghlToken = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
           if (!ghlToken) {
             console.error("GHL sync skipped: GHL_PRIVATE_INTEGRATION_TOKEN not set");
+            crmFailure = "CRM token not configured";
           } else {
             const ghlDeadline = Date.now() + 10000;
             const budgetLeft = () => ghlDeadline - Date.now();
@@ -246,15 +273,18 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
               if (!upsertRes.ok || !contactId) {
                 console.error("GHL upsert failed:", upsertRes.status, JSON.stringify(upsertJson));
                 contactId = undefined;
+                crmFailure = `contact upsert failed (${upsertRes.status})`;
               }
             } catch (err) {
               contactId = undefined;
               console.error(isTimeout(err) ? "GHL upsert timed out:" : "GHL upsert threw:", err);
+              crmFailure = isTimeout(err) ? "contact upsert timed out" : "contact upsert threw";
             }
 
             if (contactId) {
               if (budgetLeft() <= 0) {
                 console.error("GHL budget exceeded; skipping tag calls");
+                crmFailure = "appointment skipped: time budget used up";
               } else {
                 const tagBody = JSON.stringify({ tags: [GHL_BOOKING_TAG] });
                 try {
@@ -299,8 +329,10 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                 const startMin = slotMinutes(d.time);
                 if (Number.isNaN(startMin)) {
                   console.error("GHL appointment skipped: unparseable time", d.time);
+                  crmFailure = "appointment skipped: unparseable time";
                 } else if (budgetLeft() < GHL_MIN_CALL_MS) {
                   console.error("GHL appointment skipped: budget");
+                  crmFailure = "appointment skipped: time budget used up";
                 } else {
                   const apptBody = {
                     calendarId: GHL_CALENDAR_ID,
@@ -322,6 +354,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                     });
                     crmSynced = res.ok;
                     if (!res.ok) {
+                      crmFailure = `appointment rejected (${res.status})`;
                       const txt = await res.text().catch(() => "");
                       if (res.status === 401 || res.status === 403) {
                         console.error("GHL appointment auth/scope error:", res.status, txt);
@@ -348,11 +381,13 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                       isTimeout(err) ? "GHL appointment timed out:" : "GHL appointment threw:",
                       err,
                     );
+                    crmFailure = isTimeout(err) ? "appointment timed out" : "appointment threw";
                   }
 
                   if (retry) {
                     if (budgetLeft() < GHL_MIN_CALL_MS) {
                       console.error("GHL appointment retry skipped: budget");
+                      crmFailure = "appointment retry skipped: time budget used up";
                     } else {
                       let created = false;
                       try {
@@ -368,7 +403,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                         });
                         created = res.ok;
                         crmSynced = created;
+                        slotConflict = created;
                         if (!res.ok) {
+                          crmFailure = `appointment retry rejected (${res.status})`;
                           console.error(
                             "GHL appointment retry failed:",
                             res.status,
@@ -382,6 +419,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                             : "GHL appointment retry threw:",
                           err,
                         );
+                        crmFailure = isTimeout(err)
+                          ? "appointment retry timed out"
+                          : "appointment retry threw";
                       }
                       if (created) {
                         if (budgetLeft() < GHL_MIN_CALL_MS) {
@@ -420,7 +460,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           }
         } catch (err) {
           console.error("GHL sync threw:", err);
+          if (!crmSynced) crmFailure = "CRM sync threw";
         }
+        if (crmSynced) crmFailure = null;
 
         try {
           const apiKey = process.env.RESEND_API_KEY;
@@ -498,8 +540,38 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           emailSent = true;
         } catch (err) {
           console.error("[booking][email-failed]", { bookingId, email: d.email, error: err });
+          emailFailure = (err instanceof Error ? err.message : "unknown error").slice(0, 300);
         }
-        return Response.json({ success: true, emailSent, crmSynced });
+
+        // Started before the CRM block; by now it has had the whole CRM and
+        // email time to finish, and its own cap bounds any remaining wait.
+        const sms = await ownerSms;
+        const derrickSmsSent = sms.sent;
+
+        // Record what actually happened on the booking row. Best-effort: a
+        // failure here is logged and the row simply stays "not recorded".
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { error } = await supabaseAdmin
+            .from("booking_submissions")
+            .update({
+              crm_synced: crmSynced,
+              crm_failure: crmFailure,
+              email_sent: emailSent,
+              email_failure: emailFailure,
+              owner_sms_sent: derrickSmsSent,
+              owner_sms_failure: sms.failure,
+              slot_conflict: slotConflict,
+              delivery_recorded_at: new Date().toISOString(),
+            })
+            .eq("id", bookingId)
+            .abortSignal(AbortSignal.timeout(3000));
+          if (error) console.error("[booking][outcome-not-recorded]", bookingId, error.message);
+        } catch (err) {
+          console.error("[booking][outcome-not-recorded]", bookingId, err);
+        }
+
+        return Response.json({ success: true, emailSent, crmSynced, derrickSmsSent });
       },
     },
   },

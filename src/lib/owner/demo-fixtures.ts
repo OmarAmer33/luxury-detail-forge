@@ -1,6 +1,7 @@
 // Invented demo requests for the preview-only /app/demo screen. Every name,
 // phone number and vehicle here is made up. Times are relative to `now`.
 import type { OwnerRequest } from "./types";
+import type { BookingProblem } from "./booking-health";
 import type { Conversation, Message } from "./inbox";
 import { addDays, nyInstant, nyWall, weekday } from "./time";
 import { workingMonday } from "./calendar";
@@ -160,11 +161,54 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       startTime: new Date(now + 90 * MIN).toISOString(),
       endTime: new Date(now + 120 * MIN).toISOString(),
       createdAt: ago(18 * 60),
+      // Example of a double booking: the slot was already taken when she asked.
+      clashesWith: [
+        {
+          id: "demo-clash-1",
+          name: "Rafael Mendes",
+          service: "Ceramic Coating",
+          vehicle: "2022 Tesla Model Y — white",
+          startTime: new Date(now + 60 * MIN).toISOString(),
+          endTime: new Date(now + 300 * MIN).toISOString(),
+          confirmed: true,
+        },
+      ],
     },
   ];
 }
 
 /** Confirmed jobs for today: one finished, one in progress, one later. */
+/** Example bookings that were saved but did not fully come through. */
+export function makeDemoBookingProblems(now: number = Date.now()): BookingProblem[] {
+  const today = nyWall(now).date;
+  return [
+    {
+      id: "demo-problem-1",
+      name: "Noor Haddad",
+      phone: "(555) 010-4471",
+      vehicle: "2020 Mazda CX-5 — blue",
+      service: "Full Detail",
+      date: nextOpenDay(today, 3),
+      time: "10:30 AM",
+      createdAt: new Date(now - 5 * 60 * MIN).toISOString(),
+      missedDiary: true,
+      missedEmail: false,
+    },
+    {
+      id: "demo-problem-2",
+      name: "Gideon Achterberg",
+      phone: "(555) 010-9920",
+      vehicle: "2016 Jeep Wrangler — black",
+      service: "Window Tint",
+      date: nextOpenDay(today, 4),
+      time: "1:00 PM",
+      createdAt: new Date(now - 2 * 24 * 60 * MIN).toISOString(),
+      missedDiary: true,
+      missedEmail: true,
+    },
+  ];
+}
+
 export function makeDemoJobs(now: number = Date.now()): OwnerRequest[] {
   const job = (
     id: string,
