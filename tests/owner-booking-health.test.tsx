@@ -69,14 +69,14 @@ test("a failure older than seven days is not shown", () => {
   expect(out.map((p) => p.id)).toEqual(["recent"]);
 });
 
-test("the line says what it means, counts honestly, and never names a system or a field", () => {
+test("the line says what it means, counts honestly, and names the CRM he knows but never a field or another system", () => {
   expect(bookingProblemLine([])).toBeNull();
   const diary = bookingProblems(
     [row({ id: "a", crm_synced: false }), row({ id: "b", crm_synced: false })],
     NOW,
   );
   expect(bookingProblemLine(diary)).toBe(
-    "2 website bookings in the last 7 days didn't reach your diary",
+    "2 website bookings in the last 7 days didn't reach your CRM",
   );
   const email = bookingProblems([row({ email_sent: false })], NOW);
   expect(bookingProblemLine(email)).toBe(
@@ -91,7 +91,9 @@ test("the line says what it means, counts honestly, and never names a system or 
   );
   for (const p of [...diary, ...email, ...mixed]) {
     const words = `${bookingProblemLine([p])} ${bookingProblemDetail(p)}`;
-    expect(words).not.toMatch(/crm|synced|email_sent|gohighlevel|highlevel|lovable/i);
+    expect(words).not.toMatch(
+      /crm_|synced|email_sent|gohighlevel|highlevel|leadconnector|lovable|diary/i,
+    );
   }
 });
 
@@ -230,7 +232,7 @@ test("a clashing card is marked as a clash and shows both appointments", async (
   expect(html).toContain("Clash — this time is already taken");
   expect(html).toContain("Person req");
   expect(html).toContain("Person job");
-  expect(html).toContain("Already confirmed in your diary");
+  expect(html).toContain("Already confirmed in your CRM");
   const plain = renderToStaticMarkup(
     <RequestCard
       r={requests.find((x) => x.id === "free")!}

@@ -3,7 +3,21 @@ import { AlertTriangle, CalendarClock, CheckCircle2, Clock } from "lucide-react"
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
-import { addDays, formatAgo, formatMinutes, nyWall, slotsFor, timeOfDay } from "@/lib/owner/time";
+import {
+  addDays,
+  formatAgo,
+  formatMinutes,
+  nyInstant,
+  nyWall,
+  slotsFor,
+  timeOfDay,
+} from "@/lib/owner/time";
+import {
+  customerMessage,
+  firstName,
+  whenFromInstant,
+  type MessageKind,
+} from "@/lib/messaging/customer-messages";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
@@ -14,10 +28,25 @@ export type RequestActions = {
   confirm: (r: OwnerRequest, choice: DurationChoice) => Promise<unknown>;
   reschedule: (
     r: OwnerRequest,
-    to: { date: string; minutes: number; lengthMinutes: number },
+    to: { date: string; minutes: number; choice: DurationChoice },
   ) => Promise<unknown>;
-  decline: (r: OwnerRequest) => Promise<unknown>;
+  /** "called": he rang them. "text": send the decline text, then remove. */
+  decline: (r: OwnerRequest, how: "called" | "text") => Promise<unknown>;
 };
+
+/** Under each action button: does tapping it text the customer? */
+export function textCaption(r: OwnerRequest): string {
+  return r.textState === "ready"
+    ? `${firstName(r.name)} gets a text.`
+    : "No customer message is sent.";
+}
+
+/** True when a text was due to go with this action and didn't. */
+function textMissed(r: OwnerRequest, result: unknown): boolean {
+  if (r.textState !== "ready") return false;
+  const text = (result as { text?: { sent?: boolean; reason?: string } } | null)?.text;
+  return !!text && text.sent === false && text.reason !== "already_sent";
+}
 
 /** End of a clashing job: just the time on the same day, the full date otherwise. */
 function fmtClashEnd(startIso: string, endIso: string) {
@@ -198,7 +227,7 @@ export function RequestCard({
                   {fmtSlot(c.startTime)} to {fmtClashEnd(c.startTime, c.endTime)}
                 </span>
                 <span className="block text-sm font-semibold">
-                  {c.confirmed ? "Already confirmed in your diary" : "Also waiting on you"}
+                  {c.confirmed ? "Already confirmed in your CRM" : "Also waiting on you"}
                 </span>
               </li>
             ))}
@@ -250,18 +279,18 @@ export function RequestCard({
           <BigButton disabled={offline} onClick={() => onOpen("reschedule")}>
             Reschedule appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
         </>
       ) : (
         <>
           <BigButton disabled={offline} onClick={() => onOpen("confirm")}>
             Confirm appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
           <BigButton variant="ghost" disabled={offline} onClick={() => onOpen("reschedule")}>
             Reschedule appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
         </>
       )}
       {onQuote && (
@@ -277,9 +306,7 @@ export function RequestCard({
           className="min-h-14 w-full rounded-xl border-2 border-red/70 px-4 text-base font-bold text-red-soft disabled:opacity-50"
         >
           Decline request
-          <span className="block text-xs font-normal">
-            Deletes it · no customer message is sent
-          </span>
+          <span className="block text-xs font-normal">You call them or text them first</span>
         </button>
       </div>
     </article>
@@ -289,12 +316,13 @@ export function RequestCard({
 function useRun(onClose: () => void) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const run = async (fn: () => Promise<unknown>) => {
+  /** Runs the action. Closes on success unless `stayOpen` says the result needs showing. */
+  const run = async (fn: () => Promise<unknown>, stayOpen?: (result: unknown) => boolean) => {
     setBusy(true);
     setFailed(false);
     try {
-      await fn();
-      onClose();
+      const result = await fn();
+      if (!stayOpen?.(result)) onClose();
     } catch {
       setFailed(true);
     } finally {
@@ -304,43 +332,97 @@ function useRun(onClose: () => void) {
   return { busy, failed, run };
 }
 
-function NoMessage({ name }: { name: string }) {
+const VERB: Record<"confirmed" | "rescheduled" | "declined", string> = {
+  confirmed: "confirm",
+  rescheduled: "move it",
+  declined: "send it",
+};
+
+/** Says exactly what the customer will receive, before he taps. */
+function TextNote({
+  r,
+  kind,
+  body,
+}: {
+  r: OwnerRequest;
+  kind: keyof typeof VERB;
+  body: string | null;
+}) {
+  const first = firstName(r.name);
+  if (r.textState === "ready")
+    return (
+      <div className="my-4 rounded-xl border-2 border-star-gold p-3 text-base">
+        <p className="font-semibold">
+          {first} gets this text when you {VERB[kind]}:
+        </p>
+        <p className="mt-2 whitespace-pre-wrap break-words text-section-dark-fg/90">
+          {body ?? "Pick the day, time and length to see it."}
+        </p>
+      </div>
+    );
+  const why =
+    r.textState === "no_consent"
+      ? `${first} didn't tick the box for booking texts. Call if they need to know.`
+      : r.textState === "no_phone"
+        ? "There's no mobile number on file."
+        : "Texting customers is switched off.";
   return (
-    <p className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
-      Customer message: <strong>none</strong>. No text or email will be sent to {name}.
-    </p>
+    <div className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
+      <p>
+        Customer message: <strong>none</strong>. No text or email will be sent to {r.name}. {why}
+      </p>
+      {r.textState !== "no_consent" && r.textState !== "no_phone" && body && (
+        <details className="mt-2">
+          <summary className="min-h-10 cursor-pointer py-2 font-semibold">
+            See the text they'd get once it's on
+          </summary>
+          <p className="mt-1 whitespace-pre-wrap break-words">{body}</p>
+        </details>
+      )}
+    </div>
   );
 }
 
-function ConfirmSheet({
-  r,
-  onClose,
-  act,
-  offline,
-}: {
-  r: OwnerRequest;
-  onClose: () => void;
-  act: RequestActions["confirm"];
-  offline: boolean;
-}) {
-  const { busy, failed, run } = useRun(onClose);
-  const [pick, setPick] = useState<string | null>(null);
-  const [custom, setCustom] = useState("");
-  const customHours = parseCustomHours(custom);
-  const choice: DurationChoice | null =
-    pick === "Custom"
-      ? customHours
-        ? { kind: "hours", hours: customHours }
-        : null
-      : (DURATION_CHIPS.find((c) => c.label === pick)?.choice ?? null);
+/** Shown when the appointment was saved but the customer's text didn't go. */
+function TextMissed({ r, done, onClose }: { r: OwnerRequest; done: string; onClose: () => void }) {
+  const first = firstName(r.name);
   return (
-    <BottomSheet open title={`Confirm ${r.name}`} onClose={onClose}>
-      <p className="mb-3 text-base text-section-dark-fg/70">
-        {fmtSlot(r.startTime)} — how long is the job?
-      </p>
-      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+    <div role="alert" className="flex flex-col gap-3">
+      <p className="text-lg font-semibold">{done}</p>
+      <p className="text-lg">The text to {first} didn't send. Call so they know.</p>
+      {r.phone && (
+        <a
+          href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
+          className="flex min-h-14 items-center justify-center rounded-xl bg-section-dark-fg px-4 text-lg font-bold text-section-dark"
+        >
+          Call {first} · {r.phone}
+        </a>
+      )}
+      <BigButton variant="ghost" onClick={onClose}>
+        Done
+      </BigButton>
+    </div>
+  );
+}
+
+function LengthPicker({
+  pick,
+  setPick,
+  custom,
+  setCustom,
+  keep,
+}: {
+  pick: string | null;
+  setPick: (l: string) => void;
+  custom: string;
+  setCustom: (v: string) => void;
+  /** Label of a "keep the current length" chip, when the job already has a real one. */
+  keep?: string;
+}) {
+  return (
+    <>
       <div className="mb-4 flex flex-wrap gap-2">
-        {[...DURATION_CHIPS.map((c) => c.label), "Custom"].map((l) => (
+        {[...(keep ? [keep] : []), ...DURATION_CHIPS.map((c) => c.label), "Custom"].map((l) => (
           <Chip key={l} selected={pick === l} onClick={() => setPick(l)}>
             {l}
           </Chip>
@@ -357,13 +439,87 @@ function ConfirmSheet({
           />
         </label>
       )}
-      <NoMessage name={r.name} />
+    </>
+  );
+}
+
+function pickedChoice(pick: string | null, custom: string): DurationChoice | null {
+  if (pick === "Custom") {
+    const hours = parseCustomHours(custom);
+    return hours ? { kind: "hours", hours } : null;
+  }
+  return DURATION_CHIPS.find((c) => c.label === pick)?.choice ?? null;
+}
+
+function previewText(
+  kind: Extract<MessageKind, "confirmed" | "rescheduled" | "declined">,
+  r: OwnerRequest,
+  startMs: number,
+  length?: DurationChoice,
+): string {
+  return customerMessage(kind, {
+    name: r.name,
+    service: r.service,
+    when: whenFromInstant(startMs),
+    ...(length ? { length } : {}),
+  });
+}
+
+function ConfirmSheet({
+  r,
+  onClose,
+  act,
+  offline,
+}: {
+  r: OwnerRequest;
+  onClose: () => void;
+  act: RequestActions["confirm"];
+  offline: boolean;
+}) {
+  const { busy, failed, run } = useRun(onClose);
+  const [pick, setPick] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const [missed, setMissed] = useState(false);
+  const choice = pickedChoice(pick, custom);
+  const texts = r.textState === "ready";
+  if (missed)
+    return (
+      <BottomSheet open title={`${r.name} is confirmed`} onClose={onClose}>
+        <TextMissed r={r} done="The appointment is confirmed." onClose={onClose} />
+      </BottomSheet>
+    );
+  return (
+    <BottomSheet open title={`Confirm ${r.name}`} onClose={onClose}>
+      <p className="mb-3 text-base text-section-dark-fg/70">
+        {fmtSlot(r.startTime)} — how long is the job?
+      </p>
+      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+      <LengthPicker pick={pick} setPick={setPick} custom={custom} setCustom={setCustom} />
+      <TextNote
+        r={r}
+        kind="confirmed"
+        body={choice ? previewText("confirmed", r, Date.parse(r.startTime), choice) : null}
+      />
       {failed && <p className="mb-3 text-red-soft">Couldn't confirm. Try again.</p>}
       <BigButton
         disabled={!choice || busy || offline}
-        onClick={() => choice && run(() => act(r, choice))}
+        onClick={() =>
+          choice &&
+          run(
+            () => act(r, choice),
+            (result) => {
+              const m = textMissed(r, result);
+              if (m) setMissed(true);
+              return m;
+            },
+          )
+        }
       >
-        {busy ? "Confirming…" : "Confirm appointment — no message sent"}
+        {busy
+          ? "Confirming…"
+          : texts
+            ? `Confirm appointment — texts ${firstName(r.name)}`
+            : "Confirm appointment — no message sent"}
       </BigButton>
     </BottomSheet>
   );
@@ -387,10 +543,21 @@ function RescheduleSheet({
   );
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
-  const lengthMinutes = Math.max(
-    30,
-    Math.round((Date.parse(r.endTime) - Date.parse(r.startTime)) / 60000),
-  );
+  const [pick, setPick] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const [missed, setMissed] = useState(false);
+  // A request still carries the website's 30-minute placeholder; anything
+  // longer is a real length he already set, so offer to keep it.
+  const currentMinutes = Math.round((Date.parse(r.endTime) - Date.parse(r.startTime)) / 60000);
+  const keep =
+    currentMinutes > 30
+      ? `Keep ${currentMinutes % 60 === 0 ? `${currentMinutes / 60}h` : `${Math.round(currentMinutes / 6) / 10}h`}`
+      : undefined;
+  const choice: DurationChoice | null =
+    keep && pick === keep
+      ? { kind: "hours", hours: currentMinutes / 60 }
+      : pickedChoice(pick, custom);
+  const texts = r.textState === "ready";
   const dayLabel = (d: string) =>
     new Intl.DateTimeFormat("en-US", {
       timeZone: "UTC",
@@ -398,6 +565,12 @@ function RescheduleSheet({
       month: "short",
       day: "numeric",
     }).format(new Date(`${d}T12:00:00Z`));
+  if (missed)
+    return (
+      <BottomSheet open title={`${r.name} is moved`} onClose={onClose}>
+        <TextMissed r={r} done="The appointment is moved and confirmed." onClose={onClose} />
+      </BottomSheet>
+    );
   return (
     <BottomSheet open title={`Move ${r.name}`} onClose={onClose}>
       <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
@@ -428,15 +601,44 @@ function RescheduleSheet({
           </div>
         </>
       )}
-      <NoMessage name={r.name} />
+      <p className="mb-2 text-base text-section-dark-fg/70">How long is the job?</p>
+      <LengthPicker
+        pick={pick}
+        setPick={setPick}
+        custom={custom}
+        setCustom={setCustom}
+        {...(keep ? { keep } : {})}
+      />
+      <p className="mb-2 text-base text-section-dark-fg/80">
+        Moving it also confirms it at the new time.
+      </p>
+      <TextNote
+        r={r}
+        kind="rescheduled"
+        body={date && slot !== null ? previewText("rescheduled", r, nyInstant(date, slot)) : null}
+      />
       {failed && <p className="mb-3 text-red-soft">Couldn't move it — that time may be taken.</p>}
       <BigButton
-        disabled={!date || slot === null || busy || offline}
+        disabled={!date || slot === null || !choice || busy || offline}
         onClick={() =>
-          date && slot !== null && run(() => act(r, { date, minutes: slot, lengthMinutes }))
+          date &&
+          slot !== null &&
+          choice &&
+          run(
+            () => act(r, { date, minutes: slot, choice }),
+            (result) => {
+              const m = textMissed(r, result);
+              if (m) setMissed(true);
+              return m;
+            },
+          )
         }
       >
-        {busy ? "Saving…" : "Move appointment — no message sent"}
+        {busy
+          ? "Saving…"
+          : texts
+            ? `Move appointment — texts ${firstName(r.name)}`
+            : "Move appointment — no message sent"}
       </BigButton>
     </BottomSheet>
   );
@@ -454,18 +656,98 @@ function DeclineSheet({
   offline: boolean;
 }) {
   const { busy, failed, run } = useRun(onClose);
+  const [called, setCalled] = useState(false);
+  const [textFailed, setTextFailed] = useState(false);
+  const first = firstName(r.name);
+  const canText = r.textState === "ready";
+  const body = previewText("declined", r, Date.parse(r.startTime));
+  const whyNoText =
+    r.textState === "no_consent"
+      ? `${first} didn't tick the box for booking texts, so call instead.`
+      : r.textState === "no_phone"
+        ? "There's no mobile number on file."
+        : "Texting customers is switched off, so call instead.";
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
       <p className="mb-3 text-lg text-section-dark-fg/80">
-        This permanently deletes {r.name}'s appointment for {fmtSlot(r.startTime)} and frees the
-        time.
+        Don't leave {first} waiting to hear. Call, or send the text below. The request for{" "}
+        {fmtSlot(r.startTime)} stays here until you do one.
       </p>
-      <NoMessage name={r.name} />
       {failed && <p className="mb-3 text-red-soft">Couldn't decline. Try again.</p>}
+      {textFailed && (
+        <p role="alert" className="mb-3 rounded-xl border-2 border-red p-3 text-lg">
+          The text didn't send, so nothing was removed. Call {first} instead.
+        </p>
+      )}
       <div className="flex flex-col gap-3">
-        <BigButton onClick={onClose}>Keep request</BigButton>
-        <BigButton variant="danger" disabled={busy || offline} onClick={() => run(() => act(r))}>
-          {busy ? "Declining…" : `Delete ${r.name}'s request — no message sent`}
+        {r.phone ? (
+          <>
+            <a
+              href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
+              onClick={() => setCalled(true)}
+              className="flex min-h-14 items-center justify-center rounded-xl bg-section-dark-fg px-4 text-lg font-bold text-section-dark"
+            >
+              Call {first} · {r.phone}
+            </a>
+            {called ? (
+              <BigButton
+                variant="danger"
+                disabled={busy || offline}
+                onClick={() => run(() => act(r, "called"))}
+              >
+                {busy ? "Removing…" : `I've called ${first} — remove the request`}
+              </BigButton>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCalled(true)}
+                className="min-h-12 text-base font-semibold underline underline-offset-4"
+              >
+                I've already called {first}
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-base text-section-dark-fg/80">
+              No phone number on file, so {first} can't be called or texted from here.
+            </p>
+            <BigButton
+              variant="danger"
+              disabled={busy || offline}
+              onClick={() => run(() => act(r, "called"))}
+            >
+              {busy ? "Removing…" : "Remove the request anyway"}
+            </BigButton>
+          </>
+        )}
+        <div className="rounded-xl border border-border-dark p-3">
+          <p className="text-base font-semibold">Or send this text</p>
+          <p className="mt-2 whitespace-pre-wrap break-words text-base text-section-dark-fg/90">
+            {body}
+          </p>
+          {!canText && <p className="mt-2 text-base text-section-dark-fg/70">{whyNoText}</p>}
+          <div className="mt-3">
+            <BigButton
+              variant="ghost"
+              disabled={!canText || busy || offline || textFailed}
+              onClick={() =>
+                run(
+                  () => act(r, "text"),
+                  (result) => {
+                    const ok = (result as { ok?: boolean } | null)?.ok !== false;
+                    if (!ok) setTextFailed(true);
+                    return !ok;
+                  },
+                )
+              }
+            >
+              {busy ? "Sending…" : `Text ${first} and remove the request`}
+            </BigButton>
+          </div>
+        </div>
+        <BigButton variant="ghost" onClick={onClose}>
+          Keep request
         </BigButton>
       </div>
     </BottomSheet>

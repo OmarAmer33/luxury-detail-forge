@@ -103,7 +103,12 @@ test("owner request actions never request the booking endpoint", async () => {
     startTime: "2099-11-02T16:00:00Z",
     choice: { kind: "hours", hours: 2 },
   });
-  await r.rescheduleRequest(crm, { id: "e1", date: "2099-11-03", minutes: 600, lengthMinutes: 30 });
+  await r.rescheduleRequest(crm, {
+    id: "e1",
+    date: "2099-11-03",
+    minutes: 600,
+    choice: { kind: "hours", hours: 2 },
+  });
   await r.declineRequest(crm, "e1");
   expect(urls.length).toBeGreaterThan(3);
   for (const u of urls) {

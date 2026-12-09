@@ -9,7 +9,12 @@ test("sent fixture bodies exactly match outbound thread messages", () => {
   const outbound = Object.values(makeDemoThreads(NOW))
     .flat()
     .filter((m) => m.direction === "outbound");
-  expect(sent.map((s) => s.body).sort()).toEqual(outbound.map((m) => m.body).sort());
+  expect(
+    sent
+      .filter((s) => s.kind === "reply")
+      .map((s) => s.body)
+      .sort(),
+  ).toEqual(outbound.map((m) => m.body).sort());
 });
 
 test("activity is recorded only after success and never causes a second send", () => {

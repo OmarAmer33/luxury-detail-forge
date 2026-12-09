@@ -1,4 +1,4 @@
-export const OWNER_APP_VERSION = "1.1.1";
+export const OWNER_APP_VERSION = "1.2.0";
 
 export const OWNER_TAB_PATHS = [
   "/app",
@@ -56,7 +56,7 @@ export function ownerTabForPath(pathname: string, demo?: DemoScreen): OwnerTabPa
 export function ownerLocationTitle(pathname: string, demo?: DemoScreen, calendar = false): string {
   if (demo === "account" || pathname === "/app/account") return "Account";
   if (demo === "customer" || pathname.startsWith("/app/customers/")) return "Customer";
-  if (demo === "sent" || pathname === "/app/sent") return "What I sent";
+  if (demo === "sent" || pathname === "/app/sent") return "Sent to customers";
   if (demo === "welcome" || pathname === "/app/welcome") return "Help";
   if (demo === "install" || pathname === "/app/install") return "Install the app";
   const tab = ownerTabForPath(pathname, demo);

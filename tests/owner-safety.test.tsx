@@ -40,7 +40,7 @@ test("reschedule review states its exact notification effect", () => {
   expect(html).toContain("Move appointment — no message sent");
 });
 
-test("decline names the customer, says deletion and no message, and puts Keep first", () => {
+test("decline makes him call or text: no way to remove the request in silence", () => {
   const html = renderToStaticMarkup(
     <RequestSheet
       sheet={{ kind: "decline", r: request }}
@@ -50,9 +50,16 @@ test("decline names the customer, says deletion and no message, and puts Keep fi
     />,
   );
   expect(html).toContain(`Decline ${request.name}?`);
-  expect(html).toContain("permanently deletes");
-  expect(html).toContain("No text or email will be sent");
-  expect(html.indexOf("Keep request")).toBeLessThan(html.indexOf("Delete"));
+  expect(html).toContain("stays here until you do one");
+  // The call button dials the customer.
+  expect(html).toMatch(/href="tel:\+?\d+"[^>]*>Call /);
+  // Nothing removes the request until he has called (or the text has gone).
+  expect(html).not.toContain("— remove the request");
+  expect(html).toContain("already called");
+  // Texting is off here, so the text button is locked and says why.
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Text [^<]+ and remove the request/);
+  expect(html).toContain("Texting customers is switched off, so call instead.");
+  expect(html).toContain("Keep request");
 });
 
 test("relative slot wording changes against the live clock even for the same fetched value", () => {

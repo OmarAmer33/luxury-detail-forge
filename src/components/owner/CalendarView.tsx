@@ -15,7 +15,13 @@ import {
 import { addDays, closingMinutes, formatMinutes, nyWall, timeOfDay } from "@/lib/owner/time";
 import { slotState } from "@/lib/owner/urgency";
 import { BottomSheet, BigButton } from "./OwnerShell";
-import { RequestSheet, fmtSlot, type RequestActions, type SheetKind } from "./RequestsView";
+import {
+  RequestSheet,
+  fmtSlot,
+  textCaption,
+  type RequestActions,
+  type SheetKind,
+} from "./RequestsView";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
@@ -337,7 +343,7 @@ export function CalendarView({
               </BigButton>
             )}
             {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
-              <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
+              <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(detail.r)}</p>
             )}
             <BigButton
               variant="ghost"
@@ -349,7 +355,7 @@ export function CalendarView({
             >
               Reschedule appointment
             </BigButton>
-            <p className="-mt-2 text-sm text-section-dark-fg/60">No customer message is sent.</p>
+            <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(detail.r)}</p>
             {detail.pending && (
               <button
                 className="mt-3 min-h-14 w-full rounded-xl border-2 border-red/70 px-4 text-base font-bold text-red-soft"
@@ -360,9 +366,7 @@ export function CalendarView({
                 }}
               >
                 Decline request
-                <span className="block text-xs font-normal">
-                  Deletes it · no customer message is sent
-                </span>
+                <span className="block text-xs font-normal">You call them or text them first</span>
               </button>
             )}
           </div>

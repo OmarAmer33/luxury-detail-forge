@@ -8,7 +8,7 @@ import { ownerHeadMeta } from "@/lib/owner/head";
 
 export const Route = createFileRoute("/app/sent")({
   head: () => ({
-    meta: [{ title: "What I sent — Top Elite Auto Shop" }, ...ownerHeadMeta],
+    meta: [{ title: "Sent to customers — Top Elite Auto Shop" }, ...ownerHeadMeta],
   }),
   component: SentPage,
 });

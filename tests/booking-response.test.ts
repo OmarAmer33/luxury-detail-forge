@@ -18,8 +18,32 @@ const update = mock((row: Record<string, unknown>) => ({
     },
   }),
 }));
+// The record of customer texts: written before a text goes, updated after.
+const textRecords: Record<string, unknown>[] = [];
+const textUpdates: Record<string, unknown>[] = [];
+let textRecordFailure = false;
+const customerMessages = {
+  insert: (row: Record<string, unknown>) => ({
+    abortSignal: async () => {
+      if (textRecordFailure) return { error: { code: "XX000", message: "record unavailable" } };
+      textRecords.push(row);
+      return { error: null };
+    },
+  }),
+  update: (row: Record<string, unknown>) => ({
+    eq: () => ({
+      abortSignal: async () => {
+        textUpdates.push(row);
+        return { error: null };
+      },
+    }),
+  }),
+};
 mock.module("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { from: () => ({ insert, update }) },
+  supabaseAdmin: {
+    from: (table: string) =>
+      table === "customer_messages" ? customerMessages : { insert, update },
+  },
 }));
 mock.module("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => options,
@@ -71,6 +95,10 @@ function setup() {
   update.mockClear();
   delete process.env.OWNER_BOOKING_SMS_ENABLED;
   delete process.env.OWNER_SMS_CONTACT_ID;
+  delete process.env.CUSTOMER_TEXTS_ENABLED;
+  textRecords.length = 0;
+  textUpdates.length = 0;
+  textRecordFailure = false;
   calls.length = 0;
   insert.mockClear();
   logs.mockClear();
@@ -160,6 +188,7 @@ describe("persisted booking success boundary (offline)", () => {
       emailSent: true,
       crmSynced: true,
       derrickSmsSent: false,
+      customerTextSent: false,
     });
   });
 
@@ -175,6 +204,7 @@ describe("persisted booking success boundary (offline)", () => {
         emailSent: false,
         crmSynced: true,
         derrickSmsSent: false,
+        customerTextSent: false,
       });
       const row = insert.mock.calls[0]?.[0] as { id: string };
       expect(row.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -209,6 +239,7 @@ describe("persisted booking success boundary (offline)", () => {
         emailSent: true,
         crmSynced: false,
         derrickSmsSent: false,
+        customerTextSent: false,
       });
     });
   }
@@ -222,6 +253,7 @@ describe("persisted booking success boundary (offline)", () => {
       emailSent: true,
       crmSynced: true,
       derrickSmsSent: false,
+      customerTextSent: false,
     });
     expect(appointmentCalls).toBe(2);
   });
@@ -237,6 +269,7 @@ describe("persisted booking success boundary (offline)", () => {
       emailSent: false,
       crmSynced: false,
       derrickSmsSent: false,
+      customerTextSent: false,
     });
   });
 
@@ -330,6 +363,7 @@ describe("text to the shop on every booking (offline)", () => {
       emailSent: true,
       crmSynced: true,
       derrickSmsSent: true,
+      customerTextSent: false,
     });
     expect(calls.filter((u) => u === SMS_URL)).toHaveLength(1);
     expect(smsBodies[0]).toMatchObject({
@@ -362,6 +396,7 @@ describe("text to the shop on every booking (offline)", () => {
         emailSent: true,
         crmSynced: true,
         derrickSmsSent: false,
+        customerTextSent: false,
       });
       expect(calls.filter((u) => u === SMS_URL)).toHaveLength(1); // never retried
       expect(logs.mock.calls.some((c) => c[0] === "[booking][owner-sms-failed]")).toBe(true);
@@ -404,6 +439,7 @@ describe("text to the shop on every booking (offline)", () => {
       emailSent: false,
       crmSynced: false,
       derrickSmsSent: true,
+      customerTextSent: false,
     });
   });
 
@@ -491,8 +527,108 @@ describe("what happened is stored on the booking row (offline)", () => {
         emailSent: true,
         crmSynced: true,
         derrickSmsSent: false,
+        customerTextSent: false,
       });
       expect(logs.mock.calls.some((c) => c[0] === "[booking][outcome-not-recorded]")).toBe(true);
     });
   }
+});
+
+describe("booking-received text to the customer (offline)", () => {
+  const consenting = { ...payload, transactionalConsent: true };
+  const customerTexts = () => smsBodies.filter((b) => b["contactId"] === "offline-contact");
+  afterEach(() => {
+    delete process.env.CUSTOMER_TEXTS_ENABLED;
+  });
+
+  test("off by default: a consenting customer on the live site gets nothing", async () => {
+    setup();
+    const res = await run(consenting, LIVE);
+    expect(await res.json()).toMatchObject({ success: true, customerTextSent: false });
+    expect(calls).not.toContain(SMS_URL);
+    expect(textRecords).toHaveLength(0);
+  });
+
+  for (const host of [
+    "https://id-preview--abc.lovable.app/api/public/send-booking-email",
+    "https://top-elite-auto.lovable.app/api/public/send-booking-email",
+    "http://localhost:8080/api/public/send-booking-email",
+  ]) {
+    test(`switched on but not the live site (${new URL(host).hostname}): nothing is sent`, async () => {
+      setup();
+      process.env.CUSTOMER_TEXTS_ENABLED = "true";
+      const res = await run(consenting, host);
+      expect(await res.json()).toMatchObject({ success: true, customerTextSent: false });
+      expect(calls).not.toContain(SMS_URL);
+      expect(textRecords).toHaveLength(0);
+    });
+  }
+
+  test("switched on, live site, box not ticked: no text, even with the marketing box ticked", async () => {
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    const res = await run({ ...payload, marketingConsent: true }, LIVE);
+    expect(await res.json()).toMatchObject({ success: true, customerTextSent: false });
+    expect(calls).not.toContain(SMS_URL);
+    expect(textRecords).toHaveLength(0);
+  });
+
+  test("switched on, live site, box ticked: one text to that customer, recorded first", async () => {
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    const res = await run(consenting, LIVE);
+    expect(await res.json()).toEqual({
+      success: true,
+      emailSent: true,
+      crmSynced: true,
+      derrickSmsSent: false,
+      customerTextSent: true,
+    });
+    expect(customerTexts()).toHaveLength(1);
+    const sent = customerTexts()[0]!;
+    expect(sent).toMatchObject({ type: "SMS", fromNumber: "+19083410202" });
+    const body = String(sent["message"]);
+    expect(body).toBe(
+      "Hi Offline, Top Elite Auto here. We got your request: Full Detail for your Test vehicle, Mon, Nov 2 at 11:00 AM. We'll confirm shortly. Need it sooner? Call (908) 293-3934.",
+    );
+    expect(textRecords).toHaveLength(1);
+    expect(textRecords[0]).toMatchObject({ kind: "received", body, status: "sending" });
+    expect(textUpdates[0]).toMatchObject({ status: "sent" });
+  });
+
+  for (const mode of ["reject", "throw", "timeout"] as const) {
+    test(`customer text ${mode}: the booking still succeeds, once, and the failure is recorded`, async () => {
+      setup();
+      process.env.CUSTOMER_TEXTS_ENABLED = "true";
+      smsMode = mode;
+      const res = await run(consenting, LIVE);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        success: true,
+        emailSent: true,
+        crmSynced: true,
+        customerTextSent: false,
+      });
+      expect(customerTexts()).toHaveLength(1);
+      expect(textUpdates[0]).toMatchObject({ status: "failed" });
+    });
+  }
+
+  test("if the text can't be recorded it isn't sent, and the booking still succeeds", async () => {
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    textRecordFailure = true;
+    const res = await run(consenting, LIVE);
+    expect(await res.json()).toMatchObject({ success: true, customerTextSent: false });
+    expect(calls).not.toContain(SMS_URL);
+  });
+
+  test("no CRM contact (CRM down): no text, booking still succeeds", async () => {
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    crmMode = "reject";
+    const res = await run(consenting, LIVE);
+    expect(await res.json()).toMatchObject({ success: true, customerTextSent: false });
+    expect(calls).not.toContain(SMS_URL);
+  });
 });

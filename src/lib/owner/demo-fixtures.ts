@@ -535,6 +535,12 @@ export function makeDemoThreads(now: number = Date.now()): Record<string, Messag
 }
 
 import type { SentActivity } from "./activity";
+import {
+  customerMessage,
+  MESSAGE_KIND_LABEL,
+  whenFromInstant,
+  type MessageKind,
+} from "@/lib/messaging/customer-messages";
 
 /** Exact outbound texts already present in the invented threads. */
 export function makeDemoSentActivity(now: number = Date.now()): SentActivity[] {
@@ -543,6 +549,50 @@ export function makeDemoSentActivity(now: number = Date.now()): SentActivity[] {
     "c-quote": { name: "Hana Kobayashi", phone: "(555) 010-6604" },
     "c-answered": { name: "Darnell Price", phone: "(555) 010-8815" },
   };
+  const HOUR = 3_600_000;
+  const text = (
+    id: string,
+    kind: MessageKind,
+    name: string,
+    phone: string,
+    service: string,
+    startInHours: number,
+    agoHours: number,
+    extra: Partial<SentActivity> = {},
+  ): SentActivity => ({
+    id,
+    kind: "text",
+    label: MESSAGE_KIND_LABEL[kind],
+    automatic: kind !== "confirmed" && kind !== "rescheduled" && kind !== "declined",
+    outcome: "sent",
+    recipientName: name,
+    recipientDetail: phone,
+    body: customerMessage(kind, {
+      name,
+      service,
+      vehicle: "2022 Audi Q5",
+      when: whenFromInstant(now + startInHours * HOUR),
+      ...(kind === "confirmed" ? { length: { kind: "hours" as const, hours: 4 } } : {}),
+    }),
+    sentAt: new Date(now - agoHours * HOUR).toISOString(),
+    ...extra,
+  });
+  // Invented examples of the booking texts, including one that didn't go.
+  const texts: SentActivity[] = [
+    text("demo-text-1", "reminder_morning", "Marcus Bell", "(555) 010-2231", "Full Detail", 2, 1),
+    text("demo-text-2", "confirmed", "Marcus Bell", "(555) 010-2231", "Full Detail", 2, 26),
+    text("demo-text-3", "received", "Priya Castellano", "(555) 010-4410", "Ceramic Coating", 70, 5),
+    text("demo-text-4", "rescheduled", "Owen Achebe", "(555) 010-7702", "Window Tint", 50, 30, {
+      outcome: "failed",
+    }),
+  ];
+  return [...texts, ...fromThreads(threads, people)];
+}
+
+function fromThreads(
+  threads: ReturnType<typeof makeDemoThreads>,
+  people: Record<string, { name: string; phone: string }>,
+): SentActivity[] {
   return Object.entries(threads).flatMap(([conversationId, messages]) => {
     const person = people[conversationId];
     if (!person) return [];

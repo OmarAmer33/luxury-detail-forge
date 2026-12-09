@@ -131,15 +131,33 @@ export async function confirmRequest(
   return { endTime };
 }
 
+/**
+ * Moves the appointment and confirms it, with the real job length. Sending a
+ * new start time without a status would drop it back to unconfirmed, which
+ * keeps it out of his calendar.
+ */
 export async function rescheduleRequest(
   crm: Crm,
-  input: { id: string; date: string; minutes: number; lengthMinutes: number },
+  input: { id: string; date: string; minutes: number; choice: DurationChoice },
 ): Promise<{ startTime: string; endTime: string }> {
   const start = nyInstant(input.date, input.minutes);
   const startTime = new Date(start).toISOString();
-  const endTime = new Date(start + input.lengthMinutes * 60000).toISOString();
-  await crm.updateAppointment(input.id, { startTime, endTime });
+  const endTime = new Date(endTimeFor(start, input.choice)).toISOString();
+  await crm.updateAppointment(input.id, { appointmentStatus: "confirmed", startTime, endTime });
   return { startTime, endTime };
+}
+
+/** One appointment with its customer, re-read from the CRM (never from the browser). */
+export async function findAppointment(
+  crm: Crm,
+  id: string,
+  now = Date.now(),
+): Promise<{ request: OwnerRequest; contactId: string | null } | null> {
+  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  const event = events.find((e) => e.id === id && !e.deleted);
+  if (!event) return null;
+  const [request] = await enrich(crm, [event]);
+  return request ? { request, contactId: event.contactId ?? null } : null;
 }
 
 /** Decline deletes outright: a cancelled appointment would keep holding its slot. */

@@ -1,4 +1,4 @@
-import { CircleUserRound, Download, HelpCircle, LogOut } from "lucide-react";
+import { CircleUserRound, Download, HelpCircle, LogOut, Send } from "lucide-react";
 import { OWNER_APP_VERSION } from "@/lib/owner/navigation";
 import { BigButton } from "./OwnerShell";
 
@@ -10,6 +10,7 @@ export function AccountView({
   onSignOut,
   onHelp,
   onInstall,
+  onSent,
 }: {
   email: string | null;
   demo?: boolean;
@@ -18,6 +19,7 @@ export function AccountView({
   onSignOut?: () => void;
   onHelp: () => void;
   onInstall: () => void;
+  onSent: () => void;
 }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
@@ -38,6 +40,11 @@ export function AccountView({
         </p>
       </section>
       <div className="flex flex-col gap-3">
+        <BigButton variant="ghost" onClick={onSent}>
+          <span className="flex items-center justify-center gap-2">
+            <Send className="h-5 w-5" aria-hidden /> Messages sent to customers
+          </span>
+        </BigButton>
         <BigButton variant="ghost" onClick={onHelp}>
           <span className="flex items-center justify-center gap-2">
             <HelpCircle className="h-5 w-5" aria-hidden /> See the first-run guide

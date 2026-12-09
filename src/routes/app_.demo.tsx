@@ -177,18 +177,16 @@ function DemoPage() {
       setTodayJobs((js) => [...js.filter((x) => x.id !== r.id), confirmed]);
     remove(r.id);
   };
-  const reschedule = async (
-    r: OwnerRequest,
-    to: { date: string; minutes: number; lengthMinutes: number },
-  ) => {
+  const reschedule = async (r: OwnerRequest, to: Parameters<RequestActions["reschedule"]>[1]) => {
     const start = nyInstant(to.date, to.minutes);
+    const end = endTimeFor(start, to.choice);
     const update = (rs: OwnerRequest[]) =>
       rs.map((x) =>
         x.id === r.id
           ? {
               ...x,
               startTime: new Date(start).toISOString(),
-              endTime: new Date(start + to.lengthMinutes * 60000).toISOString(),
+              endTime: new Date(end).toISOString(),
             }
           : x,
       );
@@ -257,6 +255,7 @@ function DemoPage() {
           demo
           onHelp={() => onScreen("welcome")}
           onInstall={() => onScreen("install")}
+          onSent={() => onScreen("sent")}
         />
       ) : screen === "customer" ? (
         customer ? (

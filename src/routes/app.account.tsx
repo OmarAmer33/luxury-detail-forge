@@ -40,6 +40,7 @@ function AccountPage() {
       onSignOut={() => void signOut()}
       onHelp={() => void navigate({ to: "/app/welcome", search: { next: "/app/account" } })}
       onInstall={() => void navigate({ to: "/app/install" })}
+      onSent={() => void navigate({ to: "/app/sent" })}
     />
   );
 }

@@ -35,6 +35,7 @@ import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
 import { Route as BlogChoosingCarWrapFinishesRouteImport } from './routes/blog.choosing-car-wrap-finishes'
+import { Route as ApiPublicCustomerRemindersRouteImport } from './routes/api/public/customer-reminders'
 import { Route as ApiPublicSendBookingEmailRouteImport } from './routes/api/public/send-booking-email'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/app.customers.$customerId'
 import { Route as AppAuthCallbackRouteImport } from './routes/app_.auth.callback'
@@ -170,6 +171,12 @@ const BlogChoosingCarWrapFinishesRoute =
     path: '/blog/choosing-car-wrap-finishes',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCustomerRemindersRoute =
+  ApiPublicCustomerRemindersRouteImport.update({
+    id: '/api/public/customer-reminders',
+    path: '/api/public/customer-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicSendBookingEmailRoute =
   ApiPublicSendBookingEmailRouteImport.update({
     id: '/api/public/send-booking-email',
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/customer-reminders': typeof ApiPublicCustomerRemindersRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
@@ -244,6 +252,7 @@ export interface FileRoutesByTo {
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app': typeof AppIndexRoute
+  '/api/public/customer-reminders': typeof ApiPublicCustomerRemindersRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
@@ -276,6 +285,7 @@ export interface FileRoutesById {
   '/app_/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/customer-reminders': typeof ApiPublicCustomerRemindersRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app_/auth/callback': typeof AppAuthCallbackRoute
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
+    | '/api/public/customer-reminders'
     | '/api/public/send-booking-email'
     | '/app/customers/$customerId'
     | '/app/auth/callback'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app'
+    | '/api/public/customer-reminders'
     | '/api/public/send-booking-email'
     | '/app/customers/$customerId'
     | '/app/auth/callback'
@@ -370,6 +382,7 @@ export interface FileRouteTypes {
     | '/app_/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
+    | '/api/public/customer-reminders'
     | '/api/public/send-booking-email'
     | '/app/customers/$customerId'
     | '/app_/auth/callback'
@@ -393,6 +406,7 @@ export interface RootRouteChildren {
   AppDemoRoute: typeof AppDemoRoute
   AppLoginRoute: typeof AppLoginRoute
   BlogChoosingCarWrapFinishesRoute: typeof BlogChoosingCarWrapFinishesRoute
+  ApiPublicCustomerRemindersRoute: typeof ApiPublicCustomerRemindersRoute
   ApiPublicSendBookingEmailRoute: typeof ApiPublicSendBookingEmailRoute
   AppAuthCallbackRoute: typeof AppAuthCallbackRoute
 }
@@ -581,6 +595,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogChoosingCarWrapFinishesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/customer-reminders': {
+      id: '/api/public/customer-reminders'
+      path: '/api/public/customer-reminders'
+      fullPath: '/api/public/customer-reminders'
+      preLoaderRoute: typeof ApiPublicCustomerRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/send-booking-email': {
       id: '/api/public/send-booking-email'
       path: '/api/public/send-booking-email'
@@ -651,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppDemoRoute: AppDemoRoute,
   AppLoginRoute: AppLoginRoute,
   BlogChoosingCarWrapFinishesRoute: BlogChoosingCarWrapFinishesRoute,
+  ApiPublicCustomerRemindersRoute: ApiPublicCustomerRemindersRoute,
   ApiPublicSendBookingEmailRoute: ApiPublicSendBookingEmailRoute,
   AppAuthCallbackRoute: AppAuthCallbackRoute,
 }

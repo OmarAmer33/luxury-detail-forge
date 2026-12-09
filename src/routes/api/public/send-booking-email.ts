@@ -207,6 +207,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         let crmFailure: string | null = "not attempted";
         let emailFailure: string | null = null;
         let slotConflict = false;
+        // The customer's contact record, once the CRM has one. Only used to
+        // address the "we got your request" text below.
+        let customerContactId: string | undefined;
 
         // Text to the shop's own phone (never a customer). Started now so it
         // runs alongside the CRM and email work instead of after it; it has its
@@ -281,6 +284,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
               crmFailure = isTimeout(err) ? "contact upsert timed out" : "contact upsert threw";
             }
 
+            customerContactId = contactId;
             if (contactId) {
               if (budgetLeft() <= 0) {
                 console.error("GHL budget exceeded; skipping tag calls");
@@ -464,6 +468,43 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         }
         if (crmSynced) crmFailure = null;
 
+        // "We got your request" text to the customer. Off unless switched on
+        // and on the live site; only for customers who ticked the booking-texts
+        // box. Started here so it runs alongside the email; it has its own caps,
+        // its own error handling, never rejects, and cannot change the response.
+        const customerText: Promise<{ sent: boolean }> = (async () => {
+          const { sendCustomerText } = await import("@/server/messaging/customer-sms.server");
+          const { customerMessage, whenFromForm } =
+            await import("@/lib/messaging/customer-messages");
+          let host: string | null = null;
+          try {
+            host = new URL(request.url).hostname;
+          } catch {
+            host = null;
+          }
+          return sendCustomerText({
+            kind: "received",
+            dedupeKey: `received:${bookingId}`,
+            contactId: customerContactId,
+            recipientName: d.name,
+            recipientPhone: d.phone,
+            body: customerMessage("received", {
+              name: d.name,
+              service: d.service,
+              vehicle: d.vehicle,
+              when: whenFromForm(d.date, d.time),
+            }),
+            consent: d.transactionalConsent === true,
+            sentBy: null,
+            flag: process.env.CUSTOMER_TEXTS_ENABLED,
+            host,
+            token: process.env.GHL_PRIVATE_INTEGRATION_TOKEN,
+          });
+        })().catch((err) => {
+          console.error("[booking][customer-text-failed]", err);
+          return { sent: false };
+        });
+
         try {
           const apiKey = process.env.RESEND_API_KEY;
           if (!apiKey) throw new Error("Email service not configured");
@@ -547,6 +588,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         // email time to finish, and its own cap bounds any remaining wait.
         const sms = await ownerSms;
         const derrickSmsSent = sms.sent;
+        const customerTextSent = (await customerText).sent;
 
         // Record what actually happened on the booking row. Best-effort: a
         // failure here is logged and the row simply stays "not recorded".
@@ -571,7 +613,13 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           console.error("[booking][outcome-not-recorded]", bookingId, err);
         }
 
-        return Response.json({ success: true, emailSent, crmSynced, derrickSmsSent });
+        return Response.json({
+          success: true,
+          emailSent,
+          crmSynced,
+          derrickSmsSent,
+          customerTextSent,
+        });
       },
     },
   },

@@ -115,7 +115,7 @@ export function InboxView({
             onClick={onOpenSent}
             className="min-h-12 px-1 text-sm font-semibold underline underline-offset-4"
           >
-            What I sent
+            Sent to customers
           </button>
         )}
       </div>
@@ -381,7 +381,7 @@ function Thread({
           </div>
           {recordWarning && (
             <p role="alert" className="mt-3 text-base text-star-gold">
-              The text was sent, but couldn't be added to What I sent.
+              The text was sent, but couldn't be added to Sent to customers.
             </p>
           )}
           <label htmlFor="inbox-reply" className="mt-5 block text-base font-semibold">

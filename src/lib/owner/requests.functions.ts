@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
 import {
   confirmRequest,
   declineRequest,
+  findAppointment,
   listRequests,
   listToday,
   rescheduleRequest,
@@ -12,6 +14,86 @@ import {
 import { clearDraftIfAllowed } from "@/server/owner/drafts.server";
 import { listCalendar } from "@/server/owner/calendar.server";
 import { validCalendarDate } from "./calendar";
+import type { OwnerRequest } from "./types";
+import { textStateFor, type ConsentRow } from "@/lib/messaging/consent";
+import {
+  customerMessage,
+  whenFromInstant,
+  type JobLength,
+  type MessageKind,
+} from "@/lib/messaging/customer-messages";
+
+const hostName = () => new URL(getRequest().url).hostname;
+
+/** What happened to the customer's text, in terms the screen can explain. */
+export type CustomerTextResult = { sent: true; body: string } | { sent: false; reason: string };
+
+/**
+ * Marks each request with whether its customer would get a text. With texting
+ * switched off (every preview, and the live site until it is turned on) no
+ * consent is read at all and every request says "off".
+ */
+async function withTextState<T extends OwnerRequest>(requests: T[]): Promise<T[]> {
+  const { customerTextsEnabled } = await import("@/server/messaging/customer-sms.server");
+  const enabled = customerTextsEnabled(process.env["CUSTOMER_TEXTS_ENABLED"], hostName());
+  let rows: ConsentRow[] = [];
+  if (enabled && requests.length) {
+    const { loadConsentRows } = await import("@/server/messaging/consent.server");
+    // If consent can't be read, nobody is treated as having agreed.
+    rows = await loadConsentRows().catch(() => []);
+  }
+  return requests.map((r) => ({ ...r, textState: textStateFor(r.phone, enabled, rows) }));
+}
+
+/**
+ * Texts the customer about what the owner just did. Everything in the text is
+ * re-read from the CRM here; nothing comes from the browser. Never throws: the
+ * appointment change has already happened (or, for a decline, must not happen
+ * unless this succeeds).
+ */
+async function textCustomer(
+  ownerId: string,
+  kind: Extract<MessageKind, "confirmed" | "rescheduled" | "declined">,
+  id: string,
+  opts: { length?: JobLength; startTime?: string } = {},
+): Promise<CustomerTextResult> {
+  try {
+    const flag = process.env["CUSTOMER_TEXTS_ENABLED"];
+    const host = hostName();
+    const { customerTextsEnabled, sendCustomerText } =
+      await import("@/server/messaging/customer-sms.server");
+    if (!customerTextsEnabled(flag, host)) return { sent: false, reason: "disabled" };
+    const found = await findAppointment(crmFromEnv(), id);
+    if (!found) return { sent: false, reason: "no_contact" };
+    const { request: r, contactId } = found;
+    // The time just written wins over a re-read that may lag behind it.
+    const startTime = opts.startTime ?? r.startTime;
+    const startMs = Date.parse(startTime);
+    return await sendCustomerText({
+      kind,
+      dedupeKey:
+        kind === "declined" ? `declined:${id}` : `${kind}:${id}:${new Date(startMs).toISOString()}`,
+      contactId,
+      recipientName: r.name,
+      recipientPhone: r.phone,
+      appointmentId: id,
+      body: customerMessage(kind, {
+        name: r.name,
+        service: r.service,
+        when: whenFromInstant(startMs),
+        ...(opts.length ? { length: opts.length } : {}),
+      }),
+      consent: "lookup",
+      sentBy: ownerId,
+      flag,
+      host,
+      token: process.env["GHL_PRIVATE_INTEGRATION_TOKEN"],
+    });
+  } catch (err) {
+    console.error("[owner][customer-text] failed:", err);
+    return { sent: false, reason: "failed" };
+  }
+}
 
 const choice = z.union([
   z.object({ kind: z.literal("hours"), hours: z.number().positive().max(72) }),
@@ -23,14 +105,15 @@ export const ownerListRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
-    return listRequests(crmFromEnv());
+    return withTextState(await listRequests(crmFromEnv()));
   });
 
 export const ownerToday = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
-    return listToday(crmFromEnv());
+    const day = await listToday(crmFromEnv());
+    return { ...day, needs: await withTextState(day.needs), today: await withTextState(day.today) };
   });
 
 export const ownerCalendar = createServerFn({ method: "GET" })
@@ -38,7 +121,12 @@ export const ownerCalendar = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ date: z.string().refine(validCalendarDate) }).parse(d))
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    return listCalendar(crmFromEnv(), data.date);
+    const week = await listCalendar(crmFromEnv(), data.date);
+    return {
+      ...week,
+      requests: await withTextState(week.requests),
+      jobs: await withTextState(week.jobs),
+    };
   });
 
 export const ownerConfirmRequest = createServerFn({ method: "POST" })
@@ -50,7 +138,13 @@ export const ownerConfirmRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    return confirmRequest(crmFromEnv(), data);
+    const done = await confirmRequest(crmFromEnv(), data);
+    // The appointment is confirmed whatever happens to the text.
+    const text = await textCustomer(context.userId, "confirmed", data.id, {
+      length: data.choice,
+      startTime: data.startTime,
+    });
+    return { ...done, text };
   });
 
 export const ownerRescheduleRequest = createServerFn({ method: "POST" })
@@ -61,22 +155,40 @@ export const ownerRescheduleRequest = createServerFn({ method: "POST" })
         id: z.string().min(1),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         minutes: z.number().int().min(0).max(1439),
-        lengthMinutes: z.number().int().min(30).max(4320),
+        choice,
       })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    return rescheduleRequest(crmFromEnv(), data);
+    const done = await rescheduleRequest(crmFromEnv(), data);
+    const text = await textCustomer(context.userId, "rescheduled", data.id, {
+      startTime: done.startTime,
+    });
+    return { ...done, text };
   });
 
+/**
+ * Declining never leaves the customer in silence: he either called them
+ * ("called") or sends them the decline text ("text"). With "text", the request
+ * is only removed once the text has gone; if it doesn't go, nothing is deleted
+ * and the request is still waiting.
+ */
 export const ownerDeclineRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().min(1) }).parse(d))
+  .inputValidator((d) =>
+    z.object({ id: z.string().min(1), how: z.enum(["called", "text"]) }).parse(d),
+  )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
+    let text: CustomerTextResult | null = null;
+    if (data.how === "text") {
+      text = await textCustomer(context.userId, "declined", data.id);
+      // "already_sent": an earlier try texted them but the delete failed.
+      if (!text.sent && text.reason !== "already_sent") return { ok: false as const, text };
+    }
     await declineRequest(crmFromEnv(), data.id);
     // A started quote for this request goes too, unless it holds a price he typed.
     await clearDraftIfAllowed(context.supabase, context.userId, data.id, "declined");
-    return { ok: true };
+    return { ok: true as const, text };
   });

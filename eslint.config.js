@@ -33,6 +33,11 @@ export default tseslint.config(
               message:
                 "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
             },
+            {
+              group: ["**/customer-sms.server", "**/customer-sms.server.*"],
+              message:
+                "Only the booking endpoint, src/lib/owner/requests.functions.ts and reminders.server.ts may import the customer text module (see AGENTS.md).",
+            },
           ],
           paths: [
             {
@@ -81,6 +86,11 @@ export default tseslint.config(
               message:
                 "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
             },
+            {
+              group: ["**/customer-sms.server", "**/customer-sms.server.*"],
+              message:
+                "Only the booking endpoint, src/lib/owner/requests.functions.ts and reminders.server.ts may import the customer text module (see AGENTS.md).",
+            },
           ],
         },
       ],
@@ -102,9 +112,65 @@ export default tseslint.config(
                 "**/booking-rules.*",
                 "**/quote-send.server",
                 "**/quote-send.server.*",
+                "**/customer-sms.server",
+                "**/customer-sms.server.*",
               ],
               message:
-                "The owner app must not import the booking endpoint, its rules or the quote send module.",
+                "The owner app must not import the booking endpoint, its rules, the quote send module or the customer text module.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The owner's Confirm / Reschedule / Decline taps: one of the three
+    // permitted importers of the customer text module. Everything else the
+    // owner app is barred from stays barred.
+    files: ["src/lib/owner/requests.functions.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/send-booking-email",
+                "**/send-booking-email.*",
+                "**/booking-rules",
+                "**/booking-rules.*",
+                "**/quote-send.server",
+                "**/quote-send.server.*",
+                "**/inbox-send.server",
+                "**/inbox-send.server.*",
+              ],
+              message:
+                "The owner app must not import the booking endpoint, its rules or the other send modules.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The other two permitted importers of the customer text module.
+    files: [
+      "src/routes/api/public/send-booking-email.ts",
+      "src/server/messaging/reminders.server.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/quote-send.server",
+                "**/quote-send.server.*",
+                "**/inbox-send.server",
+                "**/inbox-send.server.*",
+              ],
+              message: "Only the customer text module may be imported here, no other send module.",
             },
           ],
         },

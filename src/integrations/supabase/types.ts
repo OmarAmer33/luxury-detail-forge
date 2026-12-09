@@ -102,6 +102,54 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_messages: {
+        Row: {
+          appointment_id: string | null
+          body: string
+          contact_id: string | null
+          created_at: string
+          dedupe_key: string
+          failure: string | null
+          id: string
+          kind: string
+          recipient_name: string
+          recipient_phone: string | null
+          sent_at: string | null
+          sent_by: string | null
+          status: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          body: string
+          contact_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          failure?: string | null
+          id?: string
+          kind: string
+          recipient_name: string
+          recipient_phone?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          body?: string
+          contact_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          failure?: string | null
+          id?: string
+          kind?: string
+          recipient_name?: string
+          recipient_phone?: string | null
+          sent_at?: string | null
+          sent_by?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       owner_allowlist: {
         Row: {
           email: string

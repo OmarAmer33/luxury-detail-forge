@@ -58,7 +58,7 @@ export function bookingProblemLine(problems: BookingProblem[]): string | null {
   const noun = n === 1 ? "website booking" : "website bookings";
   const diary = problems.filter((p) => p.missedDiary).length;
   const email = problems.filter((p) => p.missedEmail).length;
-  if (email === 0) return `${n} ${noun} in the last 7 days didn't reach your diary`;
+  if (email === 0) return `${n} ${noun} in the last 7 days didn't reach your CRM`;
   if (diary === 0)
     return `${n} ${noun} in the last 7 days ${n === 1 ? "was" : "were"}n't emailed to the shop`;
   return `${n} ${noun} in the last 7 days didn't fully come through`;
@@ -66,7 +66,7 @@ export function bookingProblemLine(problems: BookingProblem[]): string | null {
 
 export function bookingProblemDetail(p: BookingProblem): string {
   if (p.missedDiary && p.missedEmail)
-    return "Saved, but it isn't in your diary and the email to the shop didn't send. Call to sort a time.";
-  if (p.missedDiary) return "Saved, but it isn't in your diary. Call to sort a time.";
-  return "It's in your diary, but the email to the shop didn't send.";
+    return "Saved, but it isn't in your CRM and the email to the shop didn't send. Call to sort a time.";
+  if (p.missedDiary) return "Saved, but it isn't in your CRM. Call to sort a time.";
+  return "It's in your CRM, but the email to the shop didn't send.";
 }

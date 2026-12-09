@@ -72,7 +72,7 @@ function TodayPage() {
   const actions: RequestActions = {
     confirm: (r, choice) => after(confirm({ data: { id: r.id, startTime: r.startTime, choice } })),
     reschedule: (r, to) => after(reschedule({ data: { id: r.id, ...to } })),
-    decline: (r) => after(decline({ data: { id: r.id } })),
+    decline: (r, how) => after(decline({ data: { id: r.id, how } })),
   };
   const openCustomer = (customer: CustomerRef) =>
     navigate({
