@@ -2,23 +2,36 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner } from "@/server/owner/guard.server";
 
+/** A run older than this means reminders are not actually going out. */
+const RUN_FRESH_MS = 40 * 60_000;
+
 /**
- * Whether booking texts to customers are really on for this request: the flag
- * must be exactly "true" and the address the live site. The first-run screen
- * reads this so its promise matches what the app actually does.
+ * What the app is really set to send for this request, from the same switches
+ * the send paths read (flag exactly "true" and the live site). The first-run
+ * screen shows only the wording for this state. Reminders count only when the
+ * scheduled check has actually run recently.
  */
-export const ownerTextsOn = createServerFn({ method: "GET" })
+export const ownerSendingState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
     const { getRequest } = await import("@tanstack/react-start/server");
     const { customerTextsEnabled } = await import("@/server/messaging/texts-switch.server");
-    return {
-      on: customerTextsEnabled(
-        process.env["CUSTOMER_TEXTS_ENABLED"],
-        new URL(getRequest().url).hostname,
-      ),
-    };
+    const { repliesSendingEnabled } = await import("@/server/owner/reply-switch.server");
+    const host = new URL(getRequest().url).hostname;
+    const texts = customerTextsEnabled(process.env["CUSTOMER_TEXTS_ENABLED"], host);
+    const replies = repliesSendingEnabled(process.env["REPLIES_SEND_ENABLED"], host);
+    let reminders = false;
+    if (texts) {
+      const run = await context.supabase
+        .from("scheduled_runs")
+        .select("started_at")
+        .order("started_at", { ascending: false })
+        .limit(1);
+      const last = run.data?.[0]?.started_at;
+      reminders = !!last && Date.now() - new Date(last).getTime() < RUN_FRESH_MS;
+    }
+    return { texts, replies, reminders };
   });
 
 /** Set only by the explicit Show me tap, never merely by rendering orientation. */

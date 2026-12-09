@@ -9,7 +9,7 @@ import { nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { MoneyView } from "@/components/owner/MoneyView";
-import { WelcomeView } from "@/components/owner/WelcomeView";
+import { NOTHING_ON, WelcomeView } from "@/components/owner/WelcomeView";
 import { isBucket, moneySummary, type Bucket } from "@/lib/owner/money";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
@@ -251,7 +251,7 @@ function DemoPage() {
     <StaticAttentionProvider opened={[itemKey.request("demo-2"), itemKey.request("demo-5")]}>
       <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
         {screen === "welcome" ? (
-          <WelcomeView textsOn={false} onDone={() => onScreen("today")} />
+          <WelcomeView sending={NOTHING_ON} onDone={() => onScreen("today")} />
         ) : screen === "install" ? (
           <InstallGuide installed={false} onDone={() => onScreen("account")} />
         ) : screen === "account" ? (

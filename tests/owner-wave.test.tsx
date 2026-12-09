@@ -46,7 +46,7 @@ import { ownerSmsEnabled } from "../src/server/booking/owner-sms.server";
 import { customerTextsEnabled } from "../src/server/messaging/texts-switch.server";
 import { MoneyView } from "../src/components/owner/MoneyView";
 import { QuotesView } from "../src/components/owner/QuotesView";
-import { WELCOME_PROMISE, WelcomeView } from "../src/components/owner/WelcomeView";
+import { NOTHING_ON, WelcomeView, welcomeLines } from "../src/components/owner/WelcomeView";
 
 // Wednesday 9 Dec 2026, noon in New York.
 const NOW = Date.parse("2026-12-09T17:00:00Z");
@@ -696,38 +696,65 @@ describe("the send locks", () => {
   });
 });
 
-describe("the first-run promise is true whichever way the switch is", () => {
-  const html = (textsOn: boolean) =>
-    renderToStaticMarkup(<WelcomeView textsOn={textsOn} onDone={() => {}} />);
-  test("the old blanket promise is gone", () => {
-    for (const on of [true, false])
-      expect(html(on)).not.toContain("Nothing goes to a customer unless you tap Send");
+describe("the first-run screen says only what is true for the switches as they are", () => {
+  const html = (on = NOTHING_ON) =>
+    renderToStaticMarkup(<WelcomeView sending={on} onDone={() => {}} />);
+  const states = [true, false].flatMap((texts) =>
+    [true, false].flatMap((replies) =>
+      [true, false].map((reminders) => ({ texts, replies, reminders })),
+    ),
+  );
+  test("everything off: it sends nothing, and says what is not switched on", () => {
+    const h = html();
+    expect(h).toContain("This app sends nothing to your customers: no texts, no prices.");
+    expect(h).toContain("Sending a quote from here isn&#x27;t switched on yet.");
+    expect(h).toContain("Replying from here isn&#x27;t switched on yet.");
+    expect(h).toContain("the job is confirmed in your CRM");
   });
-  test("while texts are off it does not claim any text is sent", () => {
-    const h = html(false);
-    expect(h).toContain("Right now this app sends nothing to a customer by itself");
-    expect(h).toContain("does not text them yet");
-    expect(h).not.toContain("go out on their own");
+  test("everything off: no wording for a setting he doesn't have", () => {
+    expect(html()).not.toMatch(
+      /on their own|reminder|once|when texts|tap Send|listed under|you can reply|send the quote|answer them/i,
+    );
+    expect(welcomeLines(NOTHING_ON).length).toBe(4);
   });
-  test("once texts are on it says which go on their own, and to whom", () => {
-    const h = html(true);
-    expect(h).toContain("Booking texts go out on their own");
-    expect(h).toContain("a reminder the day before and that morning");
-    expect(h).toContain("Only to customers who asked for texts");
-    expect(h).not.toContain("sends nothing to a customer by itself");
+  test("texts on: says which go on their own, that prices don't, and where they are listed", () => {
+    const h = html({ texts: true, replies: false, reminders: false });
+    expect(h).toContain("Booking texts go to customers on their own");
+    expect(h).toContain("Prices never go without you.");
+    expect(h).toContain("Every text sent is listed under Account.");
+    expect(h).not.toContain("sends nothing");
+    // Reminders are promised only while the scheduled check is really running.
+    expect(h).not.toContain("reminder");
+    expect(html({ texts: true, replies: false, reminders: true })).toContain(
+      "plus a reminder the day before and that morning",
+    );
   });
-  test("both say a price never goes without him, and where every message is listed", () => {
-    for (const on of [true, false]) {
+  test("replies on but texts off: only his own Send reaches a customer", () => {
+    const h = html({ texts: false, replies: true, reminders: false });
+    expect(h).toContain("you can reply");
+    expect(h).toContain("Nothing goes to a customer unless you tap Send, and no prices go out.");
+    expect(h).not.toMatch(/on their own|sends nothing|Replying from here/);
+  });
+  test("in every state: never both versions, never a quote-send promise, never diary or a vendor", () => {
+    for (const on of states) {
       const h = html(on);
-      expect(h).toContain("A price never goes to a customer unless you tap Send.");
-      expect(h).toContain("Messages sent to customers");
+      expect(welcomeLines(on).length).toBe(4);
+      expect(h.includes("sends nothing") && h.includes("on their own")).toBe(false);
+      expect(h).toContain("Sending a quote from here isn&#x27;t switched on yet.");
+      expect(h).not.toMatch(/diary|GoHighLevel|HighLevel|LeadConnector|Lovable|Supabase/i);
+      if (!on.replies) expect(h).not.toContain("you can reply");
+      if (!on.texts) expect(h).not.toMatch(/on their own|reminder/);
     }
-    expect(WELCOME_PROMISE.textsOn.length).toBe(3);
-    expect(WELCOME_PROMISE.textsOff.length).toBe(3);
   });
-  test("it never names a vendor", () => {
-    for (const on of [true, false])
-      expect(html(on)).not.toMatch(/GoHighLevel|HighLevel|LeadConnector|Lovable|Supabase/i);
+  test("the quote line can stay as it is only while nothing can reach the quote send path", () => {
+    const fn = readFileSync("src/lib/owner/quotes.functions.ts", "utf8");
+    expect(fn).not.toContain("quote-send.server");
+  });
+  test("the screen reads the same switches the send paths read", () => {
+    const fn = readFileSync("src/lib/owner/welcome.functions.ts", "utf8");
+    expect(fn).toContain('customerTextsEnabled(process.env["CUSTOMER_TEXTS_ENABLED"]');
+    expect(fn).toContain('repliesSendingEnabled(process.env["REPLIES_SEND_ENABLED"]');
+    expect(fn).not.toMatch(/customer-sms\.server|inbox-send\.server|quote-send\.server/);
   });
 });
 
