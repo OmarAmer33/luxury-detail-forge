@@ -21,7 +21,7 @@
 - The demo host gate refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so it never relies on the custom-domain redirect.
 - First-run orientation is owner-scoped in owner_preferences and guards every authenticated entry path; only the explicit Show me tap marks it seen, then returns to the intended path. localStorage is offline fallback only; Help reopens it.
 - __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
-- __root.tsx also skips the Google tag (GA4 + Ads) and business JSON-LD on /app so owner use never counts as site traffic or remarketing; syncMarketingTag handles client-side crossings; tests/browser/tracking-boundary.py checks both directions.
+- The Google tag loads only on topeliteauto.com / www, decided in the browser by the one loader in src/lib/marketing-tag.ts (never from a request header), and never on /app; tests/browser/tracking-boundary.py checks every host and aborts all Google hits.
 - Calendar lives inside Today (URL view/date/mode), not a sixth tab. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
 - Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar actions reuse the owner request actions.
 - owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
