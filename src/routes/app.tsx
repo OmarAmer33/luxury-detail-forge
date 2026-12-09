@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
+import { AttentionProvider } from "@/lib/owner/use-attention";
 import { WELCOME_SEEN_KEY, welcomeRequired } from "@/lib/owner/welcome";
 
 export const Route = createFileRoute("/app")({
@@ -49,8 +50,10 @@ export const Route = createFileRoute("/app")({
 
 function AppLayout() {
   return (
-    <AppChrome>
-      <Outlet />
-    </AppChrome>
+    <AttentionProvider>
+      <AppChrome>
+        <Outlet />
+      </AppChrome>
+    </AttentionProvider>
   );
 }

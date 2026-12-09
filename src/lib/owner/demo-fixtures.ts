@@ -1,5 +1,6 @@
 // Invented demo requests for the preview-only /app/demo screen. Every name,
 // phone number and vehicle here is made up. Times are relative to `now`.
+import { NUDGE_LABEL, nudgeBody } from "./nudges";
 import type { OwnerRequest } from "./types";
 import type { BookingProblem } from "./booking-health";
 import type { Conversation, Message } from "./inbox";
@@ -586,7 +587,32 @@ export function makeDemoSentActivity(now: number = Date.now()): SentActivity[] {
       outcome: "failed",
     }),
   ];
-  return [...texts, ...fromThreads(threads, people)];
+  // Invented examples of the texts the app sends to the owner himself.
+  const start = now + 20 * HOUR;
+  const toOwner: SentActivity[] = [
+    {
+      id: "demo-nudge-1",
+      kind: "nudge",
+      label: NUDGE_LABEL.request_day_before,
+      automatic: true,
+      outcome: "sent",
+      recipientName: "Priya Castellano",
+      recipientDetail: null,
+      body: nudgeBody.request_day_before(
+        {
+          id: "demo-x",
+          name: "Priya Castellano",
+          service: "Ceramic Coating",
+          phone: "(555) 010-4410",
+          startTime: new Date(start).toISOString(),
+          createdAt: null,
+        },
+        now - 2 * HOUR,
+      ),
+      sentAt: new Date(now - 2 * HOUR).toISOString(),
+    },
+  ];
+  return [...toOwner, ...texts, ...fromThreads(threads, people)];
 }
 
 function fromThreads(

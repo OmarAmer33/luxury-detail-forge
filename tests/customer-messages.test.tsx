@@ -346,7 +346,7 @@ test("only three files may reach the customer text module", () => {
     "src/routes/api/public/send-booking-email.ts",
     "src/server/messaging/reminders.server.ts",
   ]);
-  // The reminder runner itself is reachable only from its endpoint.
+  // The reminder runner itself is reachable only from the scheduled run.
   const runners = sourceFiles(join(ROOT, "src"))
     .filter((f) => !f.endsWith("reminders.server.ts"))
     .filter((f) =>
@@ -355,7 +355,7 @@ test("only three files may reach the customer text module", () => {
       ),
     )
     .map((f) => f.slice(ROOT.length + 1));
-  expect(runners).toEqual(["src/routes/api/public/customer-reminders.ts"]);
+  expect(runners).toEqual(["src/server/schedule/scheduled-run.server.ts"]);
   // And no other file posts a message to a customer's conversation.
   const posters = sourceFiles(join(ROOT, "src"))
     .filter((f) => readFileSync(f, "utf8").includes("/conversations/messages"))
@@ -364,6 +364,8 @@ test("only three files may reach the customer text module", () => {
   expect(posters).toEqual([
     "src/server/booking/owner-sms.server.ts",
     "src/server/messaging/customer-sms.server.ts",
+    // Texts to the owner himself, never to a customer (tests/owner-nudges.test.tsx).
+    "src/server/nudges/owner-nudge-send.server.ts",
     "src/server/owner/inbox-send.server.ts",
   ]);
   const eslint = readFileSync(join(ROOT, "eslint.config.js"), "utf8");

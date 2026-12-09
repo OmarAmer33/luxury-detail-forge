@@ -16,6 +16,7 @@ import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner
 import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
 import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
+import { ownerWatchStatus } from "@/lib/owner/watch.functions";
 import type { TodayWorkItem } from "@/lib/owner/today-work";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import type { CustomerRef } from "@/lib/owner/customer";
@@ -52,6 +53,12 @@ function TodayPage() {
   const problems = useQuery({
     queryKey: ["owner", "booking-problems"],
     queryFn: () => loadProblems(),
+    enabled: online && search.view !== "calendar",
+  });
+  const loadWatch = useServerFn(ownerWatchStatus);
+  const watch = useQuery({
+    queryKey: ["owner", "watch"],
+    queryFn: () => loadWatch(),
     enabled: online && search.view !== "calendar",
   });
   const q = useQuery({
@@ -124,11 +131,14 @@ function TodayPage() {
           }
           bookingProblems={problems.data ?? []}
           bookingCheckFailed={problems.status === "error"}
+          {...(watch.data ? { watch: watch.data } : {})}
           fetchedAt={q.dataUpdatedAt || null}
           status={q.status}
           offline={!online}
           actions={actions}
-          onRefresh={() => Promise.all([q.refetch(), inbox.refetch(), problems.refetch()])}
+          onRefresh={() =>
+            Promise.all([q.refetch(), inbox.refetch(), problems.refetch(), watch.refetch()])
+          }
           onOpenCustomer={openCustomer}
           onQuote={(r) =>
             navigate({ to: "/app/quotes", search: { inquiry: r.id }, resetScroll: false })

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
+import { useAttention } from "@/lib/owner/use-attention";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock } from "lucide-react";
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
@@ -194,6 +196,9 @@ export function RequestCard({
   onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const label = STATE_LABEL[state];
+  const attention = useAttention();
+  const key = itemKey.request(r.id);
+  const seen = attention.stateOf(key);
   const when = relativeSlot(r.startTime, now);
   const recentlyMissed = state === "past" && now - Date.parse(r.startTime) <= 24 * 60 * 60 * 1000;
   const withinThreeHours = state === "soon" && Date.parse(r.startTime) - now <= 3 * 60 * 60 * 1000;
@@ -206,6 +211,11 @@ export function RequestCard({
     <article
       data-need={r.id}
       data-state={state}
+      {...(seen ? { "data-attention": seen } : {})}
+      // Any button or link on the card counts as him opening it. Just being on screen does not.
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest("button,a")) attention.mark(key);
+      }}
       {...(r.clashesWith?.length ? { "data-clash": "true" } : {})}
       className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-red" : tone}`}
     >
@@ -246,6 +256,7 @@ export function RequestCard({
         </span>
         <span className="shrink-0 text-sm text-section-dark-fg/60">
           Asked {formatAgo(r.createdAt ?? r.startTime, now)}
+          {seen && ` · ${ATTENTION_WORD[seen]}`}
         </span>
       </div>
       <div className="flex min-w-0 items-start justify-between gap-3">

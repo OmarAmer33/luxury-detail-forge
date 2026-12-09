@@ -1,4 +1,11 @@
-import { CheckCircle2, FileText, MessageCircle, Smartphone } from "lucide-react";
+import {
+  AlertTriangle,
+  BellRing,
+  CheckCircle2,
+  FileText,
+  MessageCircle,
+  Smartphone,
+} from "lucide-react";
 import type { SentActivity } from "@/lib/owner/activity";
 import { formatAgo } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
@@ -23,7 +30,8 @@ export function SentView({
         <h1 className="text-3xl font-bold">Sent to customers</h1>
         <p className="mt-1 text-base text-section-dark-fg/70">
           Every message that went to a customer from here, word for word: the ones you sent and the
-          booking texts that go on their own. Newest first.
+          booking texts that go on their own. Texts the app sent to you are here too, marked "To
+          you". Newest first.
         </p>
       </header>
       {status === "pending" && <p className="text-lg">Loading sent messages…</p>}
@@ -43,53 +51,98 @@ export function SentView({
       )}
       {status === "success" && items.length > 0 && (
         <ul className="space-y-3" aria-label="Sent messages">
-          {items.map((item) => (
-            <li key={item.id} className="rounded-2xl border-2 border-border-dark p-4">
-              <div className="flex items-start gap-3">
-                {item.kind === "text" ? (
-                  <Smartphone className="mt-1 h-5 w-5 shrink-0" aria-hidden />
-                ) : item.kind === "reply" ? (
-                  <MessageCircle className="mt-1 h-5 w-5 shrink-0" aria-hidden />
-                ) : (
-                  <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden />
-                )}
-                <div className="min-w-0">
-                  <CustomerName
-                    customer={customerRef({
-                      name: item.recipientName,
-                      phone: item.kind === "quote" ? null : item.recipientDetail,
-                      email: item.kind === "quote" ? item.recipientDetail : null,
-                    })}
-                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-                    className="text-xl"
-                  />
-                  <p className="text-sm text-section-dark-fg/60">
-                    {item.kind === "text"
-                      ? `${item.label ?? "Booking text"} · ${item.automatic ? "sent automatically" : "sent when you tapped"}`
-                      : item.kind === "reply"
-                        ? "Text message"
-                        : "Quote"}{" "}
-                    · {formatAgo(item.sentAt, clock)}
-                  </p>
-                  {item.kind === "text" && item.outcome !== "sent" && (
-                    <p className="text-sm font-bold text-red-soft">
-                      {item.outcome === "failed"
-                        ? "Didn't send. The customer did not get this."
-                        : "Started but never finished. It may not have arrived."}
+          {items.map((item) =>
+            item.kind === "gap" ? (
+              <li
+                key={item.id}
+                data-sent-kind="gap"
+                className="flex items-start gap-3 rounded-2xl border-2 border-red p-4"
+              >
+                <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+                <p className="min-w-0 text-base break-words">
+                  {item.body}{" "}
+                  <span className="text-sm text-section-dark-fg/60">
+                    {formatAgo(item.sentAt, clock)}
+                  </span>
+                </p>
+              </li>
+            ) : item.kind === "nudge" ? (
+              <li
+                key={item.id}
+                data-sent-kind="nudge"
+                className="rounded-2xl border-2 border-border-dark p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <BellRing className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-xl font-bold break-words">
+                      To you, about {item.recipientName}
                     </p>
-                  )}
-                  {item.recipientDetail && (
-                    <p className="text-sm break-words text-section-dark-fg/70">
-                      To {item.recipientDetail}
+                    <p className="text-sm text-section-dark-fg/60">
+                      {item.label ?? "Text to you"} · sent automatically ·{" "}
+                      {formatAgo(item.sentAt, clock)}
                     </p>
-                  )}
+                    {item.outcome !== "sent" && (
+                      <p className="text-sm font-bold text-red-soft">
+                        {item.outcome === "failed"
+                          ? "Didn't send. You did not get this."
+                          : "Started but never finished. It may not have arrived."}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <p className="mt-4 border-t border-border-dark pt-3 text-base whitespace-pre-wrap break-words">
-                {item.body}
-              </p>
-            </li>
-          ))}
+                <p className="mt-4 border-t border-border-dark pt-3 text-base whitespace-pre-wrap break-words">
+                  {item.body}
+                </p>
+              </li>
+            ) : (
+              <li key={item.id} className="rounded-2xl border-2 border-border-dark p-4">
+                <div className="flex items-start gap-3">
+                  {item.kind === "text" ? (
+                    <Smartphone className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+                  ) : item.kind === "reply" ? (
+                    <MessageCircle className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+                  ) : (
+                    <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden />
+                  )}
+                  <div className="min-w-0">
+                    <CustomerName
+                      customer={customerRef({
+                        name: item.recipientName,
+                        phone: item.kind === "quote" ? null : item.recipientDetail,
+                        email: item.kind === "quote" ? item.recipientDetail : null,
+                      })}
+                      {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                      className="text-xl"
+                    />
+                    <p className="text-sm text-section-dark-fg/60">
+                      {item.kind === "text"
+                        ? `${item.label ?? "Booking text"} · ${item.automatic ? "sent automatically" : "sent when you tapped"}`
+                        : item.kind === "reply"
+                          ? "Text message"
+                          : "Quote"}{" "}
+                      · {formatAgo(item.sentAt, clock)}
+                    </p>
+                    {item.kind === "text" && item.outcome !== "sent" && (
+                      <p className="text-sm font-bold text-red-soft">
+                        {item.outcome === "failed"
+                          ? "Didn't send. The customer did not get this."
+                          : "Started but never finished. It may not have arrived."}
+                      </p>
+                    )}
+                    {item.recipientDetail && (
+                      <p className="text-sm break-words text-section-dark-fg/70">
+                        To {item.recipientDetail}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-4 border-t border-border-dark pt-3 text-base whitespace-pre-wrap break-words">
+                  {item.body}
+                </p>
+              </li>
+            ),
+          )}
         </ul>
       )}
     </div>

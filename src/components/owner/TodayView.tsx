@@ -8,6 +8,9 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
+import { useAttention } from "@/lib/owner/use-attention";
+import { watchLine, type WatchStatus } from "@/lib/owner/watch";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { jobState, slotState, type JobState } from "@/lib/owner/urgency";
 import type { Conversation } from "@/lib/owner/inbox";
@@ -60,6 +63,7 @@ export function TodayView({
   workWarning,
   bookingProblems = [],
   bookingCheckFailed = false,
+  watch,
   fetchedAt,
   status,
   offline,
@@ -80,6 +84,8 @@ export function TodayView({
   /** Saved website bookings from the last 7 days that did not fully come through. */
   bookingProblems?: BookingProblem[];
   bookingCheckFailed?: boolean;
+  /** Whether the scheduled check is alive. Says nothing while it is healthy or switched off. */
+  watch?: WatchStatus;
   fetchedAt: number | null;
   status: "pending" | "error" | "success";
   offline: boolean;
@@ -95,6 +101,7 @@ export function TodayView({
   const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const problemLine = bookingProblemLine(bookingProblems);
+  const watchProblem = watchLine(watch, now);
   const dateLine = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     weekday: "long",
@@ -140,6 +147,16 @@ export function TodayView({
           {workWarning && <p className="text-sm text-section-dark-fg/60">{workWarning}</p>}
         </header>
 
+        {watchProblem && (
+          <p
+            role="alert"
+            data-watch-problem
+            className="flex items-start gap-2 rounded-2xl border-2 border-red p-4 text-lg font-bold"
+          >
+            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+            <span className="min-w-0">{watchProblem}</span>
+          </p>
+        )}
         {problemLine && (
           <section
             aria-label="Bookings that didn't come through"
@@ -341,6 +358,17 @@ function WorkCard({
   onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const waitMinutes = Math.max(0, Math.floor((now - Date.parse(item.at)) / 60000));
+  const attention = useAttention();
+  // Chase cards are a suggestion, not something waiting on him, so they carry no state.
+  const key =
+    item.kind === "message"
+      ? itemKey.message(item.id, item.at)
+      : item.kind === "quote"
+        ? itemKey.quote(item.id)
+        : item.kind === "accepted"
+          ? itemKey.accepted(item.id)
+          : null;
+  const seen = key ? attention.stateOf(key) : null;
   const accepted = item.kind === "accepted";
   const message = item.kind === "message";
   const tone = accepted
@@ -367,7 +395,14 @@ function WorkCard({
           ? "Book accepted job"
           : "Write a chase message";
   return (
-    <article data-work={item.id} className={`rounded-2xl border-2 p-4 ${tone}`}>
+    <article
+      data-work={item.id}
+      {...(seen ? { "data-attention": seen } : {})}
+      onClickCapture={(e) => {
+        if (key && (e.target as HTMLElement).closest("button,a")) attention.mark(key);
+      }}
+      className={`rounded-2xl border-2 p-4 ${tone}`}
+    >
       <p className={`flex items-center gap-2 text-sm font-bold ${accepted ? "text-success" : ""}`}>
         {message ? (
           <MessageCircle className="h-4 w-4" aria-hidden />
@@ -375,6 +410,9 @@ function WorkCard({
           <FileText className="h-4 w-4" aria-hidden />
         )}
         {label}
+        {seen && (
+          <span className="font-normal text-section-dark-fg/60">· {ATTENTION_WORD[seen]}</span>
+        )}
       </p>
       <div className="mt-2 flex items-start justify-between gap-3">
         <CustomerName

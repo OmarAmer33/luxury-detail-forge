@@ -153,12 +153,93 @@ export type Database = {
       owner_allowlist: {
         Row: {
           email: string
+          support: boolean
         }
         Insert: {
           email: string
+          support?: boolean
         }
         Update: {
           email?: string
+          support?: boolean
+        }
+        Relationships: []
+      }
+      owner_app_opens: {
+        Row: {
+          last_opened_at: string
+          owner_id: string
+          support: boolean
+        }
+        Insert: {
+          last_opened_at?: string
+          owner_id?: string
+          support?: boolean
+        }
+        Update: {
+          last_opened_at?: string
+          owner_id?: string
+          support?: boolean
+        }
+        Relationships: []
+      }
+      owner_item_opens: {
+        Row: {
+          first_opened_at: string
+          item_key: string
+          owner_id: string
+          support: boolean
+        }
+        Insert: {
+          first_opened_at?: string
+          item_key: string
+          owner_id?: string
+          support?: boolean
+        }
+        Update: {
+          first_opened_at?: string
+          item_key?: string
+          owner_id?: string
+          support?: boolean
+        }
+        Relationships: []
+      }
+      owner_nudges: {
+        Row: {
+          about_name: string
+          body: string
+          created_at: string
+          dedupe_key: string
+          failure: string | null
+          id: string
+          item_key: string
+          rule: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          about_name: string
+          body: string
+          created_at?: string
+          dedupe_key: string
+          failure?: string | null
+          id?: string
+          item_key: string
+          rule: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          about_name?: string
+          body?: string
+          created_at?: string
+          dedupe_key?: string
+          failure?: string | null
+          id?: string
+          item_key?: string
+          rule?: string
+          sent_at?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -348,12 +429,37 @@ export type Database = {
         }
         Relationships: []
       }
+      scheduled_runs: {
+        Row: {
+          finished_at: string | null
+          gap_minutes: number | null
+          id: string
+          started_at: string
+          summary: Json | null
+        }
+        Insert: {
+          finished_at?: string | null
+          gap_minutes?: number | null
+          id?: string
+          started_at?: string
+          summary?: Json | null
+        }
+        Update: {
+          finished_at?: string | null
+          gap_minutes?: number | null
+          id?: string
+          started_at?: string
+          summary?: Json | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       is_owner: { Args: never; Returns: boolean }
+      is_support_owner: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

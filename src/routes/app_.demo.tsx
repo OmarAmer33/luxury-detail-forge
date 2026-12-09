@@ -13,6 +13,8 @@ import { WelcomeView } from "@/components/owner/WelcomeView";
 import { isBucket, moneySummary, type Bucket } from "@/lib/owner/money";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
+import { StaticAttentionProvider } from "@/lib/owner/use-attention";
+import { itemKey } from "@/lib/owner/attention";
 import { QuotesView } from "@/components/owner/QuotesView";
 import { InboxView } from "@/components/owner/InboxView";
 import { CalendarView } from "@/components/owner/CalendarView";
@@ -245,210 +247,217 @@ function DemoPage() {
     else onScreen("today");
   };
   return (
-    <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
-      {screen === "welcome" ? (
-        <WelcomeView textsOn={false} onDone={() => onScreen("today")} />
-      ) : screen === "install" ? (
-        <InstallGuide installed={false} onDone={() => onScreen("account")} />
-      ) : screen === "account" ? (
-        <AccountView
-          email={null}
-          demo
-          onHelp={() => onScreen("welcome")}
-          onInstall={() => onScreen("install")}
-          onSent={() => onScreen("sent")}
-        />
-      ) : screen === "customer" ? (
-        customer ? (
-          <CustomerView
-            customer={customer}
-            now={checkedAt}
-            thread={
-              conversationId ? { access: "ok", messages: threads[conversationId] ?? [] } : null
-            }
-            sourceNote="All invented demo jobs, requests and quotes currently loaded."
-            onBack={back}
+    // Invented: two requests already tapped into, the rest never opened.
+    <StaticAttentionProvider opened={[itemKey.request("demo-2"), itemKey.request("demo-5")]}>
+      <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
+        {screen === "welcome" ? (
+          <WelcomeView textsOn={false} onDone={() => onScreen("today")} />
+        ) : screen === "install" ? (
+          <InstallGuide installed={false} onDone={() => onScreen("account")} />
+        ) : screen === "account" ? (
+          <AccountView
+            email={null}
+            demo
+            onHelp={() => onScreen("welcome")}
+            onInstall={() => onScreen("install")}
+            onSent={() => onScreen("sent")}
           />
-        ) : (
-          <div>
-            <h1 className="text-3xl font-bold">Customer not found</h1>
-            <p className="mt-3 text-lg text-section-dark-fg/70">
-              No demo record matches this customer.
-            </p>
-          </div>
-        )
-      ) : screen === "sent" ? (
-        <SentView
-          items={empty ? [] : sentActivity}
-          now={checkedAt}
-          status="success"
-          onOpenCustomer={openCustomer}
-        />
-      ) : screen === "money" ? (
-        <MoneyView
-          summary={moneySummary(
-            empty
-              ? { wave: { quotes: [], payments: [] }, bookedCount: 0 }
-              : { wave: { quotes, payments }, bookedCount: todayJobs.length },
-            checkedAt,
-          )}
-          onBucket={(b) =>
-            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes", bucket: b }) })
-          }
-        />
-      ) : screen === "inbox" ? (
-        <InboxView
-          conversations={empty ? [] : conversations}
-          now={checkedAt}
-          openQuotes={quotes
-            .filter(
-              (q) => !q.events.some((e) => ["accepted", "declined", "expired"].includes(e.type)),
-            )
-            .map((q) => ({ label: q.service, email: q.email, phone: q.phone ?? null }))}
-          offline={!online}
-          // The demo is preview-only, where reply sending is always off.
-          sendingEnabled={false}
-          onOpenQuote={() =>
-            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) })
-          }
-          onOpenSent={() =>
-            navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "sent" }) })
-          }
-          onOpenCustomer={openCustomer}
-          {...(conversation ? { initialOpenId: conversation } : {})}
-          onInitialOpenUsed={() =>
-            navigate({
-              replace: true,
-              resetScroll: false,
-              search: (p) => ({ ...p, conversation: undefined }),
-            })
-          }
-          actions={{
-            // Local only: demo replies never leave the page.
-            loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
-            sendReply: async () => ({ sent: false, reason: "disabled" }),
-          }}
-        />
-      ) : screen === "quotes" ? (
-        <QuotesView
-          inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
-          quotes={empty ? [] : quotes}
-          map={map}
-          catalog={CATALOG_SNAPSHOT}
-          now={checkedAt}
-          drafts={empty ? [] : drafts}
-          saveDraft={async () => undefined}
-          onOpenCustomer={openCustomer}
-          {...(inquiry ? { openId: inquiry } : {})}
-          onOpenIdUsed={() =>
-            navigate({
-              replace: true,
-              resetScroll: false,
-              search: (p) => ({ ...p, inquiry: undefined }),
-            })
-          }
-          {...(bucket ? { bucket } : {})}
-          onBucketDone={() =>
-            navigate({
-              replace: true,
-              resetScroll: false,
-              search: (p) => ({ ...p, bucket: undefined }),
-            })
-          }
-        />
-      ) : screen === "requests" ? (
-        <RequestsView
-          requests={empty ? [] : requests}
-          status="success"
-          checkedAt={checkedAt}
-          actions={actions}
-          offline={!online}
-          onOpenCustomer={openCustomer}
-        />
-      ) : (
-        <>
-          <TodayViewSwitch
-            calendar={view === "calendar"}
-            onChange={(nextCalendar) =>
+        ) : screen === "customer" ? (
+          customer ? (
+            <CustomerView
+              customer={customer}
+              now={checkedAt}
+              thread={
+                conversationId ? { access: "ok", messages: threads[conversationId] ?? [] } : null
+              }
+              sourceNote="All invented demo jobs, requests and quotes currently loaded."
+              onBack={back}
+            />
+          ) : (
+            <div>
+              <h1 className="text-3xl font-bold">Customer not found</h1>
+              <p className="mt-3 text-lg text-section-dark-fg/70">
+                No demo record matches this customer.
+              </p>
+            </div>
+          )
+        ) : screen === "sent" ? (
+          <SentView
+            items={empty ? [] : sentActivity}
+            now={checkedAt}
+            status="success"
+            onOpenCustomer={openCustomer}
+          />
+        ) : screen === "money" ? (
+          <MoneyView
+            summary={moneySummary(
+              empty
+                ? { wave: { quotes: [], payments: [] }, bookedCount: 0 }
+                : { wave: { quotes, payments }, bookedCount: todayJobs.length },
+              checkedAt,
+            )}
+            onBucket={(b) =>
               navigate({
-                replace: true,
                 resetScroll: false,
-                search: (p) => ({ ...p, view: nextCalendar ? "calendar" : undefined }),
+                search: (p) => ({ ...p, screen: "quotes", bucket: b }),
               })
             }
           />
-          {view === "calendar" ? (
-            <CalendarView
-              jobs={empty ? [] : calendarJobs}
-              requests={empty ? [] : calendarRequests}
-              date={date ?? nyWall(checkedAt).date}
-              mode={mode}
-              now={checkedAt}
-              fetchedAt={checkedAt}
-              status="success"
-              offline={!online}
-              actions={calendarActions}
-              onRefresh={() => undefined}
-              onOpenCustomer={openCustomer}
-              onChange={(nextDate, nextMode) =>
+        ) : screen === "inbox" ? (
+          <InboxView
+            conversations={empty ? [] : conversations}
+            now={checkedAt}
+            openQuotes={quotes
+              .filter(
+                (q) => !q.events.some((e) => ["accepted", "declined", "expired"].includes(e.type)),
+              )
+              .map((q) => ({ label: q.service, email: q.email, phone: q.phone ?? null }))}
+            offline={!online}
+            // The demo is preview-only, where reply sending is always off.
+            sendingEnabled={false}
+            onOpenQuote={() =>
+              navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) })
+            }
+            onOpenSent={() =>
+              navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "sent" }) })
+            }
+            onOpenCustomer={openCustomer}
+            {...(conversation ? { initialOpenId: conversation } : {})}
+            onInitialOpenUsed={() =>
+              navigate({
+                replace: true,
+                resetScroll: false,
+                search: (p) => ({ ...p, conversation: undefined }),
+              })
+            }
+            actions={{
+              // Local only: demo replies never leave the page.
+              loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
+              sendReply: async () => ({ sent: false, reason: "disabled" }),
+            }}
+          />
+        ) : screen === "quotes" ? (
+          <QuotesView
+            inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
+            quotes={empty ? [] : quotes}
+            map={map}
+            catalog={CATALOG_SNAPSHOT}
+            now={checkedAt}
+            drafts={empty ? [] : drafts}
+            saveDraft={async () => undefined}
+            onOpenCustomer={openCustomer}
+            {...(inquiry ? { openId: inquiry } : {})}
+            onOpenIdUsed={() =>
+              navigate({
+                replace: true,
+                resetScroll: false,
+                search: (p) => ({ ...p, inquiry: undefined }),
+              })
+            }
+            {...(bucket ? { bucket } : {})}
+            onBucketDone={() =>
+              navigate({
+                replace: true,
+                resetScroll: false,
+                search: (p) => ({ ...p, bucket: undefined }),
+              })
+            }
+          />
+        ) : screen === "requests" ? (
+          <RequestsView
+            requests={empty ? [] : requests}
+            status="success"
+            checkedAt={checkedAt}
+            actions={actions}
+            offline={!online}
+            onOpenCustomer={openCustomer}
+          />
+        ) : (
+          <>
+            <TodayViewSwitch
+              calendar={view === "calendar"}
+              onChange={(nextCalendar) =>
                 navigate({
+                  replace: true,
                   resetScroll: false,
-                  search: (p) => ({ ...p, date: nextDate, mode: nextMode }),
+                  search: (p) => ({ ...p, view: nextCalendar ? "calendar" : undefined }),
                 })
               }
             />
-          ) : (
-            <TodayView
-              needs={empty ? [] : requests}
-              today={empty ? [] : todayJobs}
-              conversations={empty ? [] : conversations}
-              inquiries={empty ? [] : inquiries}
-              quotes={empty ? [] : quotes}
-              bookingProblems={day === "trouble" ? bookingProblems : []}
-              fetchedAt={checkedAt}
-              status="success"
-              offline={!online}
-              actions={actions}
-              onRefresh={() => undefined}
-              onOpenCustomer={openCustomer}
-              onQuote={(r) =>
-                navigate({
-                  resetScroll: false,
-                  search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }),
-                })
-              }
-              onOpenWork={(item) => {
-                if (item.kind === "message")
+            {view === "calendar" ? (
+              <CalendarView
+                jobs={empty ? [] : calendarJobs}
+                requests={empty ? [] : calendarRequests}
+                date={date ?? nyWall(checkedAt).date}
+                mode={mode}
+                now={checkedAt}
+                fetchedAt={checkedAt}
+                status="success"
+                offline={!online}
+                actions={calendarActions}
+                onRefresh={() => undefined}
+                onOpenCustomer={openCustomer}
+                onChange={(nextDate, nextMode) =>
                   navigate({
                     resetScroll: false,
-                    search: (p) => ({ ...p, screen: "inbox", conversation: item.id }),
-                  });
-                else if (item.kind === "quote")
+                    search: (p) => ({ ...p, date: nextDate, mode: nextMode }),
+                  })
+                }
+              />
+            ) : (
+              <TodayView
+                needs={empty ? [] : requests}
+                today={empty ? [] : todayJobs}
+                conversations={empty ? [] : conversations}
+                inquiries={empty ? [] : inquiries}
+                quotes={empty ? [] : quotes}
+                bookingProblems={day === "trouble" ? bookingProblems : []}
+                fetchedAt={checkedAt}
+                status="success"
+                offline={!online}
+                actions={actions}
+                onRefresh={() => undefined}
+                onOpenCustomer={openCustomer}
+                onQuote={(r) =>
                   navigate({
                     resetScroll: false,
-                    search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }),
-                  });
-                else if (item.kind === "accepted")
-                  navigate({
-                    resetScroll: false,
-                    search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }),
-                  });
-                else navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) });
-              }}
-              requestsLink={
-                <Link
-                  to="/app/demo"
-                  resetScroll={false}
-                  search={(p) => ({ ...p, screen: "requests" })}
-                  className="underline underline-offset-4"
-                >
-                  See older requests →
-                </Link>
-              }
-            />
-          )}
-        </>
-      )}
-    </AppChrome>
+                    search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }),
+                  })
+                }
+                onOpenWork={(item) => {
+                  if (item.kind === "message")
+                    navigate({
+                      resetScroll: false,
+                      search: (p) => ({ ...p, screen: "inbox", conversation: item.id }),
+                    });
+                  else if (item.kind === "quote")
+                    navigate({
+                      resetScroll: false,
+                      search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }),
+                    });
+                  else if (item.kind === "accepted")
+                    navigate({
+                      resetScroll: false,
+                      search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }),
+                    });
+                  else
+                    navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) });
+                }}
+                requestsLink={
+                  <Link
+                    to="/app/demo"
+                    resetScroll={false}
+                    search={(p) => ({ ...p, screen: "requests" })}
+                    className="underline underline-offset-4"
+                  >
+                    See older requests →
+                  </Link>
+                }
+              />
+            )}
+          </>
+        )}
+      </AppChrome>
+    </StaticAttentionProvider>
   );
 }

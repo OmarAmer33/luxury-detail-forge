@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { itemKey } from "@/lib/owner/attention";
+import { useAttention } from "@/lib/owner/use-attention";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -134,6 +136,12 @@ export function QuotesView({
   sentNote?: string;
 }) {
   const [open, setOpen] = useState<Inquiry | null>(null);
+  const attention = useAttention();
+  // Opening the builder for someone is him seeing that they need a quote.
+  useEffect(() => {
+    if (open) attention.mark(itemKey.quote(open.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const [chase, setChase] = useState<SentQuote | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [allSent, setAllSent] = useState(false);
@@ -246,7 +254,14 @@ export function QuotesView({
           <h2 className={heading}>Needs you</h2>
           <ul className="mt-3 space-y-3">
             {accepted.map((q) => (
-              <li key={q.id} className="rounded-2xl border-2 border-success bg-success/5 p-4">
+              <li
+                key={q.id}
+                onClickCapture={(e) => {
+                  if ((e.target as HTMLElement).closest("button,a"))
+                    attention.mark(itemKey.accepted(q.id));
+                }}
+                className="rounded-2xl border-2 border-success bg-success/5 p-4"
+              >
                 <p className="flex items-center gap-2 text-base font-bold text-success">
                   <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> Accepted — book it
                 </p>

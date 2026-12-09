@@ -9,6 +9,8 @@ import {
   PhoneOff,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { itemKey } from "@/lib/owner/attention";
+import { useAttention } from "@/lib/owner/use-attention";
 import {
   cleanReply,
   MAX_REPLY_CHARS,
@@ -91,6 +93,12 @@ export function InboxView({
 }) {
   const clock = useLiveClock(now);
   const [open, setOpen] = useState<Conversation | null>(null);
+  const attention = useAttention();
+  // Opening a waiting customer's thread is him seeing that message.
+  useEffect(() => {
+    if (open?.lastDirection === "inbound") attention.mark(itemKey.message(open.id, open.lastAt));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   useEffect(() => {
     if (!initialOpenId) return;
     setOpen(conversations.find((c) => c.id === initialOpenId) ?? null);

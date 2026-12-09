@@ -1,7 +1,8 @@
 export type SentActivity = {
   id: string;
   /** "text" is a booking text to a customer (confirmation, reminder and so on). */
-  kind: "reply" | "quote" | "text";
+  /** "nudge" is a text the app sent to the owner himself; "gap" is time the check was not running. */
+  kind: "reply" | "quote" | "text" | "nudge" | "gap";
   /** For booking texts: which one, e.g. "Booking confirmed". */
   label?: string;
   /** True when no tap of his sent it (booking received, reminders). */
@@ -45,5 +46,47 @@ export function customerMessageActivity(
     recipientDetail: row.recipient_phone,
     body: row.body,
     sentAt: row.sent_at ?? row.created_at,
+  };
+}
+
+type NudgeRow = {
+  id: string;
+  rule: string;
+  about_name: string;
+  body: string;
+  status: string;
+  created_at: string;
+  sent_at: string | null;
+};
+
+/** A text the app sent to the owner, as a line in the sent record. */
+export function nudgeActivity(row: NudgeRow, labels: Record<string, string>): SentActivity {
+  return {
+    id: `nudge-${row.id}`,
+    kind: "nudge",
+    label: labels[row.rule] ?? "Text to you",
+    automatic: true,
+    outcome: row.status === "sent" ? "sent" : row.status === "failed" ? "failed" : "unknown",
+    recipientName: row.about_name,
+    recipientDetail: null,
+    body: row.body,
+    sentAt: row.sent_at ?? row.created_at,
+  };
+}
+
+/** Time the scheduled check was not running, as a line in the sent record. */
+export function gapActivity(
+  row: { id: string; started_at: string; gap_minutes: number | null },
+  describe: (fromMs: number, toMs: number) => string,
+): SentActivity | null {
+  if (!row.gap_minutes) return null;
+  const to = Date.parse(row.started_at);
+  return {
+    id: `gap-${row.id}`,
+    kind: "gap",
+    recipientName: "",
+    recipientDetail: null,
+    body: describe(to - row.gap_minutes * 60_000, to),
+    sentAt: row.started_at,
   };
 }

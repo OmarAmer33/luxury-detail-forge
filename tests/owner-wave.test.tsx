@@ -1,3 +1,4 @@
+import { ownerNudgesEnabled } from "../src/server/nudges/nudge-switch.server";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -646,12 +647,13 @@ describe("the Wave reader can only read", () => {
   });
 });
 
-describe("the four send locks", () => {
+describe("the send locks", () => {
   const locks = {
     QUOTES_SEND_ENABLED: quoteSendingEnabled,
     REPLIES_SEND_ENABLED: repliesSendingEnabled,
     OWNER_BOOKING_SMS_ENABLED: ownerSmsEnabled,
     CUSTOMER_TEXTS_ENABLED: customerTextsEnabled,
+    OWNER_NUDGES_ENABLED: ownerNudgesEnabled,
   };
   for (const [name, enabled] of Object.entries(locks)) {
     test(`${name}: missing, empty or anything but "true" is off, even on the live site`, () => {
@@ -681,7 +683,7 @@ describe("the four send locks", () => {
         continue;
       }
       expect(s).not.toMatch(
-        /QUOTES_SEND_ENABLED|REPLIES_SEND_ENABLED|OWNER_BOOKING_SMS_ENABLED|CUSTOMER_TEXTS_ENABLED/,
+        /QUOTES_SEND_ENABLED|REPLIES_SEND_ENABLED|OWNER_BOOKING_SMS_ENABLED|CUSTOMER_TEXTS_ENABLED|OWNER_NUDGES_ENABLED/,
       );
     }
   });
