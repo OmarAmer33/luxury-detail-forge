@@ -12,6 +12,9 @@ import {
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { QuotesView } from "@/components/owner/QuotesView";
 import { isBucket, type Bucket } from "@/lib/owner/money";
+import { ownerWaveBooks, ownerWaveCatalog } from "@/lib/owner/wave.functions";
+
+const WAVE_DOWN = "Couldn't read Wave just now";
 
 type Search = { inquiry?: string; bucket?: Bucket };
 
@@ -34,17 +37,35 @@ function QuotesPage() {
   const drafts = useQuery({ queryKey: ["owner", "quote-drafts"], queryFn: () => listDrafts() });
   const requests = useQuery({ queryKey: ["owner", "requests"], queryFn: () => listRequests() });
   const map = useQuery({ queryKey: ["owner", "quote-map"], queryFn: () => loadMap() });
-  if (requests.status === "pending" || map.status === "pending" || drafts.status === "pending")
+  // His real estimates and price list, read from Wave. Nothing is written.
+  const loadBooks = useServerFn(ownerWaveBooks);
+  const loadCatalog = useServerFn(ownerWaveCatalog);
+  const books = useQuery({ queryKey: ["owner", "wave-books"], queryFn: () => loadBooks() });
+  const catalog = useQuery({ queryKey: ["owner", "wave-catalog"], queryFn: () => loadCatalog() });
+  if (
+    requests.status === "pending" ||
+    map.status === "pending" ||
+    drafts.status === "pending" ||
+    books.status === "pending" ||
+    catalog.status === "pending"
+  )
     return <p className="mt-10 text-center text-lg">Loading…</p>;
   if (requests.status === "error" || map.status === "error" || drafts.status === "error")
     return (
       <p className="mt-10 text-center text-lg">Couldn't load quotes. Pull down to try again.</p>
     );
+  // A Wave problem never takes the requests and drafts down with it: the
+  // screen says what couldn't be read and shows no number in its place.
+  const wave = books.data;
+  const prices = catalog.data;
   return (
     <QuotesView
       inquiries={requests.data.map(requestToInquiry)}
-      quotes={[]}
+      quotes={wave?.ok ? wave.quotes : []}
+      notes={wave?.ok ? wave.quoteNotes : []}
       map={map.data}
+      catalog={prices?.ok ? prices.products : {}}
+      {...(prices?.ok ? {} : { catalogNote: prices?.reason ?? WAVE_DOWN })}
       now={Date.now()}
       {...(inquiry ? { openId: inquiry } : {})}
       onOpenIdUsed={() =>
@@ -67,7 +88,11 @@ function QuotesPage() {
       prepareSend={(lines, email) => prepare({ data: { lines, email } })}
       drafts={drafts.data}
       saveDraft={(d) => save({ data: d })}
-      sentNote="Sent quotes appear here once Wave is linked."
+      sentNote={
+        wave?.ok
+          ? "No quotes in Wave yet."
+          : `${wave?.reason ?? WAVE_DOWN}, so your sent quotes can't be shown. Pull down to try again.`
+      }
       onOpenCustomer={(customer: CustomerRef) =>
         navigate({
           to: "/app/customers/$customerId",

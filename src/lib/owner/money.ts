@@ -1,7 +1,7 @@
 // Pure money summary for the Money screen. Never invents a number: a figure
 // whose source is missing says what is missing instead of showing $0.
 import { addDays, nyInstant, nyWall } from "./time";
-import { quoteState, type SentQuote } from "./quotes";
+import { quoteHas, quoteState, type SentQuote } from "./quotes";
 
 /** A figure that can carry money, or says why it can't be shown. A bucket's
  *  figure is always one of these — never a plain count. */
@@ -27,8 +27,10 @@ export const isBucket = (value: unknown): value is Bucket =>
   (BUCKETS as readonly unknown[]).includes(value);
 
 export type MoneySources = {
-  /** Wave data, or null when Wave is not linked. */
-  wave: { quotes: SentQuote[]; payments: Payment[] } | null;
+  /** Wave data, or null when it could not be read. */
+  wave: { quotes: SentQuote[]; payments: Payment[]; notes?: string[] } | null;
+  /** Why Wave could not be read, in his words. Defaults to "not linked". */
+  waveReason?: string;
   /** Jobs confirmed into the diary, as counted by the caller. Diary entries carry no price. */
   bookedCount: number | null;
 };
@@ -43,6 +45,8 @@ export type MoneySummary = {
   accepted: Figure;
   collected: Figure;
   buckets: { bucket: Bucket; figure: MoneyFigure }[];
+  /** Plain sentences about what the books cannot tell us. Shown, never hidden. */
+  notes: string[];
 };
 
 export const WAVE_NOT_LINKED = "Wave isn't linked yet";
@@ -72,9 +76,12 @@ const at = (q: SentQuote, t: string) => {
   return e ? Date.parse(e.at) : null;
 };
 
+/** When the quote was made: written if known, otherwise first sent. */
+export const quotedAt = (q: SentQuote) => at(q, "written") ?? at(q, "sent");
+
 export function bucketOf(q: SentQuote, now: number): Bucket | null {
   const s = quoteState(q, now);
-  if (s === "accepted") return q.events.some((e) => e.type === "invoiced") ? null : "accepted";
+  if (s === "accepted") return quoteHas(q, "invoiced") ? null : "accepted";
   if (s === "expired") return "lapsed";
   if (s === "quiet") return "quiet";
   return "open";
@@ -97,7 +104,7 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
       ? { kind: "missing", reason: BOOKED_NOT_LOADED }
       : { kind: "count", count: src.bookedCount, note: BOOKED_NOTE };
   if (!src.wave) {
-    const missing: MoneyFigure = { kind: "missing", reason: WAVE_NOT_LINKED };
+    const missing: MoneyFigure = { kind: "missing", reason: src.waveReason ?? WAVE_NOT_LINKED };
     return {
       windowStart: date,
       collectedBefore: missing,
@@ -109,9 +116,17 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
         bucket,
         figure: missing,
       })),
+      notes: [],
     };
   }
   const { quotes, payments } = src.wave;
+  // Wave sometimes reports an acceptance without a time. If the quote itself
+  // was written inside the window, it was certainly accepted inside it too.
+  // Otherwise the acceptance can't be placed, so it is named, not counted.
+  const undated = (q: SentQuote) => (q.undated ?? []).includes("accepted");
+  const acceptedInWindow = (q: SentQuote) =>
+    inWeek(at(q, "accepted")) || (undated(q) && inWeek(quotedAt(q)));
+  const unplaced = quotes.filter((q) => undated(q) && !inWeek(quotedAt(q))).length;
   const buckets = BUCKETS.map((bucket) => ({
     bucket,
     figure: fig(bucketQuotes(quotes, bucket, now).map((q) => q.totalCents)),
@@ -130,9 +145,19 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
         .map((p) => p.amountCents),
     ),
     booked,
-    quoted: fig(quotes.filter((q) => inWeek(at(q, "sent"))).map((q) => q.totalCents)),
-    accepted: fig(quotes.filter((q) => inWeek(at(q, "accepted"))).map((q) => q.totalCents)),
+    // A quote counts once, on the day he wrote it — never on the date printed
+    // on it, which he often sets ahead.
+    quoted: fig(quotes.filter((q) => inWeek(quotedAt(q))).map((q) => q.totalCents)),
+    accepted: fig(quotes.filter(acceptedInWindow).map((q) => q.totalCents)),
     collected: fig(payments.filter((p) => inWeek(Date.parse(p.at))).map((p) => p.amountCents)),
     buckets,
+    notes: [
+      ...(src.wave.notes ?? []),
+      ...(unplaced
+        ? [
+            `Wave doesn't say when ${unplaced} older accepted ${unplaced === 1 ? "quote was" : "quotes were"} accepted, so ${unplaced === 1 ? "it isn't" : "they aren't"} in “Accepted”, last 7 days.`,
+          ]
+        : []),
+    ],
   };
 }

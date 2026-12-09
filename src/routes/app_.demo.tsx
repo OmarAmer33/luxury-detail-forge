@@ -24,6 +24,7 @@ import { InstallGuide } from "@/components/owner/InstallGuide";
 import { validCalendarDate, type CalendarMode } from "@/lib/owner/calendar";
 import { nyWall } from "@/lib/owner/time";
 import { requestToInquiry } from "@/lib/owner/quotes";
+import { CATALOG_SNAPSHOT } from "@/lib/owner/quotes-catalog";
 import { useOnline } from "@/lib/owner/use-online";
 import {
   normalizeDemoScreen,
@@ -246,7 +247,7 @@ function DemoPage() {
   return (
     <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
       {screen === "welcome" ? (
-        <WelcomeView onDone={() => onScreen("today")} />
+        <WelcomeView textsOn={false} onDone={() => onScreen("today")} />
       ) : screen === "install" ? (
         <InstallGuide installed={false} onDone={() => onScreen("account")} />
       ) : screen === "account" ? (
@@ -333,6 +334,7 @@ function DemoPage() {
           inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
           quotes={empty ? [] : quotes}
           map={map}
+          catalog={CATALOG_SNAPSHOT}
           now={checkedAt}
           drafts={empty ? [] : drafts}
           saveDraft={async () => undefined}

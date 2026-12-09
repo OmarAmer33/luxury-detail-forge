@@ -15,15 +15,10 @@ const CONVERSATIONS_VERSION = "2021-04-15";
 /** The shop's messaging number every customer text is sent from. */
 export const CUSTOMER_SMS_FROM = "+19083410202";
 export const CUSTOMER_SMS_TIMEOUT_MS = 4000;
-const LIVE_HOSTS = new Set(["topeliteauto.com", "www.topeliteauto.com"]);
-
-export function customerTextsEnabled(
-  flag: string | undefined,
-  host: string | null | undefined,
-): boolean {
-  if (flag !== "true" || !host) return false;
-  return LIVE_HOSTS.has(host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, ""));
-}
+// The switch lives in its own file so a screen can ask "are texts on?"
+// without being able to reach the send path in this one.
+import { customerTextsEnabled } from "./texts-switch.server";
+export { customerTextsEnabled };
 
 export type TextOutcome =
   | { sent: true; body: string }

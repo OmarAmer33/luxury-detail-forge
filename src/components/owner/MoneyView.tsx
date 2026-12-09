@@ -193,6 +193,19 @@ export function MoneyView({
           </li>
         ))}
       </ul>
+
+      {summary.notes.length > 0 && (
+        <section className="mt-8" aria-labelledby="money-limits">
+          <h2 id="money-limits" className="text-xl font-bold">
+            What these numbers leave out
+          </h2>
+          <ul className="mt-2 space-y-2 text-base text-section-dark-fg/80">
+            {summary.notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { WelcomeView } from "@/components/owner/WelcomeView";
 import { WELCOME_SEEN_KEY, safeWelcomeNext } from "@/lib/owner/welcome";
-import { ownerMarkWelcomeSeen } from "@/lib/owner/welcome.functions";
+import { ownerMarkWelcomeSeen, ownerTextsOn } from "@/lib/owner/welcome.functions";
 
 export const Route = createFileRoute("/app/welcome")({
   validateSearch: (s: Record<string, unknown>): { next?: string } =>
@@ -16,8 +17,14 @@ function WelcomePage() {
   const markSeen = useServerFn(ownerMarkWelcomeSeen);
   const { next } = Route.useSearch();
   const [failed, setFailed] = useState(false);
+  const readTexts = useServerFn(ownerTextsOn);
+  const texts = useQuery({ queryKey: ["owner", "texts-on"], queryFn: () => readTexts() });
+  // The promise must be true when he reads it, so wait for the real answer. If
+  // it can't be read, the careful wording is shown: it promises less.
+  if (texts.status === "pending") return <p className="mt-10 text-center text-lg">Loading…</p>;
   return (
     <WelcomeView
+      textsOn={texts.data?.on === true}
       onDone={() => {
         setFailed(false);
         void markSeen()

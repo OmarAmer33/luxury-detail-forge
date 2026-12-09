@@ -1,0 +1,777 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  booksFromWave,
+  catalogFromWave,
+  estimateToQuote,
+  paymentInstant,
+  paymentsFromWave,
+  waveCents,
+  type WaveEstimate,
+  type WaveInvoice,
+  type WavePayment,
+  type WaveProduct,
+} from "../src/lib/owner/wave-map";
+import {
+  STATE_TAX_ID,
+  FORBIDDEN_TAX_IDS,
+  buildDraftLines,
+  quoteHas,
+  quoteState,
+  refreshCatalogLines,
+  sendBlockers,
+  sortQuotes,
+  type MapRow,
+  type QuoteLine,
+  type SentQuote,
+} from "../src/lib/owner/quotes";
+import { bucketOf, moneySummary } from "../src/lib/owner/money";
+import {
+  WAVE_BUSINESS_ID,
+  WAVE_BUSINESS_NAME,
+  WAVE_REASONS,
+  WaveError,
+  assertReadOnly,
+  loadWaveBooks,
+  loadWaveCatalog,
+  waveRead,
+  waveReason,
+  type WaveDeps,
+} from "../src/server/owner/wave.server";
+import { quoteSendingEnabled } from "../src/server/owner/quote-switch.server";
+import { repliesSendingEnabled } from "../src/server/owner/reply-switch.server";
+import { ownerSmsEnabled } from "../src/server/booking/owner-sms.server";
+import { customerTextsEnabled } from "../src/server/messaging/texts-switch.server";
+import { MoneyView } from "../src/components/owner/MoneyView";
+import { QuotesView } from "../src/components/owner/QuotesView";
+import { WELCOME_PROMISE, WelcomeView } from "../src/components/owner/WelcomeView";
+
+// Wednesday 9 Dec 2026, noon in New York.
+const NOW = Date.parse("2026-12-09T17:00:00Z");
+const DAY = 86_400_000;
+
+// Invented customers; the shape is what Wave returns.
+const est = (over: Partial<WaveEstimate> = {}): WaveEstimate => ({
+  id: "e1",
+  estimateNumber: "370",
+  status: "VIEWED",
+  estimateDate: "2026-12-08",
+  dueDate: "2027-01-09",
+  createdAt: "2026-12-08T19:36:00.000Z",
+  lastSentAt: "2026-12-08T19:40:00.000Z",
+  lastViewedAt: "2026-12-08T21:00:00.000Z",
+  total: { value: "218.58" },
+  customer: { name: "Rosa Delgado", email: "rosa@example.com", phone: null, mobile: "9735550142" },
+  items: [{ product: { name: "Elite Full Detail (Cars)" } }, { product: { name: "Engine bay" } }],
+  history: [],
+  payments: [],
+  ...over,
+});
+const pay = (over: Partial<WavePayment> = {}): WavePayment => ({
+  id: "p1",
+  amount: "100",
+  paymentDate: "2026-12-08",
+  createdAt: "2026-12-08T18:00:00.000Z",
+  active: true,
+  state: "PAID",
+  transactionType: "SALE",
+  origin: "CUSTOMER",
+  ...over,
+});
+const skipped = () => ({ drafts: 0, rejected: 0, unreadable: 0 });
+const quote = (over: Partial<WaveEstimate> = {}) => estimateToQuote(est(over), skipped())!;
+
+describe("Wave money", () => {
+  test("thousands separators are stripped before arithmetic", () => {
+    expect(waveCents("1,284.83")).toBe(128483);
+    expect(waveCents("6,130.94")).toBe(613094);
+    expect(waveCents("950")).toBe(95000);
+    expect(waveCents(330)).toBe(33000);
+    expect(waveCents("50.5")).toBe(5050);
+  });
+  test("anything unreadable is no number, never zero", () => {
+    for (const v of ["", "abc", "-5", "1.234", null, undefined]) expect(waveCents(v)).toBeNull();
+  });
+});
+
+describe("a Wave estimate on the Quotes screen", () => {
+  test("carries Wave's own total, number, customer and item names", () => {
+    const q = quote({ total: { value: "1,284.83" } });
+    expect(q.totalCents).toBe(128483);
+    expect(q.number).toBe("370");
+    expect(q.customer).toBe("Rosa Delgado");
+    expect(q.phone).toBe("9735550142");
+    expect(q.service).toBe("Elite Full Detail (Cars) + Engine bay");
+    // Wave holds no vehicle, so none is claimed either way.
+    expect("vehicle" in q).toBe(false);
+  });
+  const cases: [string, Partial<WaveEstimate>, string, boolean][] = [
+    ["SENT", { status: "SENT", lastViewedAt: null }, "sent", false],
+    ["VIEWED", { status: "VIEWED" }, "viewed", false],
+    [
+      "VIEWED with no view time",
+      { status: "VIEWED", lastSentAt: null, lastViewedAt: null },
+      "viewed",
+      false,
+    ],
+    [
+      "ACCEPTED",
+      { status: "ACCEPTED", history: [{ state: "accepted", timestamp: "2026-12-09T01:00:00Z" }] },
+      "accepted",
+      false,
+    ],
+    ["APPROVED with no history", { status: "APPROVED" }, "accepted", false],
+    ["CONVERTED", { status: "CONVERTED" }, "accepted", true],
+    ["EXPIRED", { status: "EXPIRED" }, "expired", false],
+  ];
+  for (const [name, over, state, invoiced] of cases)
+    test(`${name} reads as ${state}${invoiced ? ", invoiced" : ""}`, () => {
+      const q = quote(over);
+      expect(quoteState(q, NOW)).toBe(state as ReturnType<typeof quoteState>);
+      expect(quoteHas(q, "invoiced")).toBe(invoiced);
+    });
+  test("an expired estimate stays expired even if it was once accepted", () => {
+    const q = quote({
+      status: "EXPIRED",
+      history: [{ state: "accepted", timestamp: "2026-11-01T00:00:00Z" }],
+    });
+    expect(quoteState(q, NOW)).toBe("expired");
+  });
+  test("a step Wave reports without a time is undated, never given a guessed time", () => {
+    const q = quote({ status: "APPROVED" });
+    expect(q.undated).toEqual(["accepted"]);
+    expect(q.events.some((e) => e.type === "accepted")).toBe(false);
+    expect(q.events.every((e) => Number.isFinite(Date.parse(e.at)))).toBe(true);
+    expect(quote({ status: "CONVERTED" }).undated).toEqual(["accepted", "invoiced"]);
+  });
+  test("an invoiced estimate is out of 'Accepted, not invoiced'", () => {
+    expect(bucketOf(quote({ status: "CONVERTED" }), NOW)).toBeNull();
+    expect(bucketOf(quote({ status: "APPROVED" }), NOW)).toBe("accepted");
+  });
+  test("drafts, turned-down and deleted estimates are left out and counted", () => {
+    const s = skipped();
+    expect(estimateToQuote(est({ status: "DRAFT" }), s)).toBeNull();
+    expect(estimateToQuote(est({ status: "REJECTED" }), s)).toBeNull();
+    expect(estimateToQuote(est({ status: "DELETED" }), s)).toBeNull();
+    expect(estimateToQuote(est({ total: { value: "n/a" } }), s)).toBeNull();
+    expect(s).toEqual({ drafts: 1, rejected: 1, unreadable: 1 });
+  });
+  test("live quotes sort ahead of invoiced and expired, which go newest first", () => {
+    const list = [
+      quote({
+        id: "old-inv",
+        status: "CONVERTED",
+        createdAt: "2026-06-01T12:00:00Z",
+        lastSentAt: null,
+        lastViewedAt: null,
+      }),
+      quote({
+        id: "exp",
+        status: "EXPIRED",
+        createdAt: "2026-08-01T12:00:00Z",
+        lastSentAt: null,
+        lastViewedAt: null,
+      }),
+      quote({
+        id: "new-inv",
+        status: "CONVERTED",
+        createdAt: "2026-12-01T12:00:00Z",
+        lastSentAt: null,
+        lastViewedAt: null,
+      }),
+      quote({ id: "live", status: "VIEWED" }),
+      quote({ id: "book", status: "APPROVED" }),
+    ];
+    expect(sortQuotes(list, NOW).map((q) => q.id)).toEqual([
+      "book",
+      "live",
+      "exp",
+      "new-inv",
+      "old-inv",
+    ]);
+  });
+});
+
+describe("estimates dated ahead (written 8 Dec, dated 10 Dec)", () => {
+  const ahead = est({
+    id: "ahead",
+    estimateDate: "2026-12-10",
+    createdAt: "2026-12-08T19:36:00.000Z",
+    total: { value: "218.58" },
+  });
+  const quoted = (now: number) => {
+    const { quotes } = booksFromWave([ahead], []);
+    return moneySummary({ wave: { quotes, payments: [] }, bookedCount: null }, now).quoted;
+  };
+  test("it is counted on 8 and 9 Dec, before the date printed on it", () => {
+    for (const now of [Date.parse("2026-12-08T20:00:00Z"), NOW])
+      expect(quoted(now)).toEqual({ kind: "ok", cents: 21858, count: 1 });
+  });
+  test("it is placed by the day it was written, and the printed date is kept for display only", () => {
+    const q = estimateToQuote(ahead, skipped())!;
+    expect(q.events[0]).toEqual({ type: "written", at: "2026-12-08T19:36:00.000Z" });
+    expect(q.printedDate).toBe("2026-12-10");
+    expect(JSON.stringify(q.events)).not.toContain("2026-12-10");
+  });
+  test("across a month of days it is in the window on exactly seven of them: never dropped, never twice", () => {
+    const days: string[] = [];
+    for (let d = 1; d <= 31; d++) {
+      const now = Date.parse(`2026-12-${String(d).padStart(2, "0")}T23:30:00-05:00`);
+      const f = quoted(now);
+      if (f.kind === "ok" && f.count === 1) days.push(String(d));
+      else expect(f).toEqual({ kind: "ok", cents: 0, count: 0 });
+    }
+    expect(days).toEqual(["8", "9", "10", "11", "12", "13", "14"]);
+  });
+  test("an estimate dated back is also placed by the day it was written", () => {
+    const { quotes } = booksFromWave(
+      [est({ estimateDate: "2026-11-01", createdAt: "2026-12-07T15:00:00Z" })],
+      [],
+    );
+    expect(
+      moneySummary({ wave: { quotes, payments: [] }, bookedCount: null }, NOW).quoted,
+    ).toMatchObject({ count: 1 });
+    expect(quotes[0]?.printedDate).toBe("2026-11-01");
+  });
+  test("a draft is not a quote, whatever its date", () => {
+    const { quotes, quoteNotes } = booksFromWave(
+      [est({ status: "DRAFT", estimateDate: "2026-12-10" })],
+      [],
+    );
+    expect(quotes).toEqual([]);
+    expect(quoteNotes.join(" ")).toContain("1 draft in Wave isn");
+  });
+});
+
+describe("money received", () => {
+  test("a deposit and the customer credit Wave repeats on the invoice count once", () => {
+    const deposit = pay({ id: "dep", amount: "50", transactionType: "DEPOSIT", origin: null });
+    const credit = pay({ id: "cred", amount: "50", origin: "ESTIMATE" });
+    const balance = pay({ id: "bal", amount: "408.49" });
+    const invoices: WaveInvoice[] = [{ id: "i1", payments: [credit, balance] }];
+    const { payments, uncounted } = paymentsFromWave([est({ payments: [deposit] })], invoices);
+    expect(payments.map((p) => p.id)).toEqual(["dep", "bal"]);
+    expect(payments.reduce((a, p) => a + p.amountCents, 0)).toBe(45849);
+    expect(uncounted).toBe(0);
+  });
+  test("inactive, unfinished or zero entries are not counted, and that is said", () => {
+    const invoices: WaveInvoice[] = [
+      {
+        id: "i1",
+        payments: [
+          pay({ id: "r", transactionType: "REFUND" }),
+          pay({ id: "x", active: false }),
+          pay({ id: "f", state: "FAILED" }),
+          pay({ id: "z", amount: "0" }),
+          pay({ id: "ok" }),
+        ],
+      },
+    ];
+    const books = booksFromWave([], invoices);
+    expect(books.payments.map((p) => p.id)).toEqual(["ok"]);
+    expect(books.moneyNotes.join(" ")).toContain("4 payment entries in Wave aren");
+  });
+  test("money given back comes off Collected, and that is said", () => {
+    const invoices: WaveInvoice[] = [
+      {
+        id: "i1",
+        payments: [pay({ id: "in", amount: "300" }), pay({ id: "back", amount: "-44.82" })],
+      },
+    ];
+    const books = booksFromWave([], invoices);
+    const s = moneySummary(
+      {
+        wave: { quotes: [], payments: books.payments, notes: books.moneyNotes },
+        bookedCount: null,
+      },
+      NOW,
+    );
+    expect(s.collected).toEqual({ kind: "ok", cents: 25518, count: 2 });
+    expect(s.notes.join(" ")).toContain("1 refund recorded in Wave is taken off Collected");
+  });
+  test("a payment entered today counts straight away, not from midday", () => {
+    const p = pay({ paymentDate: "2026-12-09", createdAt: "2026-12-09T14:05:00.000Z" });
+    expect(paymentInstant(p)).toBe("2026-12-09T14:05:00.000Z");
+    const s = moneySummary(
+      {
+        wave: { quotes: [], payments: paymentsFromWave([], [{ id: "i", payments: [p] }]).payments },
+        bookedCount: null,
+      },
+      Date.parse("2026-12-09T14:10:00Z"),
+    );
+    expect(s.collected).toEqual({ kind: "ok", cents: 10000, count: 1 });
+  });
+  test("a payment dated ahead counts when it was entered, so it is never dropped or seen twice", () => {
+    const p = pay({ paymentDate: "2026-12-20", createdAt: "2026-12-08T18:00:00.000Z" });
+    expect(paymentInstant(p)).toBe("2026-12-08T18:00:00.000Z");
+  });
+  test("a payment dated back counts on the day it is dated", () => {
+    const p = pay({ paymentDate: "2026-12-04", createdAt: "2026-12-08T18:00:00.000Z" });
+    expect(paymentInstant(p)).toBe("2026-12-04T17:00:00.000Z");
+  });
+  test("a payment before the window lands in 'the 7 days before'", () => {
+    const p = pay({
+      paymentDate: "2026-11-30",
+      createdAt: "2026-11-30T18:00:00.000Z",
+      amount: "1,234.83",
+    });
+    const s = moneySummary(
+      {
+        wave: { quotes: [], payments: paymentsFromWave([], [{ id: "i", payments: [p] }]).payments },
+        bookedCount: null,
+      },
+      NOW,
+    );
+    expect(s.collected).toEqual({ kind: "ok", cents: 0, count: 0 });
+    expect(s.collectedBefore).toEqual({ kind: "ok", cents: 123483, count: 1 });
+  });
+});
+
+describe("Money says what Wave cannot answer", () => {
+  test("accepted quotes with no acceptance time are named, not placed in the window", () => {
+    const books = booksFromWave(
+      [
+        est({
+          id: "a",
+          status: "APPROVED",
+          createdAt: "2026-10-01T15:00:00Z",
+          lastSentAt: null,
+          lastViewedAt: null,
+        }),
+        est({
+          id: "b",
+          status: "ACCEPTED",
+          history: [{ state: "accepted", timestamp: "2026-12-08T22:00:00Z" }],
+          total: { value: "400" },
+        }),
+      ],
+      [],
+    );
+    const s = moneySummary(
+      {
+        wave: { quotes: books.quotes, payments: books.payments, notes: books.moneyNotes },
+        bookedCount: null,
+      },
+      NOW,
+    );
+    expect(s.accepted).toEqual({ kind: "ok", cents: 40000, count: 1 });
+    expect(s.notes.join(" ")).toContain(
+      "Wave doesn't say when 1 older accepted quote was accepted",
+    );
+    // Still counted where no date is needed.
+    expect(s.buckets.find((b) => b.bucket === "accepted")?.figure).toMatchObject({ count: 2 });
+    const html = renderToStaticMarkup(<MoneyView summary={s} onBucket={() => {}} />);
+    expect(html).toContain("What these numbers leave out");
+    expect(html).toContain("Money you haven&#x27;t put into Wave isn&#x27;t counted");
+    expect(html).toContain("not the date printed on it");
+  });
+  test("an undated acceptance of a quote written inside the window is counted: it cannot have happened earlier", () => {
+    const books = booksFromWave(
+      [
+        est({
+          id: "today",
+          status: "APPROVED",
+          createdAt: "2026-12-09T16:57:00Z",
+          lastSentAt: null,
+          lastViewedAt: null,
+          total: { value: "693.06" },
+        }),
+      ],
+      [],
+    );
+    const s = moneySummary(
+      { wave: { quotes: books.quotes, payments: [], notes: books.moneyNotes }, bookedCount: null },
+      NOW,
+    );
+    expect(s.accepted).toEqual({ kind: "ok", cents: 69306, count: 1 });
+    expect(s.notes.join(" ")).not.toContain("older accepted");
+  });
+  test("when Wave can't be read every figure gives the reason and no dollar amount", () => {
+    const s = moneySummary(
+      { wave: null, waveReason: WAVE_REASONS.no_access, bookedCount: null },
+      NOW,
+    );
+    const html = renderToStaticMarkup(<MoneyView summary={s} onBucket={() => {}} />);
+    expect(html).toContain("Wave says this app doesn&#x27;t have access to your books");
+    expect(html).not.toContain("$");
+    expect(s.notes).toEqual([]);
+  });
+});
+
+const product = (over: Partial<WaveProduct>): WaveProduct => ({
+  id: "p-car",
+  name: "Elite Full Detail (Cars)",
+  unitPrice: "330",
+  isSold: true,
+  isArchived: false,
+  defaultSalesTaxes: [{ id: STATE_TAX_ID }],
+  ...over,
+});
+const MAP: MapRow[] = [
+  {
+    service: "Full Detail",
+    size: "car",
+    pricing_mode: "auto",
+    wave_product_id: "p-car",
+    label: null,
+  },
+  {
+    service: "Ceramic Coating",
+    size: "car",
+    pricing_mode: "auto",
+    wave_product_id: "p-gone",
+    label: "Ceramic coating",
+  },
+];
+
+describe("the quote builder prices from the real price list", () => {
+  test("price comes from Wave as it is now, with State Tax only", () => {
+    const catalog = catalogFromWave([product({ unitPrice: "1,350" })]);
+    const [line] = buildDraftLines("Full Detail", "car", MAP, catalog);
+    expect(line).toMatchObject({
+      unitCents: 135000,
+      source: "catalog",
+      taxId: STATE_TAX_ID,
+      productId: "p-car",
+    });
+  });
+  test("a card-fee or Amex default tax is never carried onto a line", () => {
+    const catalog = catalogFromWave([
+      product({ defaultSalesTaxes: FORBIDDEN_TAX_IDS.map((id) => ({ id })) }),
+    ]);
+    expect(catalog["p-car"]?.taxed).toBe(false);
+    const [line] = buildDraftLines("Full Detail", "car", MAP, catalog);
+    expect(line?.taxId).toBeNull();
+    expect(JSON.stringify(catalog)).not.toContain(FORBIDDEN_TAX_IDS[0]!);
+  });
+  test("archived, not-for-sale and unpriced products are not in the list", () => {
+    const catalog = catalogFromWave([
+      product({ id: "a", isArchived: true }),
+      product({ id: "b", isSold: false }),
+      product({ id: "c", unitPrice: null }),
+      product({ id: "d" }),
+    ]);
+    expect(Object.keys(catalog)).toEqual(["d"]);
+  });
+  test("a service mapped to a product that is gone has no number and blocks sending", () => {
+    const catalog = catalogFromWave([product({})]);
+    const lines = buildDraftLines("Full Detail + Ceramic Coating", "car", MAP, catalog);
+    expect(lines.map((l) => l.unitCents)).toEqual([33000, null]);
+    expect(lines[1]?.source).toBe("needed");
+    expect(sendBlockers(lines, "rosa@example.com")).toContain("Every line needs a price.");
+  });
+  test("with no price list read, nothing is priced: the snapshot is never a fallback", () => {
+    const lines = buildDraftLines("Full Detail", "car", MAP, {});
+    expect(lines.map((l) => l.unitCents)).toEqual([null]);
+  });
+  const saved: QuoteLine[] = [
+    {
+      key: "l1",
+      productId: "p-car",
+      name: "Elite Full Detail (Cars)",
+      quantity: 1,
+      unitCents: 30000,
+      source: "catalog",
+      taxId: STATE_TAX_ID,
+    },
+    {
+      key: "l2",
+      productId: null,
+      name: "Engine bay",
+      quantity: 1,
+      unitCents: 7500,
+      source: "owner",
+      taxId: STATE_TAX_ID,
+    },
+    {
+      key: "l3",
+      productId: "p-gone",
+      name: "Old product",
+      quantity: 2,
+      unitCents: 9900,
+      source: "catalog",
+      taxId: STATE_TAX_ID,
+    },
+  ];
+  test("a reopened draft takes today's list price, keeps his own price, and drops a price that has gone", () => {
+    const out = refreshCatalogLines(saved, catalogFromWave([product({ unitPrice: "330" })]));
+    expect(out.map((l) => [l.unitCents, l.source])).toEqual([
+      [33000, "catalog"],
+      [7500, "owner"],
+      [null, "needed"],
+    ]);
+    expect(out[2]?.quantity).toBe(2);
+  });
+  test("if the price list can't be read, a reopened draft keeps only the prices he typed", () => {
+    expect(refreshCatalogLines(saved, {}).map((l) => l.unitCents)).toEqual([null, 7500, null]);
+  });
+});
+
+// ---- the reader -------------------------------------------------------------
+
+type Call = {
+  url: string;
+  body: { query: string; variables: Record<string, unknown> };
+  headers: Record<string, string>;
+};
+function fake(answer: (c: Call) => { status?: number; json: unknown }) {
+  const calls: Call[] = [];
+  const deps: WaveDeps = {
+    lovableKey: "lov",
+    connectionKey: "conn",
+    fetch: (async (url: string, init: RequestInit) => {
+      const c = {
+        url,
+        body: JSON.parse(String(init.body)),
+        headers: init.headers as Record<string, string>,
+      };
+      calls.push(c);
+      const a = answer(c);
+      return new Response(JSON.stringify(a.json), { status: a.status ?? 200 });
+    }) as unknown as typeof fetch,
+  };
+  return { deps, calls };
+}
+const pageOf = (key: string, nodes: unknown[], totalPages = 1, name = WAVE_BUSINESS_NAME) => ({
+  json: {
+    data: {
+      business: {
+        name,
+        [key]: { pageInfo: { totalPages }, edges: nodes.map((node) => ({ node })) },
+      },
+    },
+  },
+});
+
+describe("the Wave reader can only read", () => {
+  test("anything that is not a query is refused before the network is touched", async () => {
+    const { deps, calls } = fake(() => ({ json: {} }));
+    for (const doc of [
+      "mutation { estimateCreate(input:{}) { didSucceed } }",
+      "query { a } mutation { b }",
+      "subscription { a }",
+      "{ business { name } }",
+    ]) {
+      expect(() => assertReadOnly(doc)).toThrow();
+      await expect(waveRead(doc, {}, deps)).rejects.toThrow("Wave is read-only here");
+    }
+    expect(calls).toEqual([]);
+  });
+  test("every request it makes is a query for the pinned business, through the gateway", async () => {
+    const { deps, calls } = fake((c) =>
+      c.body.query.includes("estimates(")
+        ? pageOf("estimates", [est()], 3)
+        : c.body.query.includes("invoices(")
+          ? pageOf("invoices", [{ id: "i", payments: [pay()] }], 2)
+          : pageOf("products", [product({})], 2),
+    );
+    const books = await loadWaveBooks(deps);
+    const catalog = await loadWaveCatalog(deps);
+    expect(books.quotes.length).toBe(3);
+    expect(books.payments.length).toBe(2);
+    expect(Object.keys(catalog)).toEqual(["p-car"]);
+    expect(calls.length).toBe(3 + 2 + 2);
+    for (const c of calls) {
+      expect(c.url).toBe("https://connector-gateway.lovable.dev/waveapps/graphql/public");
+      expect(c.body.query.trimStart().startsWith("query")).toBe(true);
+      expect(c.body.query).not.toMatch(
+        /\bmutation\b|[a-z](Create|Send|Patch|Delete|Approve|Archive)\b/,
+      );
+      expect(c.body.variables["id"]).toBe(WAVE_BUSINESS_ID);
+      expect(c.headers["Authorization"]).toBe("Bearer lov");
+      expect(c.headers["X-Connection-Api-Key"]).toBe("conn");
+    }
+    expect(
+      calls
+        .filter((c) => c.body.query.includes("estimates("))
+        .map((c) => c.body.variables["page"])
+        .sort(),
+    ).toEqual([1, 2, 3]);
+  });
+  test("a different business is refused rather than shown as his", async () => {
+    const { deps } = fake(() => pageOf("estimates", [est()], 1, "Someone Else LLC"));
+    await expect(loadWaveBooks(deps)).rejects.toMatchObject({ kind: "wrong_business" });
+  });
+  test("missing keys, no access and failures each give their own plain reason", async () => {
+    await expect(
+      waveRead("query { a }", {}, { fetch, lovableKey: undefined, connectionKey: "c" }),
+    ).rejects.toMatchObject({ kind: "not_linked" });
+    for (const status of [401, 403]) {
+      const { deps } = fake(() => ({ status, json: {} }));
+      await expect(waveRead("query { a }", {}, deps)).rejects.toMatchObject({ kind: "no_access" });
+    }
+    const down = fake(() => ({ status: 502, json: {} }));
+    await expect(waveRead("query { a }", {}, down.deps)).rejects.toMatchObject({
+      kind: "unreachable",
+    });
+    const gql = fake(() => ({ json: { errors: [{ message: "bad" }] } }));
+    await expect(waveRead("query { a }", {}, gql.deps)).rejects.toMatchObject({
+      kind: "unreachable",
+    });
+    const thrown: WaveDeps = {
+      lovableKey: "l",
+      connectionKey: "c",
+      fetch: (async () => {
+        throw new Error("net");
+      }) as unknown as typeof fetch,
+    };
+    await expect(waveRead("query { a }", {}, thrown)).rejects.toMatchObject({
+      kind: "unreachable",
+    });
+    expect(waveReason(new WaveError("no_access"))).toBe(
+      "Wave says this app doesn't have access to your books",
+    );
+    expect(waveReason(new Error("x"))).toBe("Couldn't read Wave just now");
+  });
+  test("the reader holds no write, and both screen reads check the owner first", () => {
+    const reader = readFileSync("src/server/owner/wave.server.ts", "utf8");
+    expect(reader).not.toMatch(
+      /quote-send|estimateCreate|estimateSend|didSucceed|method:\s*"(PUT|PATCH|DELETE)"/,
+    );
+    const fns = readFileSync("src/lib/owner/wave.functions.ts", "utf8");
+    expect(fns.match(/await assertOwner\(context\.supabase\)/g)?.length).toBe(2);
+    expect(fns.match(/requireSupabaseAuth\]/g)?.length).toBe(2);
+    expect(fns).not.toContain("quote-send");
+  });
+  test("the real pages read Wave and the fixture price list stays in the demo only", () => {
+    const quotes = readFileSync("src/routes/app.quotes.tsx", "utf8");
+    const money = readFileSync("src/routes/app.money.tsx", "utf8");
+    expect(quotes).toContain("ownerWaveBooks");
+    expect(quotes).toContain("ownerWaveCatalog");
+    expect(money).toContain("ownerWaveBooks");
+    for (const s of [quotes, money]) expect(s).not.toMatch(/CATALOG_SNAPSHOT|demo-fixtures/);
+    expect(quotes).not.toContain("quotes={[]}");
+    expect(money).not.toContain("wave: null, bookedCount: null }, Date.now()");
+  });
+});
+
+describe("the four send locks", () => {
+  const locks = {
+    QUOTES_SEND_ENABLED: quoteSendingEnabled,
+    REPLIES_SEND_ENABLED: repliesSendingEnabled,
+    OWNER_BOOKING_SMS_ENABLED: ownerSmsEnabled,
+    CUSTOMER_TEXTS_ENABLED: customerTextsEnabled,
+  };
+  for (const [name, enabled] of Object.entries(locks)) {
+    test(`${name}: missing, empty or anything but "true" is off, even on the live site`, () => {
+      for (const flag of [undefined, "", "TRUE", "1", "yes", "on", " true", "false"])
+        expect(enabled(flag, "topeliteauto.com")).toBe(false);
+    });
+    test(`${name}: "true" is still off on every address but the live site`, () => {
+      for (const host of [
+        "id-preview-1--1f172757-97e6-47a0-82b8-6b4008559e2e.lovable.app",
+        "top-elite-auto.lovable.app",
+        "localhost",
+        "",
+        null,
+        undefined,
+      ])
+        expect(enabled("true", host)).toBe(false);
+      expect(enabled("true", "topeliteauto.com")).toBe(true);
+      expect(enabled("true", "www.topeliteauto.com")).toBe(true);
+    });
+  }
+  test("no switch is set in a committed file", () => {
+    for (const f of [".env", "wrangler.jsonc", "lovable.toml"]) {
+      let s = "";
+      try {
+        s = readFileSync(f, "utf8");
+      } catch {
+        continue;
+      }
+      expect(s).not.toMatch(
+        /QUOTES_SEND_ENABLED|REPLIES_SEND_ENABLED|OWNER_BOOKING_SMS_ENABLED|CUSTOMER_TEXTS_ENABLED/,
+      );
+    }
+  });
+  test("asking whether texts are on cannot reach the send path", () => {
+    const sw = readFileSync("src/server/messaging/texts-switch.server.ts", "utf8");
+    expect(sw).not.toMatch(/import |fetch\(/);
+    expect(readFileSync("src/lib/owner/welcome.functions.ts", "utf8")).not.toContain(
+      "customer-sms.server",
+    );
+  });
+});
+
+describe("the first-run promise is true whichever way the switch is", () => {
+  const html = (textsOn: boolean) =>
+    renderToStaticMarkup(<WelcomeView textsOn={textsOn} onDone={() => {}} />);
+  test("the old blanket promise is gone", () => {
+    for (const on of [true, false])
+      expect(html(on)).not.toContain("Nothing goes to a customer unless you tap Send");
+  });
+  test("while texts are off it does not claim any text is sent", () => {
+    const h = html(false);
+    expect(h).toContain("Right now this app sends nothing to a customer by itself");
+    expect(h).toContain("does not text them yet");
+    expect(h).not.toContain("go out on their own");
+  });
+  test("once texts are on it says which go on their own, and to whom", () => {
+    const h = html(true);
+    expect(h).toContain("Booking texts go out on their own");
+    expect(h).toContain("a reminder the day before and that morning");
+    expect(h).toContain("Only to customers who asked for texts");
+    expect(h).not.toContain("sends nothing to a customer by itself");
+  });
+  test("both say a price never goes without him, and where every message is listed", () => {
+    for (const on of [true, false]) {
+      const h = html(on);
+      expect(h).toContain("A price never goes to a customer unless you tap Send.");
+      expect(h).toContain("Messages sent to customers");
+    }
+    expect(WELCOME_PROMISE.textsOn.length).toBe(3);
+    expect(WELCOME_PROMISE.textsOff.length).toBe(3);
+  });
+  test("it never names a vendor", () => {
+    for (const on of [true, false])
+      expect(html(on)).not.toMatch(/GoHighLevel|HighLevel|LeadConnector|Lovable|Supabase/i);
+  });
+});
+
+describe("Quotes with real estimates", () => {
+  const many: SentQuote[] = Array.from({ length: 30 }, (_, i) =>
+    quote({
+      id: `x${i}`,
+      estimateNumber: String(100 + i),
+      status: i % 2 ? "EXPIRED" : "CONVERTED",
+      createdAt: new Date(NOW - (40 + i) * DAY).toISOString(),
+      lastSentAt: null,
+      lastViewedAt: null,
+    }),
+  );
+  const liveQ = quote({ id: "live", estimateNumber: "370", status: "VIEWED" });
+  const render = (extra: Partial<Parameters<typeof QuotesView>[0]> = {}) =>
+    renderToStaticMarkup(
+      <QuotesView
+        inquiries={[]}
+        quotes={[...many, liveQ, quote({ id: "book", estimateNumber: "371", status: "APPROVED" })]}
+        map={MAP}
+        catalog={{}}
+        now={NOW}
+        notes={["3 drafts in Wave aren't shown here — they haven't gone to a customer."]}
+        {...extra}
+      />,
+    );
+  test("every live quote shows; invoiced and expired show the newest ten with a way to see the rest", () => {
+    const h = render();
+    expect(h).toContain("32 total");
+    expect(h).toContain("12 shown");
+    expect(h).toContain("Show the other 20 invoiced or expired quotes");
+    expect(h).toContain("No. 370");
+    expect(h).toContain("No. 100");
+    expect(h).not.toContain("No. 129");
+  });
+  test("what Wave doesn't hold is said, and no vehicle is claimed", () => {
+    const h = render();
+    expect(h).toContain("3 drafts in Wave aren&#x27;t shown here");
+    expect(h).not.toContain("Vehicle not given");
+  });
+  test("a big money bucket shows the biggest twenty with a way to see the rest", () => {
+    const h = render({ bucket: "lapsed" });
+    expect(h).toContain("Expired — biggest first");
+    expect(h).not.toContain("Show the other 0");
+    const more = Array.from({ length: 25 }, (_, i) => quote({ id: `e${i}`, status: "EXPIRED" }));
+    expect(render({ bucket: "lapsed", quotes: more })).toContain("Show the other 5");
+  });
+});

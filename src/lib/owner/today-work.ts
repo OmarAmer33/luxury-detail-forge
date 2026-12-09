@@ -1,6 +1,6 @@
 import type { Conversation } from "./inbox";
 import { waitingMinutes } from "./inbox";
-import { quoteState, type Inquiry, type SentQuote } from "./quotes";
+import { quoteHas, quoteState, type Inquiry, type SentQuote } from "./quotes";
 import type { OwnerRequest } from "./types";
 
 export const TODAY_ELAPSED_LIMIT_MS = 48 * 60 * 60 * 1000;
@@ -67,7 +67,7 @@ export function todayWorkItems(
   const actionableQuotes: TodayWorkItem[] = input.quotes
     .filter(
       (q) =>
-        (quoteState(q, now) === "accepted" && !q.events.some((e) => e.type === "invoiced")) ||
+        (quoteState(q, now) === "accepted" && !quoteHas(q, "invoiced")) ||
         quoteState(q, now) === "quiet",
     )
     .map((q) => ({

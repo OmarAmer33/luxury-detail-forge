@@ -125,6 +125,24 @@ export function buildDraftLines(
   });
 }
 
+/**
+ * A saved draft is re-priced from today's price list when it is reopened: a
+ * list price that has changed is updated, and one that has gone from the list
+ * goes back to "Price needed". Prices he typed himself are never touched.
+ */
+export function refreshCatalogLines(
+  lines: QuoteLine[],
+  catalog: Record<string, CatalogProduct>,
+): QuoteLine[] {
+  return lines.map((l) => {
+    if (l.source !== "catalog") return l;
+    const p = l.productId ? catalog[l.productId] : undefined;
+    const cents = p ? toCents(p.unitPrice) : null;
+    if (!p || cents === null) return { ...l, unitCents: null, source: "needed" };
+    return { ...l, name: p.name, unitCents: cents, taxId: p.taxed ? STATE_TAX_ID : null };
+  });
+}
+
 // ---- Editing ---------------------------------------------------------------
 
 export function nextKey(lines: QuoteLine[]): string {
@@ -220,7 +238,8 @@ export function requestToInquiry(r: OwnerRequest): Inquiry {
 // ---- Tracking --------------------------------------------------------------
 
 export type QuoteEvent = {
-  type: "sent" | "viewed" | "accepted" | "invoiced" | "expired";
+  /** "written" is when he made the quote; it may never have been emailed. */
+  type: "written" | "sent" | "viewed" | "accepted" | "invoiced" | "expired";
   at: string;
 };
 export type SentQuote = {
@@ -234,24 +253,50 @@ export type SentQuote = {
   totalCents: number;
   dueDate: string; // YYYY-MM-DD
   events: QuoteEvent[];
+  /** Things Wave says happened without saying when. They set the state but
+   *  never count in a dated window: a guessed date is a made-up number. */
+  undated?: QuoteEvent["type"][];
+  /** The date printed on the estimate, when it differs from the day it was written. */
+  printedDate?: string;
 };
 export type QuoteState = "accepted" | "expired" | "quiet" | "viewed" | "sent";
 
 const DAY = 86_400_000;
 
+/** True when the quote has reached this step, dated or not. */
+export function quoteHas(q: SentQuote, t: QuoteEvent["type"]): boolean {
+  return q.events.some((e) => e.type === t) || (q.undated ?? []).includes(t);
+}
+
+/** Latest dated thing that happened to the quote. */
+export function lastActivity(q: SentQuote): number {
+  return Math.max(...q.events.map((e) => Date.parse(e.at)));
+}
+
+/** Invoiced or expired: nothing left for him to do with it. */
+export function isFinished(q: SentQuote, now: number): boolean {
+  return quoteHas(q, "invoiced") || quoteState(q, now) === "expired";
+}
+
 export function quoteState(q: SentQuote, now: number): QuoteState {
-  const has = (t: QuoteEvent["type"]) => q.events.some((e) => e.type === t);
+  const has = (t: QuoteEvent["type"]) => quoteHas(q, t);
   if (has("accepted")) return "accepted";
   if (has("expired") || Date.parse(`${q.dueDate}T23:59:59-05:00`) < now) return "expired";
-  const last = Math.max(...q.events.map((e) => Date.parse(e.at)));
+  const last = lastActivity(q);
   if (now - last >= QUIET_AFTER_DAYS * DAY) return "quiet";
   return has("viewed") ? "viewed" : "sent";
 }
 
 const ORDER: Record<QuoteState, number> = { accepted: 0, quiet: 1, viewed: 2, sent: 3, expired: 4 };
 
+/** Live quotes first in action order; invoiced and expired last, newest first. */
 export function sortQuotes(qs: SentQuote[], now: number): SentQuote[] {
-  return [...qs].sort((a, b) => ORDER[quoteState(a, now)] - ORDER[quoteState(b, now)]);
+  const rank = (q: SentQuote) => (quoteHas(q, "invoiced") ? 5 : ORDER[quoteState(q, now)]);
+  return [...qs].sort((a, b) => {
+    const d = rank(a) - rank(b);
+    if (d !== 0 || rank(a) < 4) return d;
+    return lastActivity(b) - lastActivity(a);
+  });
 }
 
 export function chaseList(qs: SentQuote[], now: number): SentQuote[] {

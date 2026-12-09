@@ -314,12 +314,19 @@ test("nothing in the app imports the send module", () => {
   expect(hits).toEqual([]);
 });
 
-test("no owner code can write to Wave yet", () => {
+// Wave is now read. One file may name the Wave connection, and it may only
+// ask questions; no owner file anywhere may contain a write.
+const WAVE_READER = "src/server/owner/wave.server.ts";
+test("no owner code can write to Wave: one read-only file names it, nothing writes", () => {
   for (const f of srcFiles().filter((f) => /src\/(server|lib|components)\/owner\//.test(f))) {
     const s = readFileSync(f, "utf8");
+    const reader = relative(ROOT, f) === WAVE_READER;
     expect({
       f,
-      hit: /waveapps|gql\.waveapps|estimateSend|estimateCreate|\bmutation\s*[{(A-Za-z]/.test(s),
-    }).toEqual({ f, hit: false });
+      hit: /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|\bmutation\s*[{(A-Za-z]/.test(
+        s,
+      ),
+      names: !reader && /waveapps/.test(s),
+    }).toEqual({ f, hit: false, names: false });
   }
 });

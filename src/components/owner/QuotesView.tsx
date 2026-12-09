@@ -20,7 +20,11 @@ import {
   chaseMessage,
   formatCents,
   guessSize,
+  isFinished,
+  lastActivity,
+  quoteHas,
   quoteState,
+  refreshCatalogLines,
   removeLine,
   sendBlockers,
   setPrice,
@@ -29,6 +33,7 @@ import {
   SIZES,
   sortQuotes,
   totals,
+  type CatalogProduct,
   type Inquiry,
   type MapRow,
   type QuoteEvent,
@@ -71,7 +76,11 @@ const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls: strin
   sent: { label: "Sent", icon: Send, cls: "border-border-dark" },
   expired: { label: "Expired", icon: XCircle, cls: "border-border-dark opacity-75" },
 };
+/** How many invoiced/expired quotes are listed before he asks for the rest. */
+const FINISHED_SHOWN = 10;
+const BUCKET_SHOWN = 20;
 const EVENT_LABEL: Record<QuoteEvent["type"], string> = {
+  written: "Written",
   sent: "Sent",
   viewed: "Viewed by customer",
   accepted: "Accepted",
@@ -87,6 +96,9 @@ export function QuotesView({
   inquiries,
   quotes,
   map,
+  catalog,
+  catalogNote,
+  notes = [],
   now,
   openId,
   prepareSend,
@@ -110,6 +122,12 @@ export function QuotesView({
   inquiries: Inquiry[];
   quotes: SentQuote[];
   map: MapRow[];
+  /** His price list. The builder prices from this and nothing else. */
+  catalog: Record<string, CatalogProduct>;
+  /** Why the price list is empty, when it could not be read. */
+  catalogNote?: string;
+  /** Plain sentences about what the books don't hold. */
+  notes?: string[];
   now: number;
   openId?: string;
   prepareSend?: PrepareSend;
@@ -118,6 +136,8 @@ export function QuotesView({
   const [open, setOpen] = useState<Inquiry | null>(null);
   const [chase, setChase] = useState<SentQuote | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [allSent, setAllSent] = useState(false);
+  const [allBucket, setAllBucket] = useState(false);
   // Latest known draft per inquiry, kept current as he edits so reopening is instant.
   const [local, setLocal] = useState<Record<string, SavedDraft>>(() =>
     Object.fromEntries(drafts.map((d) => [d.inquiryId, d])),
@@ -142,8 +162,18 @@ export function QuotesView({
   const clock = useLiveClock(now);
   const sorted = sortQuotes(quotes, clock);
   const accepted = sorted.filter(
-    (q) => quoteState(q, clock) === "accepted" && !q.events.some((e) => e.type === "invoiced"),
+    (q) => quoteState(q, clock) === "accepted" && !quoteHas(q, "invoiced"),
   );
+  // Everything live is always listed. Invoiced and expired quotes need nothing
+  // from him, so only the newest few show until he asks for the rest.
+  const live = sorted.filter((q) => !isFinished(q, clock));
+  const finished = sorted
+    .filter((q) => isFinished(q, clock))
+    .sort((a, b) => lastActivity(b) - lastActivity(a));
+  const hiddenSent = allSent ? 0 : Math.max(0, finished.length - FINISHED_SHOWN);
+  const sentShown = [...live, ...(hiddenSent ? finished.slice(0, FINISHED_SHOWN) : finished)];
+  const inBucket = bucket ? bucketQuotes(quotes, bucket, clock) : [];
+  const hiddenBucket = allBucket ? 0 : Math.max(0, inBucket.length - BUCKET_SHOWN);
   const toChase = chaseList(quotes, clock);
   const actionCount = inquiries.length + accepted.length + toChase.length;
 
@@ -171,13 +201,13 @@ export function QuotesView({
               </button>
             )}
           </div>
-          {bucketQuotes(quotes, bucket, clock).length === 0 ? (
+          {inBucket.length === 0 ? (
             <p className="mt-3 text-lg">
               {quotes.length === 0 && sentNote ? sentNote : "None right now."}
             </p>
           ) : (
             <ul className="mt-3 space-y-3">
-              {bucketQuotes(quotes, bucket, clock).map((q) => (
+              {(hiddenBucket ? inBucket.slice(0, BUCKET_SHOWN) : inBucket).map((q) => (
                 <li
                   key={q.id}
                   className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border-2 border-border-dark p-4"
@@ -198,6 +228,15 @@ export function QuotesView({
                 </li>
               ))}
             </ul>
+          )}
+          {hiddenBucket > 0 && (
+            <button
+              type="button"
+              onClick={() => setAllBucket(true)}
+              className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+            >
+              Show the other {hiddenBucket}
+            </button>
           )}
         </section>
       )}
@@ -220,9 +259,11 @@ export function QuotesView({
                   <CallButton name={q.customer} phone={q.phone ?? null} />
                 </div>
                 <p className="text-base text-section-dark-fg/80">{q.service}</p>
-                <p className="text-base text-section-dark-fg/70">
-                  {q.vehicle ?? "Vehicle not given"}
-                </p>
+                {q.vehicle !== undefined && (
+                  <p className="text-base text-section-dark-fg/70">
+                    {q.vehicle ?? "Vehicle not given"}
+                  </p>
+                )}
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
               </li>
             ))}
@@ -286,10 +327,7 @@ export function QuotesView({
             <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
               <p className="flex items-center gap-2 text-base font-bold">
                 <Hourglass className="h-5 w-5 shrink-0" aria-hidden /> No reply for{" "}
-                {Math.floor(
-                  (clock - Math.max(...q.events.map((e) => Date.parse(e.at)))) / 86_400_000,
-                )}{" "}
-                days
+                {Math.floor((clock - lastActivity(q)) / 86_400_000)} days
               </p>
               <div className="mt-2 flex items-start justify-between gap-3">
                 <CustomerName
@@ -300,9 +338,11 @@ export function QuotesView({
                 <CallButton name={q.customer} phone={q.phone ?? null} />
               </div>
               <p className="text-base text-section-dark-fg/80">{q.service}</p>
-              <p className="text-base text-section-dark-fg/70">
-                {q.vehicle ?? "Vehicle not given"}
-              </p>
+              {q.vehicle !== undefined && (
+                <p className="text-base text-section-dark-fg/70">
+                  {q.vehicle ?? "Vehicle not given"}
+                </p>
+              )}
               <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
               <BigButton variant="ghost" className="mt-3" onClick={() => setChase(q)}>
                 Write a chase message
@@ -314,10 +354,17 @@ export function QuotesView({
 
       <h2 className={heading}>Sent quotes</h2>
       {sorted.length === 0 && <p className="mt-3 text-lg">{sentNote ?? "No quotes sent yet."}</p>}
-      <p className="mt-1 text-sm text-section-dark-fg/60">{sorted.length} total · all shown</p>
+      <p className="mt-1 text-sm text-section-dark-fg/60">
+        {sorted.length} total · {hiddenSent ? `${sentShown.length} shown` : "all shown"}
+      </p>
+      {notes.map((n) => (
+        <p key={n} className="mt-2 text-sm text-section-dark-fg/70">
+          {n}
+        </p>
+      ))}
       <ul className="mt-3 space-y-3">
-        {sorted.map((q) => {
-          const ui = q.events.some((e) => e.type === "invoiced")
+        {sentShown.map((q) => {
+          const ui = quoteHas(q, "invoiced")
             ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-success" }
             : STATE_UI[quoteState(q, clock)];
           const isOpen = expanded === q.id;
@@ -340,10 +387,15 @@ export function QuotesView({
                 onClick={() => setExpanded(isOpen ? null : q.id)}
                 className="mt-2 w-full text-left"
               >
-                <span className="block text-base text-section-dark-fg/80">{q.service}</span>
-                <span className="block text-base text-section-dark-fg/70">
-                  {q.vehicle ?? "Vehicle not given"}
+                <span className="block text-base text-section-dark-fg/80">
+                  {q.number ? `No. ${q.number} · ` : ""}
+                  {q.service}
                 </span>
+                {q.vehicle !== undefined && (
+                  <span className="block text-base text-section-dark-fg/70">
+                    {q.vehicle ?? "Vehicle not given"}
+                  </span>
+                )}
                 <span className="mt-2 flex items-center gap-2 text-base font-bold">
                   <ui.icon className="h-5 w-5 shrink-0" aria-hidden /> {ui.label}
                 </span>
@@ -359,18 +411,40 @@ export function QuotesView({
                       <span className="text-section-dark-fg/60"> · {formatAgo(e.at, clock)}</span>
                     </li>
                   ))}
+                  {(q.undated ?? []).map((t) => (
+                    <li key={t} className="py-1.5 text-base">
+                      <span className="font-semibold">{EVENT_LABEL[t]}</span>
+                      <span className="text-section-dark-fg/60"> · Wave doesn't say when</span>
+                    </li>
+                  ))}
+                  {q.printedDate && (
+                    <li className="py-1.5 text-base text-section-dark-fg/60">
+                      Dated {q.printedDate} on the estimate
+                    </li>
+                  )}
                 </ol>
               )}
             </li>
           );
         })}
       </ul>
+      {hiddenSent > 0 && (
+        <button
+          type="button"
+          onClick={() => setAllSent(true)}
+          className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+        >
+          Show the other {hiddenSent} invoiced or expired quotes
+        </button>
+      )}
 
       {open && (
         <DraftSheet
           key={open.id}
           inquiry={open}
           map={map}
+          catalog={catalog}
+          catalogNote={catalogNote}
           prepareSend={prepareSend}
           draft={local[open.id] ?? null}
           onSaved={(d) => setLocal((cur) => ({ ...cur, [d.inquiryId]: d }))}
@@ -419,6 +493,8 @@ function ChaseBody({ q }: { q: SentQuote }) {
 function DraftSheet({
   inquiry,
   map,
+  catalog,
+  catalogNote,
   prepareSend,
   onClose,
   draft,
@@ -427,6 +503,8 @@ function DraftSheet({
 }: {
   inquiry: Inquiry;
   map: MapRow[];
+  catalog: Record<string, CatalogProduct>;
+  catalogNote?: string | undefined;
   prepareSend?: PrepareSend | undefined;
   onClose: () => void;
   draft: SavedDraft | null;
@@ -435,7 +513,10 @@ function DraftSheet({
 }) {
   const guess = guessSize(inquiry.vehicle);
   const [size, setSize] = useState<VehicleSize | null>(draft?.size ?? null);
-  const [lines, setLines] = useState<QuoteLine[]>(draft?.lines ?? []);
+  // A saved draft is re-priced from today's price list as it opens.
+  const [lines, setLines] = useState<QuoteLine[]>(() =>
+    draft ? refreshCatalogLines(draft.lines, catalog) : [],
+  );
   const [saved, setSaved] = useState<{ at: number | null; state: "idle" | "saving" | "error" }>({
     at: draft ? Date.parse(draft.updatedAt) : null,
     state: "idle",
@@ -488,7 +569,7 @@ function DraftSheet({
   const [prep, setPrep] = useState<"idle" | "ready" | "failed">("idle");
   const pick = (s: VehicleSize) => {
     setSize(s);
-    setLines(buildDraftLines(inquiry.service, s, map));
+    setLines(buildDraftLines(inquiry.service, s, map, catalog));
   };
   const t = totals(lines);
   const blockers = sendBlockers(lines, inquiry.email);
@@ -550,6 +631,11 @@ function DraftSheet({
       )}
       <p className="text-base break-words">{inquiry.service}</p>
       <p className="text-base text-section-dark-fg/70">{inquiry.vehicle ?? "No vehicle given"}</p>
+      {catalogNote && (
+        <p role="status" className="mt-3 rounded-xl border-2 border-border-dark p-3 text-base">
+          {catalogNote}, so no prices are filled in from your price list. You can type your own.
+        </p>
+      )}
 
       <h3 className="mt-5 text-sm font-bold text-section-dark-fg/70 uppercase">Vehicle size</h3>
       <p className="text-sm text-section-dark-fg/70">
