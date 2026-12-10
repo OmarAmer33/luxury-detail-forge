@@ -53,6 +53,10 @@
 - [ ] Waits on Derrick: which Wave account card payments land in (left unset; the payment screen says so).
 - [ ] Waits on Omar: whether Money's "Gone quiet — chase" row should also lose its dollar figure.
 
+## Logged for later (not started)
+
+- [ ] Waits on Omar's go-ahead: the website booking form's date picker closes Sundays but knows no holidays, so it offers 24, 25 and 26 December and will offer New Year's Day. Nobody should be able to request Christmas Day. Needs the list of closed days from Derrick; touches the live booking form, so it is its own change.
+
 ## Publishing (only on an explicit instruction)
 
 1. Confirm every secret the owner app needs is set in project settings: GHL_DASHBOARD_TOKEN (the owner app's own; never the booking form's). Send switches stay off unless told otherwise.

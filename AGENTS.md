@@ -16,7 +16,7 @@
 - The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.
 - Reply sending has the same switch as quotes (reply-switch.server.ts): REPLIES_SEND_ENABLED must be "true" and the host topeliteauto.com, checked in ownerSendReply and again in sendReply before any network call; previews show a locked Send.
 - CRM 401/403 on inbox reads or sends show as "no access", never a generic error, so permissions get checked first.
-- owner_allowlist holds Derrick's two addresses plus omar@priklpay.com, which is the building agency's support/testing login, not a second owner; it is a candidate for removal at handover.
+- owner_allowlist has two levels: owner rows are Derrick's own addresses, support rows are the agencies' logins (never a second owner) and never set the go-live line; change the list only by a migration so each change is recorded, and review support rows at handover.
 - Money figures come only from src/lib/owner/money.ts; a figure without a source is a "missing" reason (never $0), every total shows its count, and diary bookings never get a value because appointments carry no price.
 - Money and quote-history rules (go-live line, work not bookkeeping): src/lib/owner/AGENTS.md.
 - The demo host gate refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so it never relies on the custom-domain redirect.
