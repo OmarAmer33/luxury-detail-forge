@@ -1,3 +1,4 @@
+import { CRM_NOT_CONNECTED_MESSAGES } from "@/lib/owner/crm-link";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -44,6 +45,14 @@ function InboxPage() {
       <div>
         <h1 className="text-3xl font-bold">Inbox</h1>
         <p className="mt-4 text-lg">Couldn't load messages. Pull down to try again.</p>
+        <CallsNotSetUp />
+      </div>
+    );
+  if (convos.data.access === "unlinked")
+    return (
+      <div>
+        <h1 className="text-3xl font-bold">Inbox</h1>
+        <p className="mt-4 text-lg font-semibold text-star-gold">{CRM_NOT_CONNECTED_MESSAGES}</p>
         <CallsNotSetUp />
       </div>
     );

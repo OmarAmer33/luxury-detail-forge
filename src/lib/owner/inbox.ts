@@ -154,16 +154,19 @@ export function telHref(phone: string): string {
   return `tel:${d}`;
 }
 
-/** "denied" = the connection was refused access to messages (permissions), not an outage. */
+/**
+ * "denied" = the connection was refused access to messages (permissions), not an outage.
+ * "unlinked" = the app has no CRM connection at all yet.
+ */
 export type InboxList = {
-  access: "ok" | "denied";
+  access: "ok" | "denied" | "unlinked";
   conversations: Conversation[];
   sendingEnabled: boolean;
   /** Why replies can't be sent: this isn't the real site, or the switch is off there. */
   sendingLock?: SendingLock;
 };
 export type SendingLock = "preview" | "off";
-export type ThreadResult = { access: "ok" | "denied"; messages: Message[] };
+export type ThreadResult = { access: "ok" | "denied" | "unlinked"; messages: Message[] };
 
 export const NO_ACCESS_READ =
   "Messages can't be loaded because the connection doesn't have access to them.";

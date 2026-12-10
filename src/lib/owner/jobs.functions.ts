@@ -6,6 +6,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
+import { dashboardToken } from "@/server/owner/crm-token.server";
 import { findAppointment } from "@/server/owner/requests.server";
 import {
   ensureJob,
@@ -410,7 +411,7 @@ async function textAboutJob(
       sentBy: ownerId,
       flag,
       host,
-      token: process.env["GHL_PRIVATE_INTEGRATION_TOKEN"],
+      token: dashboardToken(),
     });
   } catch (err) {
     console.error("[owner][job-text] failed:", err);

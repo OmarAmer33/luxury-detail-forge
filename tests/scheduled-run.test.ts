@@ -122,7 +122,7 @@ test("switched on, on the live site, with nothing waiting: reads only, and the a
   process.env.CUSTOMER_TEXTS_ENABLED = "true";
   process.env.OWNER_NUDGES_ENABLED = "true";
   process.env.OWNER_SMS_CONTACT_ID = "shop-contact";
-  process.env.GHL_PRIVATE_INTEGRATION_TOKEN ??= "offline-placeholder";
+  process.env.GHL_DASHBOARD_TOKEN ??= "offline-placeholder";
   const res = await (await call(URL_LIVE, SECRET)).json();
   expect(res.reminders).toEqual({ ran: true, due: 0, sent: 0 });
   expect(res.nudges).toMatchObject({ ran: true, due: 0, sent: 0, failed: 0, held: 0 });

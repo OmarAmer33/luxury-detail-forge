@@ -163,7 +163,7 @@ export function AppChrome({
         {demo
           ? "Demo data — not real customers"
           : online
-            ? `Connected${cacheFetched ? ` · loaded ${timeOfDay(cacheFetched)}` : " · pull to refresh"}`
+            ? `Online${cacheFetched ? ` · loaded ${timeOfDay(cacheFetched)}` : " · pull to refresh"}`
             : `Offline — changes paused${shownFetched ? ` · loaded ${timeOfDay(shownFetched)}` : ""}`}
       </div>
       <div

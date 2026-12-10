@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
 import { CrmError } from "@/server/owner/crm.server";
+import { CrmNotConnected, dashboardToken } from "@/server/owner/crm-token.server";
 import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 import { isLiveHost } from "@/server/owner/quote-switch.server";
 import {
@@ -37,6 +38,8 @@ export const ownerListConversations = createServerFn({ method: "GET" })
       );
       return { access: "ok", conversations, sendingEnabled, ...lock };
     } catch (e) {
+      if (e instanceof CrmNotConnected)
+        return { access: "unlinked", conversations: [], sendingEnabled, ...lock };
       if (isRefused(e)) return { access: "denied", conversations: [], sendingEnabled, ...lock };
       throw e;
     }
@@ -55,6 +58,7 @@ export const ownerThread = createServerFn({ method: "GET" })
         .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
       return { access: "ok", messages };
     } catch (e) {
+      if (e instanceof CrmNotConnected) return { access: "unlinked", messages: [] };
       if (isRefused(e)) return { access: "denied", messages: [] };
       throw e;
     }
@@ -75,7 +79,7 @@ export const ownerSendReply = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    const token = process.env["GHL_PRIVATE_INTEGRATION_TOKEN"];
+    const token = dashboardToken();
     const flag = process.env["REPLIES_SEND_ENABLED"];
     const host = hostName();
     if (!repliesSendingEnabled(flag, host))

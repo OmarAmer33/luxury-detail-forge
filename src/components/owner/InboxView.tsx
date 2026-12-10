@@ -1,3 +1,4 @@
+import { CRM_NOT_CONNECTED_MESSAGES } from "@/lib/owner/crm-link";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -276,7 +277,7 @@ function Thread({
   onOpenQuote?: () => void;
 }) {
   const [msgs, setMsgs] = useState<Message[] | null>(null);
-  const [failed, setFailed] = useState<false | "error" | "denied">(false);
+  const [failed, setFailed] = useState<false | "error" | "denied" | "unlinked">(false);
   const [text, setText] = useState("");
   const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);
@@ -287,7 +288,7 @@ function Thread({
     actions.loadThread(c).then(
       (r) => {
         if (!live) return;
-        if (r.access === "denied") setFailed("denied");
+        if (r.access !== "ok") setFailed(r.access);
         else setMsgs(r.messages);
       },
       () => live && setFailed("error"),
@@ -404,7 +405,11 @@ function Thread({
             <p className="mt-1 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
           )}
           <div className="mt-4 space-y-2" aria-live="polite">
-            {failed === "denied" ? (
+            {failed === "unlinked" ? (
+              <p className="text-base font-semibold text-section-dark-fg/70">
+                {CRM_NOT_CONNECTED_MESSAGES}
+              </p>
+            ) : failed === "denied" ? (
               <p className="text-base font-semibold text-section-dark-fg/70">{NO_ACCESS_READ}</p>
             ) : failed ? (
               <p className="text-base">Couldn't load this conversation. Close and try again.</p>

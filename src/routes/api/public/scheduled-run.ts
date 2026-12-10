@@ -27,10 +27,11 @@ export const Route = createFileRoute("/api/public/scheduled-run")({
           host = null;
         }
         try {
+          const { dashboardToken } = await import("@/server/owner/crm-token.server");
           const { runScheduled } = await import("@/server/schedule/scheduled-run.server");
           const result = await runScheduled({
             host,
-            token: process.env["GHL_PRIVATE_INTEGRATION_TOKEN"],
+            token: dashboardToken(),
             customerTextsFlag: process.env["CUSTOMER_TEXTS_ENABLED"],
             nudgesFlag: process.env["OWNER_NUDGES_ENABLED"],
             ownerContactId: process.env["OWNER_SMS_CONTACT_ID"],

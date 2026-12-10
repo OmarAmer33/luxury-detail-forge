@@ -130,7 +130,7 @@ export type SourceState = "ok" | "loading" | "failed";
  * it describes: when everything loaded, nothing is said.
  */
 export function todayGaps(src: {
-  messages: SourceState | "denied";
+  messages: SourceState | "denied" | "unlinked";
   wave: SourceState;
   /** Why Wave could not be read, in his words. */
   waveReason?: string;
@@ -143,6 +143,10 @@ export function todayGaps(src: {
   else if (src.messages === "denied")
     out.push(
       "Messages can't be loaded because the connection doesn't have access to them, so none are shown or counted here.",
+    );
+  else if (src.messages === "unlinked")
+    out.push(
+      "Messages can't be loaded because this app isn't connected to your CRM yet, so none are shown or counted here.",
     );
   else if (src.messages === "failed")
     out.push("Messages couldn't be loaded, so none are shown or counted here.");

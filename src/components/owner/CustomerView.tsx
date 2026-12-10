@@ -218,7 +218,7 @@ export function CustomerView({
           </p>
         ) : threadStatus === "pending" ? (
           <p className="mt-3 text-base">Loading conversation…</p>
-        ) : threadStatus === "error" || thread?.access === "denied" ? (
+        ) : threadStatus === "error" || (thread && thread.access !== "ok") ? (
           <p className="mt-3 text-base text-section-dark-fg/70">
             This conversation couldn't be loaded.
           </p>

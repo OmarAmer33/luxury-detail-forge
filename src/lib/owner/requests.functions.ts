@@ -17,6 +17,8 @@ import { listCalendar } from "@/server/owner/calendar.server";
 import { validCalendarDate } from "./calendar";
 import { BOOKED_NOT_READ, bookedInWindow, moneyWindow } from "./money";
 import { CrmError } from "@/server/owner/crm.server";
+import { CrmNotConnected, dashboardToken } from "@/server/owner/crm-token.server";
+import { CRM_NOT_CONNECTED_JOBS } from "./crm-link";
 import type { OwnerRequest } from "./types";
 import { textStateFor, type ConsentRow } from "@/lib/messaging/consent";
 import {
@@ -90,7 +92,7 @@ async function textCustomer(
       sentBy: ownerId,
       flag,
       host,
-      token: process.env["GHL_PRIVATE_INTEGRATION_TOKEN"],
+      token: dashboardToken(),
     });
   } catch (err) {
     console.error("[owner][customer-text] failed:", err);
@@ -186,9 +188,12 @@ export const ownerBookedCount = createServerFn({ method: "GET" })
         console.error("[owner][money] job count not read:", e);
         return {
           ok: false,
-          reason: refused
-            ? "The connection doesn't have access to your jobs in the CRM"
-            : BOOKED_NOT_READ,
+          reason:
+            e instanceof CrmNotConnected
+              ? CRM_NOT_CONNECTED_JOBS
+              : refused
+                ? "The connection doesn't have access to your jobs in the CRM"
+                : BOOKED_NOT_READ,
         };
       }
     },

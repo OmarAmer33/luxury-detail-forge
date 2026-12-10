@@ -5,6 +5,19 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+const secretSelector = (name) =>
+  `Literal[value='${name}'], Identifier[name='${name}'], TemplateElement[value.raw=/${name}/]`;
+const bookingSecret = {
+  selector: secretSelector("GHL_PRIVATE_INTEGRATION_TOKEN"),
+  message:
+    "Only the booking endpoint may read the booking form's CRM secret. The owner app reads its own through dashboardToken() (see AGENTS.md).",
+};
+const dashboardSecret = {
+  selector: secretSelector("GHL_DASHBOARD_TOKEN"),
+  message:
+    "Read the owner app's CRM secret only through dashboardToken() in crm-token.server.ts; the booking form never uses it.",
+};
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi", ".oj-cache"] },
   {
@@ -253,4 +266,23 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  // The two CRM secrets never mix. The website booking form's belongs to the
+  // booking endpoint alone; the owner app's is read in crm-token.server.ts alone.
+  // tests/owner-crm-token.test.ts holds the same rule without ESLint.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/routes/api/public/send-booking-email.ts",
+      "src/server/owner/crm-token.server.ts",
+    ],
+    rules: { "no-restricted-syntax": ["error", bookingSecret, dashboardSecret] },
+  },
+  {
+    files: ["src/routes/api/public/send-booking-email.ts"],
+    rules: { "no-restricted-syntax": ["error", dashboardSecret] },
+  },
+  {
+    files: ["src/server/owner/crm-token.server.ts"],
+    rules: { "no-restricted-syntax": ["error", bookingSecret] },
+  },
 );
