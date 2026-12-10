@@ -1,6 +1,6 @@
 # Forward money flow: Wave findings, then the plan
 
-No code, no writes. Three read-only calls were made to Wave (schema twice, one settings read); a fourth was refused by Wave for its format and read nothing.
+No code, no writes. Three read-only calls reached Wave; a fourth was refused for its format and read nothing.
 
 ## 1. What the app can write to Wave
 
