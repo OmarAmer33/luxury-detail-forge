@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { calledAs } from "@/lib/owner/names";
 import { itemKey } from "@/lib/owner/attention";
 import { useAttention } from "@/lib/owner/use-attention";
 import {
@@ -53,7 +54,6 @@ import {
   type SavedDraft,
 } from "@/lib/owner/quote-drafts";
 import { formatAgo, timeOfDay } from "@/lib/owner/time";
-import { firstName } from "@/lib/messaging/customer-messages";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
@@ -342,8 +342,7 @@ export function QuotesView({
                 )}
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
                 <p className="mt-1 text-sm text-section-dark-fg/60">
-                  Call {firstName(q.customer)} to agree a day. No customer message is sent from
-                  here.
+                  Call {calledAs(q.customer)} to agree a day. No customer message is sent from here.
                 </p>
               </li>
             ))}
@@ -443,7 +442,7 @@ export function QuotesView({
                     Write a chase message
                   </BigButton>
                   <p className="mt-1 text-sm text-section-dark-fg/60">
-                    Opens a message to copy. Nothing is sent to {firstName(q.customer)} from here.
+                    Opens a message to copy. Nothing is sent to {calledAs(q.customer)} from here.
                   </p>
                 </li>
               ))}

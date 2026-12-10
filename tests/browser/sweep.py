@@ -35,13 +35,16 @@ async def main():
             await expect(first.get_by_text(re.compile(r"^Starts in "))).to_be_visible()
             seen = await page.locator("article[data-need], article[data-work]").evaluate_all("els => els.map(e => e.dataset.need ? e.dataset.state : e.dataset.workKind)")
             rank = {"soon": 0, "message": 1, "accepted": 2, "later": 3, "quote": 4, "chase": 5, "past": 6}
-            assert [rank[x] for x in seen] == sorted(rank[x] for x in seen) and len(seen) == 17, seen
+            assert [rank[x] for x in seen] == sorted(rank[x] for x in seen) and len(seen) == 16 and "chase" not in seen, seen
             waits = await page.locator('article[data-work-kind="message"]').evaluate_all("els => els.map(e => e.querySelector('p').textContent)")
             assert waits[0].startswith("Waiting 2d") and waits[-1].startswith("Waiting 20m"), waits
             await expect(page.locator("[data-today-gap]")).to_have_count(0)
-            await expect(page.get_by_role("heading", name="17 waiting on you")).to_be_visible()
+            await expect(page.get_by_role("heading", name="16 waiting on you")).to_be_visible()
+            quiet = page.locator("[data-quiet-line]")
+            await expect(quiet).to_have_text("1 quote gone quiet")
+            assert "$" not in await quiet.inner_text()
             await page.screenshot(path=str(OUT / "today-top.png"))
-            print(f"ok 1: Today order {seen[0]}..{seen[-1]}: next-day arrivals ({when_today}), replies longest first, accepted, further out, needs a price, chase, missed last")
+            print(f"ok 1: Today order {seen[0]}..{seen[-1]}: next-day arrivals ({when_today}), replies longest first, accepted, further out, needs a price, missed last; gone-quiet quotes on their own line, count only")
 
             # 2. The quote button sits inside its card, and says nothing is sent.
             quote = first.get_by_role("button", name="Build a quote for Hannah")
@@ -50,8 +53,8 @@ async def main():
             assert qb["y"] >= cb["y"] and qb["y"] + qb["height"] <= cb["y"] + cb["height"], (cb, qb)
             await expect(first.get_by_text("Opens the quote builder. Nothing is sent until you review it.")).to_be_visible()
             work = page.locator("article[data-work]")
-            await expect(work).to_have_count(9)
-            await expect(work.locator("[data-button-caption]")).to_have_count(9)
+            await expect(work).to_have_count(8)
+            await expect(work.locator("[data-button-caption]")).to_have_count(8)
             accepted = work.filter(has_text="Accepted — book it")
             await expect(accepted.get_by_text("$405.18")).to_be_visible()
             await expect(accepted.get_by_text("2022 Chevrolet Tahoe — black")).to_be_visible()

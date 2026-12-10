@@ -91,7 +91,7 @@ describe("a button says what it sends", () => {
   const cards = html.split("<article").slice(1);
   test("every card with a reply, quote, booking or chase button says underneath that nothing is sent by the tap", () => {
     const work = cards.filter((c) => c.includes('data-work="'));
-    expect(work).toHaveLength(9);
+    expect(work).toHaveLength(8);
     for (const c of work) expect(c).toMatch(/Nothing is sent|No customer message is sent/);
     for (const c of cards.filter((x) => x.includes("Build a quote for")))
       expect(c).toContain("Opens the quote builder. Nothing is sent until you review it.");
@@ -253,9 +253,10 @@ describe("Today's order: what he can still act on, by how soon it stops being ac
     const seen = [
       ...html.matchAll(/data-need="[^"]+" data-state="(\w+)"|data-work-kind="(\w+)"/g),
     ].map((m) => rank[(m[1] ?? m[2])!]!);
-    expect(seen).toHaveLength(17);
+    expect(seen).toHaveLength(16);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
-    expect(html).toContain("17 waiting on you");
+    expect(html).toContain("16 waiting on you");
+    expect(html).toContain("1 quote gone quiet");
     expect(html).not.toContain("data-today-gap");
   });
 });

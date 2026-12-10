@@ -589,6 +589,10 @@ function fakeCrm(events: CrmEvent[], over: Partial<Crm> = {}) {
       calls.push("conversations");
       return [];
     },
+    // Read only for a conversation the shop's side spoke last in.
+    async listMessages() {
+      return [];
+    },
     ...over,
   } as unknown as Crm;
   return { crm, calls };

@@ -2,7 +2,8 @@
 // the scheduled run. With owner texts switched off it returns before reading a
 // single appointment, message, quote or database row.
 import { itemKey } from "@/lib/owner/attention";
-import { normalizeConversation, type Conversation } from "@/lib/owner/inbox";
+import { unansweredSince, type Conversation } from "@/lib/owner/inbox";
+import { listConversations } from "@/server/owner/inbox.server";
 import {
   MAX_NUDGES_PER_RUN,
   STARTED_WINDOW_MS,
@@ -14,6 +15,7 @@ import { quoteHas, quoteState, type SentQuote } from "@/lib/owner/quotes";
 import { isShopOpen } from "@/lib/owner/shop-hours";
 import { createCrm, type Crm, type CrmEvent } from "@/server/owner/crm.server";
 import { enrich, isUnconfirmed } from "@/server/owner/requests.server";
+import { notCustomer } from "@/lib/owner/not-customers";
 import { ownerNudgesEnabled } from "./nudge-switch.server";
 import { sendOwnerNudge, type NudgeConfig, type NudgeRecords } from "./owner-nudge-send.server";
 
@@ -157,6 +159,7 @@ export async function runNudges(
   const waiting = events.filter(
     (e) =>
       isUnconfirmed(e) &&
+      !notCustomer({ contactId: e.contactId, title: e.title }) &&
       Date.parse(e.startTime) > now - STARTED_WINDOW_MS &&
       !state.opened.has(itemKey.request(e.id)),
   );
@@ -168,9 +171,18 @@ export async function runNudges(
   // Messages and quotes are only chased in shop hours, so they are only read then.
   if (isShopOpen(now)) {
     try {
-      messages = (await crm.searchConversations())
-        .map(normalizeConversation)
-        .filter((c): c is Conversation => c !== null && c.lastDirection === "inbound");
+      // The same reading as Today: someone who wrote and has had no reply
+      // from a person, however many automatic notices went out since. The
+      // shop's own contact and test records are already left out.
+      messages = (await listConversations(crm, now))
+        .map((c) => ({ c, since: unansweredSince(c) }))
+        .filter((x): x is { c: Conversation; since: string } => x.since !== null)
+        // The preview is only quoted when it is the customer's own words.
+        .map(({ c, since }) => ({
+          ...c,
+          lastAt: since,
+          preview: c.lastDirection === "inbound" ? c.preview : "",
+        }));
     } catch {
       unread.push("messages");
     }

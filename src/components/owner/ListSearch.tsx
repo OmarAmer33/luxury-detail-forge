@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   NO_SEARCH,
@@ -87,23 +87,11 @@ export function ListSearch({
   const filter = activeFilter(search, filters);
   const state: ListSearchState = { q: search.q, show: filter?.id ?? null };
   const active = isSearching(state);
-  // The filter buttons stay out of the way until he reaches for search, so an
-  // ordinary visit spends its height on cards. They never hide while a filter
-  // is on or words are typed: what is narrowing the list is always in view.
+  // The filter buttons stay out of the way until he taps Filter, so an
+  // ordinary visit spends its height on cards and the keyboard never comes up
+  // just to reach them. They never hide while a filter is on: what is
+  // narrowing the list is always in view.
   const [opened, setOpened] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const narrowed = active || search.q !== "";
-  useEffect(() => {
-    if (!opened || narrowed) return;
-    // Closed by a touch elsewhere, never by the box losing focus: a tap on a
-    // filter button blurs the box first, and the button must still be there.
-    const away = (e: PointerEvent) => {
-      if (e.target instanceof Node && root.current?.contains(e.target)) return;
-      setOpened(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [opened, narrowed]);
   // Nothing to look through: no control, even if the address still holds an
   // old search. The screen's own empty state is the true thing to say.
   if (total === 0) return null;
@@ -113,41 +101,55 @@ export function ListSearch({
     ? noMatchWords({ q: state.q, filter: filter?.label ?? null, elsewhere })
     : null;
   return (
-    <div ref={root} role="search" aria-label={`Search ${screen}`} data-list-search className="mt-3">
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
-          aria-hidden
-        />
-        <input
-          type="text"
-          role="searchbox"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={MAX_QUERY}
-          aria-label={`Search ${screen}`}
-          placeholder={SEARCH_PLACEHOLDER}
-          value={search.q}
-          onFocus={() => setOpened(true)}
-          onChange={(e) => onChange({ q: e.target.value, show: state.show })}
-          className="min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pr-14 pl-12 text-lg text-section-dark-fg placeholder:text-section-dark-fg/50"
-        />
-        {search.q !== "" && (
+    <div role="search" aria-label={`Search ${screen}`} data-list-search className="mt-3">
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
+            aria-hidden
+          />
+          <input
+            type="text"
+            role="searchbox"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={MAX_QUERY}
+            aria-label={`Search ${screen}`}
+            placeholder={SEARCH_PLACEHOLDER}
+            value={search.q}
+            onChange={(e) => onChange({ q: e.target.value, show: state.show })}
+            className="min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pr-14 pl-12 text-lg text-section-dark-fg placeholder:text-section-dark-fg/50"
+          />
+          {search.q !== "" && (
+            <button
+              type="button"
+              aria-label="Clear the search box"
+              onClick={() => onChange({ q: "", show: state.show })}
+              className="absolute top-0 right-0 flex h-14 w-14 items-center justify-center"
+            >
+              <X className="h-6 w-6" aria-hidden />
+            </button>
+          )}
+        </div>
+        {chips.length > 1 && (
           <button
             type="button"
-            aria-label="Clear the search box"
-            onClick={() => onChange({ q: "", show: state.show })}
-            className="absolute top-0 right-0 flex h-14 w-14 items-center justify-center"
+            aria-expanded={opened || !!filter}
+            aria-label={`Filter ${screen}`}
+            onClick={() => setOpened((o) => !o)}
+            className={`flex min-h-14 shrink-0 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold ${
+              filter ? "border-star-gold" : "border-border-dark"
+            }`}
           >
-            <X className="h-6 w-6" aria-hidden />
+            <SlidersHorizontal className="h-5 w-5" aria-hidden /> Filter
           </button>
         )}
       </div>
-      {chips.length > 1 && (opened || narrowed) && (
+      {chips.length > 1 && (opened || filter) && (
         <div role="group" aria-label="Show only" className="mt-2 flex flex-wrap gap-2">
           <Chip selected={!filter} onClick={() => onChange({ q: search.q, show: null })}>
             All

@@ -4,6 +4,7 @@ import {
   BEFORE_START_NOTE,
   BUCKET_LABELS,
   SINCE_START,
+  windowWords,
   type Bucket,
   type Figure,
   type MoneyFigure,
@@ -92,7 +93,7 @@ export function MoneyView({
   const since = day(summary.windowStart);
   const started = summary.startedOn ? day(summary.startedOn) : null;
   // Under seven days in, the window is "since you started", never "last 7 days".
-  const span = summary.sinceStart ? "since you started" : "in the last 7 days";
+  const span = windowWords(summary.sinceStart);
   // Green is for good news: a zero is shown plainly, not celebrated.
   const cameIn = summary.collected.kind === "ok" && summary.collected.cents > 0;
   return (

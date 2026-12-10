@@ -33,11 +33,12 @@ import {
   type SheetKind,
 } from "./RequestsView";
 import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
-import { firstName } from "@/lib/messaging/customer-messages";
 import { PullToRefresh } from "./PullToRefresh";
 import { BigButton } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
+import { calledAs } from "@/lib/owner/names";
+import { quietLine } from "@/lib/owner/today-work";
 import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
   bookingProblemDetail,
@@ -94,6 +95,7 @@ export function TodayView({
   onOpenWork,
   onOpenCustomer,
   requestsLink,
+  onOpenQuiet,
 }: {
   needs: OwnerRequest[] | undefined;
   today: OwnerRequest[] | undefined;
@@ -126,6 +128,8 @@ export function TodayView({
   onOpenWork?: (item: TodayWorkItem) => void;
   onOpenCustomer?: (customer: CustomerRef) => void;
   requestsLink?: ReactNode;
+  /** Opens Quotes on the ones that have gone quiet. */
+  onOpenQuiet?: () => void;
 }) {
   const now = useLiveClock(fetchedAt);
   const undo = useUndoableDecline(actions);
@@ -147,9 +151,13 @@ export function TodayView({
   const requestGroups = needs
     ? partitionTodayRequests(needs, now)
     : { next: undefined, elapsed: undefined, hiddenStale: 0 };
-  const work = needs
+  const everything = needs
     ? todayWorkItems({ requests: needs, conversations, inquiries, quotes, startedAt }, now)
     : [];
+  // A quote that has gone quiet is a suggestion to chase, not work waiting on
+  // him: it is counted on its own line and never inside the headline.
+  const work = everything.filter((w) => w.kind !== "chase");
+  const quiet = everything.length - work.length;
   const actionCount =
     (requestGroups.next?.length ?? 0) + (requestGroups.elapsed?.length ?? 0) + work.length;
   const jobs = today
@@ -180,6 +188,22 @@ export function TodayView({
             {jobs &&
               ` · ${jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`} in the diary`}
           </p>
+          {quiet > 0 &&
+            (onOpenQuiet ? (
+              <button
+                type="button"
+                data-quiet-line
+                onClick={onOpenQuiet}
+                className="flex min-h-12 items-center gap-2 self-start text-left text-lg font-semibold underline underline-offset-4"
+              >
+                <FileText className="h-5 w-5 shrink-0" aria-hidden />
+                {quietLine(quiet)}
+              </button>
+            ) : (
+              <p data-quiet-line className="text-lg font-semibold">
+                {quietLine(quiet)}
+              </p>
+            ))}
           {gaps.map((g) => (
             <p key={g} data-today-gap className="text-sm text-section-dark-fg/70">
               {g}
@@ -498,11 +522,12 @@ function WorkCard({
     item.kind === "message"
       ? `Reply to ${item.name}`
       : item.kind === "quote"
-        ? `Build a quote for ${item.name.split(" ")[0]}`
+        ? `Build a quote for ${calledAs(item.name)}`
         : item.kind === "accepted"
           ? "See it in Quotes"
           : "Write a chase message";
-  const first = firstName(item.name);
+  const first = calledAs(item.name);
+  const fromWave = item.kind === "accepted" || item.kind === "chase";
   // What the button does, and that it sends nothing by itself.
   const caption =
     item.kind === "message"
@@ -543,9 +568,12 @@ function WorkCard({
         <CallButton name={item.name} phone={item.phone} />
       </div>
       <p className="text-base break-words text-section-dark-fg/80">{item.service}</p>
-      <p className="text-base text-section-dark-fg/70">
-        {item.vehicle ?? (item.kind === "quote" ? "Vehicle not given" : NO_VEHICLE_ON_FILE)}
-      </p>
+      {/* Wave keeps no car, so a card that came from Wave says nothing about one unless one was matched. */}
+      {(item.vehicle || !fromWave) && (
+        <p className="text-base text-section-dark-fg/70">
+          {item.vehicle ?? (item.kind === "quote" ? "Vehicle not given" : NO_VEHICLE_ON_FILE)}
+        </p>
+      )}
       {item.totalCents !== undefined && (
         <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(item.totalCents)}</p>
       )}

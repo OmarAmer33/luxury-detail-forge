@@ -279,7 +279,7 @@ describe("money received", () => {
     ];
     const books = booksFromWave([], invoices);
     expect(books.payments.map((p) => p.id)).toEqual(["ok"]);
-    expect(books.moneyNotes.join(" ")).toContain("4 payment entries in Wave aren");
+    expect(books.moneyNotes.join(" ")).toContain("4 payment entries in Wave, from any date, aren");
   });
   test("money given back comes off Collected, and that is said", () => {
     const invoices: WaveInvoice[] = [
@@ -298,7 +298,25 @@ describe("money received", () => {
       NOW,
     );
     expect(s.collected).toEqual({ kind: "ok", cents: 25518, count: 2 });
-    expect(s.notes.join(" ")).toContain("1 refund recorded in Wave is taken off Collected");
+    // The refund note covers the same days as the figure, and says which.
+    const span = s.sinceStart ? "since you started" : "in the last 7 days";
+    expect(s.notes.join(" ")).toContain(`1 refund recorded in Wave ${span} is taken off Collected`);
+    expect(s.notes.join(" ")).toContain("Both cover the same days.");
+    // A refund from before the window is not mentioned beside a figure it is not in.
+    const old = moneySummary(
+      {
+        wave: {
+          quotes: [],
+          payments: [{ id: "old", amountCents: -4482, at: "2026-10-01T15:00:00.000Z" }],
+          notes: books.moneyNotes,
+        },
+        bookedCount: null,
+        startedAt: STARTED,
+      },
+      NOW,
+    );
+    expect(old.collected).toEqual({ kind: "ok", cents: 0, count: 0 });
+    expect(old.notes.join(" ")).not.toContain("refund");
   });
   test("a payment entered today counts straight away, not from midday", () => {
     const p = pay({ paymentDate: "2026-12-09", createdAt: "2026-12-09T14:05:00.000Z" });

@@ -11,5 +11,7 @@
 - Search and filter is one control (ListSearch.tsx + src/lib/owner/search.ts), directly under the title on Requests, Quotes, Inbox, Sent and the customer record; never a second search box or a per-screen variant, so the habit transfers. It matches name, phone, car, service and card text only (matchesSearch), never an id or quote number.
 - A screen's headline counts are computed from the unfiltered data; only the list is narrowed, and ListSearch states "Showing X of TOTAL" with one clear button. Filters reuse words already on that screen's cards or headings. The control has no actions: nothing may ever act on several customers at once.
 - Search state is passed from the route (address q/show, so AppChrome remembers it per tab) and held locally by useListSearch for typing.
-- ListSearch keeps its box always visible and folds the filter buttons until the box is focused or something narrows the list; it closes on a touch elsewhere, never on blur, so a tap on a filter button is never lost.
+- ListSearch keeps its box always visible; the filter buttons open from the Filter button beside it (never by focusing the box, so the keyboard does not come up to filter) and stay while a filter is on.
+- A line stating a fact about a car renders only once the fact is known: nothing while the records that carry cars are loading (vehiclesKnown), and nothing on a card that came from Wave unless a car was matched.
+- A way of paying with no Wave account says so on its button and under it (accountUnsetNote); no default account is ever assumed.
 - Gone-by requests are called "Missed" everywhere he reads it (card, filter, heading); "elapsed" is a code word only.

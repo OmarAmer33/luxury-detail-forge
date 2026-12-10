@@ -216,6 +216,9 @@ function TodayPage() {
               navigate({ to: "/app/quotes", search: { inquiry: item.id } });
             else navigate({ to: "/app/quotes" });
           }}
+          onOpenQuiet={() =>
+            navigate({ to: "/app/quotes", search: { show: "to-chase" }, resetScroll: false })
+          }
           requestsLink={
             <Link to="/app/requests" className="underline underline-offset-4">
               See older requests →

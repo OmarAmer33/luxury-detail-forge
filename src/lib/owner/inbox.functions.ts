@@ -7,12 +7,10 @@ import { CrmError } from "@/server/owner/crm.server";
 import { CrmNotConnected, dashboardToken } from "@/server/owner/crm-token.server";
 import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 import { isLiveHost } from "@/server/owner/quote-switch.server";
+import { listConversations } from "@/server/owner/inbox.server";
 import {
   MAX_REPLY_CHARS,
-  normalizeConversation,
   normalizeMessage,
-  sortConversations,
-  type Conversation,
   type InboxList,
   type Message,
   type ThreadResult,
@@ -32,10 +30,7 @@ export const ownerListConversations = createServerFn({ method: "GET" })
       ? {}
       : { sendingLock: isLiveHost(hostName()) ? ("off" as const) : ("preview" as const) };
     try {
-      const raw = await crmFromEnv().searchConversations();
-      const conversations = sortConversations(
-        raw.map(normalizeConversation).filter((c): c is Conversation => c !== null),
-      );
+      const conversations = await listConversations(crmFromEnv());
       return { access: "ok", conversations, sendingEnabled, ...lock };
     } catch (e) {
       if (e instanceof CrmNotConnected)

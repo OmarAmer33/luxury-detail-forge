@@ -502,6 +502,12 @@ function DemoPage() {
                     search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }),
                   })
                 }
+                onOpenQuiet={() =>
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "quotes", show: "to-chase" }),
+                  })
+                }
                 onOpenWork={(item) => {
                   if (item.kind === "message")
                     navigate({

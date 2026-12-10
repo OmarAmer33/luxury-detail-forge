@@ -188,9 +188,12 @@ describe("on the screens", () => {
     const idle = raw("", null);
     expect(idle).toContain('role="searchbox"');
     expect(idle).not.toContain('aria-label="Show only"');
-    // A filter that is on, or words in the box, keep them and their counts in view.
+    // They open from a Filter button beside the box, not by tapping into it.
+    expect(idle).toContain('aria-label="Filter Requests"');
+    expect(idle).toContain('aria-expanded="false"');
+    // A filter that is on keeps the buttons and their counts in view.
     expect(raw("", "past")).toContain('aria-label="Show only"');
-    expect(raw("sofia", null)).toContain('aria-label="Show only"');
+    expect(raw("", "past")).toContain('aria-expanded="true"');
     expect(text(raw("", "past"))).toMatch(/Missed\s+\d+/);
     expect(text(raw("", "past"))).toContain("only Missed");
     // The filter and the heading over the same cards use one word.

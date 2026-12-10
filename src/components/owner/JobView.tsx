@@ -25,6 +25,7 @@ import {
   type Job,
   type JobStatus,
   type MoneyEvent,
+  accountUnsetNote,
   type PayMethod,
 } from "@/lib/owner/jobs";
 
@@ -389,6 +390,7 @@ export function JobView({
           job={job}
           suggestedCents={ask?.cents ?? ledger.owedCents ?? null}
           why={ask?.why ?? null}
+          accounts={settings.accounts}
           take={actions.takePayment}
           retry={actions.retry}
           onClose={() => setPaying(false)}
@@ -403,10 +405,13 @@ function TakePaymentSheet({
   job,
   suggestedCents,
   why,
+  accounts,
   take,
   retry,
   onClose,
 }: {
+  /** Which Wave account each way of paying lands in; null is not chosen yet. */
+  accounts: CollectionSettings["accounts"];
   job: Job;
   suggestedCents: number | null;
   why: "deposit" | "full" | "balance" | null;
@@ -540,9 +545,17 @@ function TakePaymentSheet({
             className={`min-h-16 rounded-xl border-2 text-xl font-bold ${method === m ? "border-star-gold bg-star-gold text-black" : "border-border-dark"}`}
           >
             {METHOD_LABEL[m]}
+            {!accounts[m] && (
+              <span className="block text-sm font-semibold">No Wave account yet</span>
+            )}
           </button>
         ))}
       </div>
+      {method && accountUnsetNote(method, accounts) && (
+        <p role="status" data-account-unset className="mt-3 text-base font-semibold text-star-gold">
+          {accountUnsetNote(method, accounts)}
+        </p>
+      )}
       {lost && (
         <p role="alert" className="mt-3 text-base font-semibold">
           No answer, so it's not clear this was recorded. Tap Save again: it can't be counted twice.

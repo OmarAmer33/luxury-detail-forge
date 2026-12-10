@@ -158,6 +158,16 @@ export function bucketQuotes(qs: SentQuote[], bucket: Bucket, now: number): Sent
   return qs.filter((q) => bucketOf(q, now) === bucket).sort((a, b) => b.totalCents - a.totalCents);
 }
 
+/** The window every dated figure on Money covers, in the words on the screen. */
+export const windowWords = (sinceStart: boolean): string =>
+  sinceStart ? "since you started" : "in the last 7 days";
+
+/** Refunds inside the window, said with the window they were counted in. */
+export function refundNote(count: number, sinceStart: boolean): string {
+  const one = count === 1;
+  return `${count} ${one ? "refund" : "refunds"} recorded in Wave ${windowWords(sinceStart)} ${one ? "is" : "are"} taken off Collected, and ${one ? "counts" : "count"} among the payments in that tally. Both cover the same days.`;
+}
+
 export function moneySummary(src: MoneySources, now: number): MoneySummary {
   const week = lastSevenDays(now);
   const { fromMs, date, startedOn, sinceStart } = moneyWindow(src.startedAt, now);
@@ -191,7 +201,17 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
     bucket,
     figure: fig(bucketQuotes(quotes, bucket, now).map((q) => q.totalCents)),
   }));
-  const notes = [BEFORE_START_NOTE, ...(src.wave.notes ?? [])];
+  // A refund is a payment entry below zero. Counted in the same window as
+  // Collected, and the note names that window.
+  const refunds =
+    startMs === null
+      ? 0
+      : payments.filter((p) => p.amountCents < 0 && inWeek(Date.parse(p.at))).length;
+  const notes = [
+    BEFORE_START_NOTE,
+    ...(refunds ? [refundNote(refunds, sinceStart)] : []),
+    ...(src.wave.notes ?? []),
+  ];
   if (startMs === null) {
     // Not started: there is no window to count in, so no dated figure exists.
     const waiting: MoneyFigure = { kind: "missing", reason: NOT_STARTED };

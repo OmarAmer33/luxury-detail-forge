@@ -82,6 +82,7 @@ function InboxPage() {
       }
       // A text thread carries no car; show the one on their request when there is one.
       conversations={withVehiclesOnFile(convos.data.conversations, requests.data ?? [])}
+      vehiclesKnown={requests.status === "success"}
       sendingEnabled={convos.data.sendingEnabled}
       {...(convos.data.sendingLock ? { sendingLock: convos.data.sendingLock } : {})}
       now={Date.now()}

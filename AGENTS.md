@@ -31,3 +31,5 @@
 - Booking outcomes are saved by a best-effort update after the insert, never in it, so they cannot fail a booking; blank means not recorded.
 - Non-goals: no auto-replies or auto-sent quotes; no bulk stale-request decline; no automatic cancellation/rescheduling of elapsed jobs; no profit from assumed costs; no accounting write without explicit confirmation and a permanent record; no forecast styled like measured figures.
 - Two CRM secrets, never shared, no fallback: the owner app reads its own only via dashboardToken() (crm-token.server.ts), the booking form's stays in send-booking-email.ts (ESLint + tests/owner-crm-token.test.ts); the form's token lacks the app's scopes. Unset is "unlinked" (CrmNotConnected), worded differently from refused ("denied").
+- A new or changed secret is not read by a running server: restart the preview after adding one; the live app reads it only at the next publish (steps: roadmap.md "Publishing").
+- Real-data rules (automatic notices are not answers, the one not-customers list, gone-quiet off the headline, names): src/lib/owner/AGENTS.md.

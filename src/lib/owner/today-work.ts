@@ -1,5 +1,5 @@
 import type { Conversation } from "./inbox";
-import { waitingMinutes } from "./inbox";
+import { unansweredSince } from "./inbox";
 import { needsBooking, quoteState, type Inquiry, type SentQuote } from "./quotes";
 import type { OwnerRequest } from "./types";
 import { slotState } from "./urgency";
@@ -43,9 +43,12 @@ export function todayWorkItems(
 ): TodayWorkItem[] {
   const requestIds = new Set(input.requests.map((r) => r.id));
   const messages: TodayWorkItem[] = input.conversations
-    .filter((c) => waitingMinutes(c, now) !== null)
-    .sort((a, b) => Date.parse(a.lastAt) - Date.parse(b.lastAt))
-    .map((c) => ({
+    // Someone who wrote and has had no reply from a person. A website request
+    // that only automatic notices answered is already here as the request.
+    .map((c) => ({ c, since: unansweredSince(c) }))
+    .filter((x): x is { c: Conversation; since: string } => x.since !== null)
+    .sort((a, b) => Date.parse(a.since) - Date.parse(b.since))
+    .map(({ c, since }) => ({
       id: c.id,
       kind: "message",
       name: c.name,
@@ -53,7 +56,7 @@ export function todayWorkItems(
       phone: c.phone,
       email: c.email,
       service: c.preview,
-      at: c.lastAt,
+      at: since,
     }));
   const inquiries: TodayWorkItem[] = input.inquiries
     .filter((q) => !requestIds.has(q.id))
@@ -81,6 +84,11 @@ export function todayWorkItems(
       totalCents: q.totalCents,
     }));
   return [...messages, ...actionableQuotes, ...inquiries];
+}
+
+/** The line under Today's headline. A count only: never a dollar figure. */
+export function quietLine(count: number): string {
+  return `${count} ${count === 1 ? "quote" : "quotes"} gone quiet`;
 }
 
 export type TodayEntry =

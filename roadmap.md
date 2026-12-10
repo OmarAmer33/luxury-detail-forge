@@ -41,4 +41,21 @@
 - [x] Inbox longest-waiting first; Money's job count on the same window as its figures.
 - [x] One search-and-filter control on Requests, Quotes, Inbox, Sent and the customer record; real totals never move; no bulk actions.
 - [x] Tests and browser check at 390x844 (tests/browser/search.py).
-- [ ] Waits on Omar: whether "Customers" meant a find-any-customer screen (none exists; the control is on the single customer record).
+- [x] Customers settled: the control stays on the single customer record; no find-any-customer screen.
+
+## Real-data pass (10 Dec)
+
+- [x] Inbox: an automatic notice is never an answer; rows say what happened; web addresses stripped from previews.
+- [x] The shop's own contact and test records left out of Today, Requests, Inbox, Calendar, Money's job count and reminder texts (one list: src/lib/owner/not-customers.ts).
+- [x] Gone-quiet quotes off Today's headline, on their own count-only line.
+- [x] Nothing said about a car that isn't known; Wave labels used whole; Money's refunds on the same stated window as its payments.
+- [x] Filter button beside the search box; cash, transfer and other payment accounts set.
+- [ ] Waits on Derrick: which Wave account card payments land in (left unset; the payment screen says so).
+- [ ] Waits on Omar: whether Money's "Gone quiet — chase" row should also lose its dollar figure.
+
+## Publishing (only on an explicit instruction)
+
+1. Confirm every secret the owner app needs is set in project settings: GHL_DASHBOARD_TOKEN (the owner app's own; never the booking form's). Send switches stay off unless told otherwise.
+2. A secret added or changed after the last publish is not in the running app. The preview had to be restarted before it read GHL_DASHBOARD_TOKEN, and the live app will not read it until it is published again. After publishing, open /app and check the "Not connected to your CRM yet" notice is gone before telling Derrick it is ready.
+3. If the notice is still there after publishing, the live app has not picked the secret up: publish again rather than changing code.
+4. Wave notices can only be registered after /app is live on topeliteauto.com.

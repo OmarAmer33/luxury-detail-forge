@@ -170,19 +170,17 @@ export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]
   const quotes = estimates
     .map((e) => estimateToQuote(e, skipped))
     .filter((q): q is SentQuote => q !== null);
-  const { payments, uncounted, refunds } = paymentsFromWave(estimates, invoices);
+  // Refunds are not noted here: Money counts them inside its own window and
+  // says which window, so the note can never cover different days than the figure.
+  const { payments, uncounted } = paymentsFromWave(estimates, invoices);
 
   const moneyNotes = [
     "Collected is payments recorded in Wave against an invoice or a quote. Money taken another way, like a payment link on its own or cash you haven't entered, isn't counted here yet.",
     "A quote counts on the day you wrote it, not the date printed on it.",
   ];
-  if (refunds)
-    moneyNotes.push(
-      `${plural(refunds, "refund", "refunds")} recorded in Wave ${refunds === 1 ? "is" : "are"} taken off Collected on the day ${refunds === 1 ? "it was" : "they were"} dated, and ${refunds === 1 ? "counts" : "count"} as a payment in the tally.`,
-    );
   if (uncounted)
     moneyNotes.push(
-      `${plural(uncounted, "payment entry", "payment entries")} in Wave ${uncounted === 1 ? "isn't" : "aren't"} marked as a completed payment, so ${uncounted === 1 ? "it isn't" : "they aren't"} counted.`,
+      `${plural(uncounted, "payment entry", "payment entries")} in Wave, from any date, ${uncounted === 1 ? "isn't" : "aren't"} marked as a completed payment, so ${uncounted === 1 ? "it isn't" : "they aren't"} counted.`,
     );
   if (skipped.unreadable)
     moneyNotes.push(

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calledAs } from "@/lib/owner/names";
 import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
 import { useAttention } from "@/lib/owner/use-attention";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, XCircle } from "lucide-react";
@@ -16,7 +17,6 @@ import {
 } from "@/lib/owner/time";
 import {
   customerMessage,
-  firstName,
   whenFromInstant,
   type MessageKind,
 } from "@/lib/messaging/customer-messages";
@@ -45,7 +45,7 @@ export const QUOTE_CAPTION = "Opens the quote builder. Nothing is sent until you
 /** Under each action button: does tapping it text the customer? */
 export function textCaption(r: OwnerRequest): string {
   return r.textState === "ready"
-    ? `${firstName(r.name)} gets a text.`
+    ? `${calledAs(r.name)} gets a text.`
     : "No customer message is sent.";
 }
 
@@ -360,7 +360,7 @@ export function RequestCard({
       {onQuote && (
         <>
           <BigButton variant="ghost" disabled={offline} onClick={() => onQuote(r)}>
-            Build a quote for {r.name.split(" ")[0]}
+            Build a quote for {calledAs(r.name)}
           </BigButton>
           <p className="-mt-2 text-sm text-section-dark-fg/60">{QUOTE_CAPTION}</p>
         </>
@@ -417,7 +417,7 @@ function TextNote({
   kind: keyof typeof VERB;
   body: string | null;
 }) {
-  const first = firstName(r.name);
+  const first = calledAs(r.name);
   if (r.textState === "ready")
     return (
       <div className="my-4 rounded-xl border-2 border-star-gold p-3 text-base">
@@ -454,7 +454,7 @@ function TextNote({
 
 /** Shown when the appointment was saved but the customer's text didn't go. */
 function TextMissed({ r, done, onClose }: { r: OwnerRequest; done: string; onClose: () => void }) {
-  const first = firstName(r.name);
+  const first = calledAs(r.name);
   return (
     <div role="alert" className="flex flex-col gap-3">
       <p className="text-lg font-semibold">{done}</p>
@@ -587,7 +587,7 @@ function ConfirmSheet({
         {busy
           ? "Confirming…"
           : texts
-            ? `Confirm appointment — texts ${firstName(r.name)}`
+            ? `Confirm appointment — texts ${calledAs(r.name)}`
             : "Confirm appointment — no message sent"}
       </BigButton>
     </BottomSheet>
@@ -706,7 +706,7 @@ function RescheduleSheet({
         {busy
           ? "Saving…"
           : texts
-            ? `Move appointment — texts ${firstName(r.name)}`
+            ? `Move appointment — texts ${calledAs(r.name)}`
             : "Move appointment — no message sent"}
       </BigButton>
     </BottomSheet>
@@ -727,7 +727,7 @@ function DeclineSheet({
   const { busy, failed, run } = useRun(onClose);
   const [called, setCalled] = useState(false);
   const [textFailed, setTextFailed] = useState(false);
-  const first = firstName(r.name);
+  const first = calledAs(r.name);
   const canText = r.textState === "ready";
   const body = previewText("declined", r, Date.parse(r.startTime));
   const whyNoText =

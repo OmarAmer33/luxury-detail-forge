@@ -235,7 +235,11 @@ export function CustomerView({
               >
                 <p className="text-base whitespace-pre-wrap break-words">{message.body}</p>
                 <p className="mt-1 text-xs text-section-dark-fg/60">
-                  {message.direction === "outbound" ? "You · " : ""}
+                  {message.direction !== "outbound"
+                    ? ""
+                    : message.automatic
+                      ? "Automatic notice · "
+                      : "You · "}
                   {formatAgo(message.at, now)}
                 </p>
               </div>

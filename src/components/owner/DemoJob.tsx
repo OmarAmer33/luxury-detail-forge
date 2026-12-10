@@ -12,7 +12,8 @@ export const DEMO_SETTINGS: CollectionSettings = {
   depositPromptStatus: "booked",
   balancePromptStatus: "done",
   reviewUrl: null,
-  accounts: { cash: null, card: null, transfer: null, other: null },
+  // Example only: card is shown as not chosen, as it is for real until he decides.
+  accounts: { cash: "demo", card: null, transfer: "demo", other: "demo" },
   noticesExpectedSince: null,
 };
 

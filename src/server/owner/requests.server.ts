@@ -4,6 +4,7 @@ import type { ClashParty, OwnerRequest } from "@/lib/owner/types";
 import { findClashes } from "@/lib/owner/clashes";
 import { endTimeFor, type DurationChoice } from "@/lib/owner/durations";
 import { nyInstant, nyWall } from "@/lib/owner/time";
+import { customersOnly, notCustomer } from "@/lib/owner/not-customers";
 import type { Crm, CrmEvent } from "./crm.server";
 
 const DAY = 86_400_000;
@@ -20,6 +21,13 @@ export function parseTitle(title: string | undefined): {
     return { service: service || null, name: parts.slice(2).join(" — ") || null };
   }
   return { service: title, name: null };
+}
+
+/** Appointments that belong to customers: the shop's own contact and test records are left out. */
+export function customerEvents(events: CrmEvent[]): CrmEvent[] {
+  return events.filter(
+    (e) => !notCustomer({ contactId: e.contactId, title: e.title, name: parseTitle(e.title).name }),
+  );
 }
 
 export function isUnconfirmed(e: CrmEvent): boolean {
@@ -94,7 +102,8 @@ export async function withClashes(
 
 export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
   const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
-  return withClashes(crm, events, await enrich(crm, events.filter(isUnconfirmed)));
+  const needs = customersOnly(await enrich(crm, customerEvents(events).filter(isUnconfirmed)));
+  return withClashes(crm, events, needs);
 }
 
 const BOOKED = new Set(["confirmed", "showed"]);
@@ -106,14 +115,16 @@ export async function listToday(
 ): Promise<{ needs: OwnerRequest[]; today: OwnerRequest[]; fetchedAt: number }> {
   const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
   const today = nyWall(now).date;
-  const needsEv = events.filter(isUnconfirmed);
-  const todayEv = events.filter(
+  const needsEv = customerEvents(events).filter(isUnconfirmed);
+  const todayEv = customerEvents(events).filter(
     (e) =>
       !e.deleted &&
       BOOKED.has(e.appointmentStatus ?? "") &&
       nyWall(Date.parse(e.startTime)).date === today,
   );
-  const [needs, jobs] = await Promise.all([enrich(crm, needsEv), enrich(crm, todayEv)]);
+  const [needs, jobs] = (await Promise.all([enrich(crm, needsEv), enrich(crm, todayEv)])).map(
+    customersOnly,
+  ) as [OwnerRequest[], OwnerRequest[]];
   return { needs: await withClashes(crm, events, needs), today: jobs, fetchedAt: now };
 }
 
@@ -126,7 +137,7 @@ export async function listBookedStarts(
   fromMs: number,
   toMs: number,
 ): Promise<{ id: string; startTime: string }[]> {
-  const events = await crm.listEvents(fromMs, toMs);
+  const events = customerEvents(await crm.listEvents(fromMs, toMs));
   return events
     .filter((e) => !e.deleted && BOOKED.has(e.appointmentStatus ?? ""))
     .map((e) => ({ id: e.id, startTime: new Date(e.startTime).toISOString() }));

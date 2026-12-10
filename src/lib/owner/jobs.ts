@@ -129,6 +129,18 @@ export function reversalOf(
 
 // ---- Collection settings: his numbers, never constants -----------------------
 
+/**
+ * Said when a way of paying has no Wave account chosen. Nothing is guessed:
+ * the payment is still recorded here, and waits to be saved to Wave.
+ */
+export function accountUnsetNote(
+  method: PayMethod,
+  accounts: Record<PayMethod, string | null>,
+): string | null {
+  if (accounts[method]) return null;
+  return `No Wave account has been chosen for ${METHOD_LABEL[method].toLowerCase()} payments yet. This will be recorded here, but it can't be saved to Wave until one is chosen.`;
+}
+
 export type CollectionSettings = {
   depositSmallCents: number | null;
   depositLargeCents: number | null;

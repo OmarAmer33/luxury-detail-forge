@@ -1,7 +1,7 @@
 // Declining is the one thing on the request cards that can't be taken back: it
 // removes the appointment and may text the customer. So nothing happens for a
 // few seconds after he taps, and Undo in that time means nothing happened at all.
-import { firstName } from "@/lib/messaging/customer-messages";
+import { calledAs } from "./names";
 
 export const DECLINE_UNDO_MS = 8000;
 export type DeclineHow = "called" | "text";
@@ -11,7 +11,7 @@ export function pendingDeclineLine(name: string, how: DeclineHow, secondsLeft: n
   const s = Math.max(0, Math.ceil(secondsLeft));
   const within = s <= 0 ? "now" : `in ${s} ${s === 1 ? "second" : "seconds"}`;
   return how === "text"
-    ? `Texting ${firstName(name)} and removing the request ${within}. Nothing has been sent yet.`
+    ? `Texting ${calledAs(name)} and removing the request ${within}. Nothing has been sent yet.`
     : `Removing ${name}'s request ${within}. No customer message is sent.`;
 }
 
@@ -24,7 +24,7 @@ export type DeclineStop = "undone" | "left" | "failed" | "text_failed";
 
 /** What to tell him when a decline did not go through. Null: nothing to say. */
 export function declineStopLine(name: string, how: DeclineHow, why: DeclineStop): string | null {
-  const first = firstName(name);
+  const first = calledAs(name);
   if (why === "undone") return null;
   if (why === "left")
     return `${name}'s request was not declined: the app was put away before it went through. ${how === "text" ? "No text was sent. " : ""}It is back in the list.`;

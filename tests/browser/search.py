@@ -43,8 +43,13 @@ async def main():
             await expect(waiting).to_be_visible()
             await expect(page.locator("[data-search-result]")).to_have_count(0)
             boxes["Requests"] = await box.bounding_box()
-            await box.fill("sofia")
+            # Only the loaded app answers a tap: open and close the filters before typing.
+            ready = page.get_by_role("button", name="Filter Requests", exact=True)
+            await ready.click()
             await expect(page.get_by_role("group", name="Show only")).to_be_visible()
+            await ready.click()
+            await expect(page.get_by_role("group", name="Show only")).to_have_count(0)
+            await box.fill("sofia")
             status = page.locator("[data-search-result]")
             await expect(status).to_contain_text(f"Showing 1 of {total} requests · matching “sofia”")
             await expect(cards).to_have_count(1)
@@ -83,20 +88,26 @@ async def main():
             control = page.locator("[data-list-search]")
             closed_h = (await control.bounding_box())["height"]
             closed_top = (await cards.first.bounding_box())["y"]
+            # Tapping into the box alone does not open them: the Filter button does.
             await box.click()
+            await expect(group).to_have_count(0)
+            toggle = page.get_by_role("button", name="Filter Requests", exact=True)
+            await toggle.click()
             await expect(group.get_by_role("button", name=re.compile(r"^Missed \d+$"))).to_be_visible()
             open_h = (await control.bounding_box())["height"]
             open_top = (await cards.first.bounding_box())["y"]
             assert closed_h < open_h and closed_h <= 60, (closed_h, open_h)
             await page.screenshot(path=str(OUT / "requests-filters-open.png"))
-            await page.get_by_text(f"{total} waiting", exact=True).click()
+            tb = await toggle.bounding_box()
+            assert tb["height"] >= 48 and tb["x"] + tb["width"] <= 390, tb
+            await toggle.click()
             await expect(group).to_have_count(0)
             await page.screenshot(path=str(OUT / "requests-filters-closed.png"))
             print(f"ok 2b: filters folded: control {closed_h:.0f}px closed vs {open_h:.0f}px open; first card starts at {closed_top:.0f}px vs {open_top:.0f}px")
             # 3. Filters use the cards' own words and show real totals.
             chips = page.get_by_role("group", name="Show only")
             soon_total = await page.locator('article[data-need][data-state="soon"]').count()
-            await box.click()
+            await toggle.click()
             await chips.get_by_role("button", name=re.compile(r"^Soon")).click()
             await expect(cards).to_have_count(soon_total)
             await expect(page.locator('article[data-need]:not([data-state="soon"])')).to_have_count(0)
@@ -144,6 +155,7 @@ async def main():
             await expect(page.locator("[data-search-result]")).to_contain_text(f"Showing 1 of {n} conversations · matching “sofia”")
             await expect(line).to_be_visible()
             await inbox.fill("")
+            await page.get_by_role("button", name="Filter Inbox", exact=True).click()
             await page.get_by_role("group", name="Show only").get_by_role("button", name=re.compile(r"^Answered")).click()
             await expect(page.locator("ul.space-y-3 > li")).to_have_count(n - first_answered)
             await expect(page.locator("[data-search-result]")).to_contain_text(f"Showing {n - first_answered} of {n} conversations · only Answered")
@@ -173,6 +185,7 @@ async def main():
             await quotes.fill("E-D")
             await expect(result).to_have_attribute("data-search-result", "none")
             await quotes.fill("")
+            await page.get_by_role("button", name="Filter Quotes", exact=True).click()
             await page.get_by_role("group", name="Show only").get_by_role("button", name=re.compile(r"^To chase")).click()
             await expect(page.get_by_role("heading", name="To chase")).to_be_visible()
             await expect(page.get_by_role("heading", name="Needs a quote")).to_have_count(0)
@@ -196,7 +209,7 @@ async def main():
             await page.locator("[data-search-result]").get_by_role("button", name=f"Show all {sent_total} messages").click()
             await expect(items).to_have_count(sent_total)
             await expect(page.get_by_role("group", name="Show only")).to_have_count(0)
-            await sent.click()
+            await page.get_by_role("button", name="Filter Sent to customers", exact=True).click()
             await page.get_by_role("group", name="Show only").get_by_role("button", name=re.compile(r"^To you")).click()
             await expect(page.locator('li[data-sent-kind="nudge"]').first).to_be_visible()
             await expect(page.locator("[data-search-result]")).to_contain_text(re.compile(rf"Showing \d+ of {sent_total} messages · only To you"))

@@ -19,6 +19,10 @@ import {
   NO_ACCESS_SEND,
   openQuoteFor,
   replyUrgency,
+  previewLead,
+  standingLine,
+  standingOf,
+  unansweredSince,
   sendLockWords,
   sortConversations,
   INBOX_STATES,
@@ -85,7 +89,10 @@ export function InboxView({
   sendingEnabled,
   sendingLock = "preview",
   onOpenCustomer,
+  vehiclesKnown = true,
 }: {
+  /** False until the requests that carry cars have loaded: until then nothing is said about a car. */
+  vehiclesKnown?: boolean;
   /** Which lock is on when sending is off, so the wording is true for this address. */
   sendingLock?: SendingLock;
   /** Called once the address's conversation has opened, so the address stops
@@ -112,7 +119,8 @@ export function InboxView({
   const attention = useAttention();
   // Opening a waiting customer's thread is him seeing that message.
   useEffect(() => {
-    if (open?.lastDirection === "inbound") attention.mark(itemKey.message(open.id, open.lastAt));
+    const since = open ? unansweredSince(open) : null;
+    if (open && since) attention.mark(itemKey.message(open.id, since));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
@@ -122,18 +130,22 @@ export function InboxView({
     // only when the requested conversation changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialOpenId]);
-  const waiting = conversations.filter((c) => waitingMinutes(c, clock) !== null).length;
+  const waiting = conversations.filter((c) => standingOf(c).state === "waiting").length;
+  const automatic = conversations.filter((c) => standingOf(c).state === "automatic").length;
   // The line above counts every conversation. A search only narrows the list.
   const [search, setSearch] = useListSearch(searchProp, onSearch);
   const filters: SearchFilter[] = [
     { id: "waiting", label: INBOX_STATES.waiting, count: waiting },
-    { id: "answered", label: INBOX_STATES.answered, count: conversations.length - waiting },
+    { id: "automatic", label: INBOX_STATES.automatic, count: automatic },
+    {
+      id: "answered",
+      label: INBOX_STATES.answered,
+      count: conversations.length - waiting - automatic,
+    },
   ];
   const filter = activeFilter(search, filters);
   const matched = conversations.filter((c) => matchesSearch(search.q, { ...c, text: c.preview }));
-  const listed = matched.filter(
-    (c) => !filter || (waitingMinutes(c, clock) !== null) === (filter.id === "waiting"),
-  );
+  const listed = matched.filter((c) => !filter || standingOf(c).state === filter.id);
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -178,6 +190,8 @@ export function InboxView({
         <ul className="mt-5 space-y-3">
           {listed.map((c) => {
             const w = waitingMinutes(c, clock);
+            const state = standingOf(c).state;
+            const line = standingLine(c);
             const urgency = replyUrgency(c, clock);
             const quote = openQuoteFor(c, openQuotes);
             const tone =
@@ -196,19 +210,34 @@ export function InboxView({
                       disabled={offline}
                       className="text-xl"
                     />
-                    <p className="mt-1 text-base text-section-dark-fg/70">
-                      {c.vehicle ?? NO_VEHICLE_ON_FILE}
-                    </p>
+                    {(c.vehicle || vehiclesKnown) && (
+                      <p className="mt-1 text-base text-section-dark-fg/70">
+                        {c.vehicle ?? NO_VEHICLE_ON_FILE}
+                      </p>
+                    )}
                   </div>
                   <CallButton name={c.name} phone={c.phone} />
                 </div>
                 <button type="button" onClick={() => setOpen(c)} className="mt-2 w-full text-left">
                   <span className="line-clamp-2 block text-base break-words text-section-dark-fg/80">
-                    {c.lastDirection === "outbound" ? "You: " : ""}
+                    {previewLead(c)}
                     {c.preview || "(no text)"}
                   </span>
+                  {line && (
+                    <span
+                      data-standing={state}
+                      className="mt-2 block text-base font-semibold break-words"
+                    >
+                      {line}
+                    </span>
+                  )}
                   <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
-                    {w === null ? (
+                    {state === "automatic" ? (
+                      <span className="flex items-center gap-1 text-section-dark-fg/70">
+                        <Clock className="h-4 w-4" aria-hidden /> {INBOX_STATES.automatic} ·{" "}
+                        {formatAgo(c.lastAt, clock)}
+                      </span>
+                    ) : w === null ? (
                       <span className="flex items-center gap-1 text-success">
                         <CheckCircle2 className="h-4 w-4" aria-hidden /> Answered ·{" "}
                         {formatAgo(c.lastAt, clock)}
@@ -247,6 +276,7 @@ export function InboxView({
           offline={offline}
           sendingEnabled={sendingEnabled}
           sendingLock={sendingLock}
+          vehiclesKnown={vehiclesKnown}
           onClose={() => setOpen(null)}
           {...(onOpenQuote ? { onOpenQuote } : {})}
         />
@@ -263,9 +293,11 @@ function Thread({
   offline,
   sendingEnabled,
   sendingLock,
+  vehiclesKnown,
   onClose,
   onOpenQuote,
 }: {
+  vehiclesKnown: boolean;
   sendingLock: SendingLock;
   sendingEnabled: boolean;
   c: Conversation;
@@ -335,7 +367,9 @@ function Thread({
           <p className="text-base text-section-dark-fg/70">To</p>
           <p className="text-xl font-bold">{c.name}</p>
           <p className="text-base text-section-dark-fg/70">{c.phone ?? "No phone number"}</p>
-          <p className="text-base text-section-dark-fg/70">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
+          {(c.vehicle || vehiclesKnown) && (
+            <p className="text-base text-section-dark-fg/70">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
+          )}
           <p className="mt-5 text-base text-section-dark-fg/70">Exact text that will be sent</p>
           <p className="mt-2 rounded-xl border-2 border-border-dark p-4 text-lg whitespace-pre-wrap break-words">
             {reply}
@@ -398,9 +432,14 @@ function Thread({
               <span />
             )}
           </div>
-          <p className="mt-3 text-base text-section-dark-fg/70">
-            {c.vehicle ?? NO_VEHICLE_ON_FILE}
-          </p>
+          {(c.vehicle || vehiclesKnown) && (
+            <p className="mt-3 text-base text-section-dark-fg/70">
+              {c.vehicle ?? NO_VEHICLE_ON_FILE}
+            </p>
+          )}
+          {standingLine(c) && (
+            <p className="mt-2 text-base font-semibold break-words">{standingLine(c)}</p>
+          )}
           {quote && (
             <p className="mt-1 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
           )}
@@ -425,7 +464,11 @@ function Thread({
                 >
                   <p className="whitespace-pre-wrap">{m.body}</p>
                   <p className="mt-1 text-xs opacity-70">
-                    {m.direction === "outbound" ? "You · " : ""}
+                    {m.direction !== "outbound"
+                      ? ""
+                      : m.automatic
+                        ? "Automatic notice · "
+                        : "You · "}
                     {now - Date.parse(m.at) < 86_400_000
                       ? timeOfDay(Date.parse(m.at))
                       : formatAgo(m.at, now)}

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { quietLine } from "../src/lib/owner/today-work";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TodayView } from "../src/components/owner/TodayView";
 import { QuotesView } from "../src/components/owner/QuotesView";
@@ -49,7 +50,12 @@ test("Today headline equals every actionable card across requests, messages and 
   const otherCards = [...html.matchAll(/data-work="/g)].length;
   expect(html).toContain(`${requestCards + otherCards} waiting on you`);
   expect(requestCards).toBe(8); // three-day-old Jamal stays on Requests
-  expect(otherCards).toBe(9); // 3 messages + 4 standalone inquiries + accepted + chase
+  expect(otherCards).toBe(8); // 3 messages + 4 standalone inquiries + accepted
+  // A quote gone quiet is not waiting on him: its own line, a count, never dollars.
+  expect(html).not.toContain('data-work-kind="chase"');
+  const quiet = /data-quiet-line[^>]*>(?:<svg.*?<\/svg>)?([^<]*)</.exec(html)?.[1];
+  expect(quiet).toBe("1 quote gone quiet");
+  expect(quietLine(8)).toBe("8 quotes gone quiet");
   expect(html).toContain("1 older missed request is kept in Requests");
 });
 
