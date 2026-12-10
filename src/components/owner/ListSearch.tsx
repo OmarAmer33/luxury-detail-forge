@@ -54,7 +54,8 @@ export function activeFilter(
 
 /**
  * One search-and-filter control, the same on every list screen and always
- * directly under the screen's title. It only narrows what is listed: it has no
+ * directly under the screen's title. The box is always there; the filter
+ * buttons appear when he taps into it or while something is narrowing the list. It only narrows what is listed: it has no
  * action of its own, and nothing can be done to several customers at once.
  */
 export function ListSearch({
@@ -86,6 +87,23 @@ export function ListSearch({
   const filter = activeFilter(search, filters);
   const state: ListSearchState = { q: search.q, show: filter?.id ?? null };
   const active = isSearching(state);
+  // The filter buttons stay out of the way until he reaches for search, so an
+  // ordinary visit spends its height on cards. They never hide while a filter
+  // is on or words are typed: what is narrowing the list is always in view.
+  const [opened, setOpened] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const narrowed = active || search.q !== "";
+  useEffect(() => {
+    if (!opened || narrowed) return;
+    // Closed by a touch elsewhere, never by the box losing focus: a tap on a
+    // filter button blurs the box first, and the button must still be there.
+    const away = (e: PointerEvent) => {
+      if (e.target instanceof Node && root.current?.contains(e.target)) return;
+      setOpened(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [opened, narrowed]);
   // Nothing to look through: no control, even if the address still holds an
   // old search. The screen's own empty state is the true thing to say.
   if (total === 0) return null;
@@ -95,7 +113,7 @@ export function ListSearch({
     ? noMatchWords({ q: state.q, filter: filter?.label ?? null, elsewhere })
     : null;
   return (
-    <div role="search" aria-label={`Search ${screen}`} data-list-search className="mt-3">
+    <div ref={root} role="search" aria-label={`Search ${screen}`} data-list-search className="mt-3">
       <div className="relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
@@ -114,6 +132,7 @@ export function ListSearch({
           aria-label={`Search ${screen}`}
           placeholder={SEARCH_PLACEHOLDER}
           value={search.q}
+          onFocus={() => setOpened(true)}
           onChange={(e) => onChange({ q: e.target.value, show: state.show })}
           className="min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pr-14 pl-12 text-lg text-section-dark-fg placeholder:text-section-dark-fg/50"
         />
@@ -128,7 +147,7 @@ export function ListSearch({
           </button>
         )}
       </div>
-      {chips.length > 1 && (
+      {chips.length > 1 && (opened || narrowed) && (
         <div role="group" aria-label="Show only" className="mt-2 flex flex-wrap gap-2">
           <Chip selected={!filter} onClick={() => onChange({ q: search.q, show: null })}>
             All
@@ -173,7 +192,14 @@ export function ListSearch({
               Search outside {filter.label}
             </BigButton>
           )}
-          <BigButton variant="ghost" className="mt-3" onClick={() => onChange(NO_SEARCH)}>
+          <BigButton
+            variant="ghost"
+            className="mt-3"
+            onClick={() => {
+              setOpened(false);
+              onChange(NO_SEARCH);
+            }}
+          >
             {showAllLabel(total, one, many)}
           </BigButton>
         </div>

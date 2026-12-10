@@ -180,7 +180,7 @@ export function RequestsView({
           className={`flex flex-col gap-4 ${ahead?.length ? "border-t border-border-dark pt-4" : ""}`}
         >
           <h2 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
-            Elapsed — still needs a new time
+            Missed — still needs a new time
           </h2>
           {elapsed.map(card)}
         </section>

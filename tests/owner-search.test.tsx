@@ -170,8 +170,32 @@ describe("on the screens", () => {
   test("Requests: filters use the words already on the cards, and a stale one is ignored", () => {
     const html = requestsHtml("", "soon");
     expect(html).toContain("only Soon");
-    expect(html).not.toContain("Elapsed — still needs a new time");
+    expect(html).not.toContain("Missed — still needs a new time");
     expect(requestsHtml("", "not-a-state")).not.toContain("Showing");
+  });
+
+  test("Requests: the filter buttons are folded away until something narrows the list", () => {
+    const raw = (q: string, show: string | null) =>
+      renderToStaticMarkup(
+        <RequestsView
+          requests={requests}
+          status="success"
+          checkedAt={NOW}
+          actions={noop}
+          search={{ q, show }}
+        />,
+      );
+    const idle = raw("", null);
+    expect(idle).toContain('role="searchbox"');
+    expect(idle).not.toContain('aria-label="Show only"');
+    // A filter that is on, or words in the box, keep them and their counts in view.
+    expect(raw("", "past")).toContain('aria-label="Show only"');
+    expect(raw("sofia", null)).toContain('aria-label="Show only"');
+    expect(text(raw("", "past"))).toMatch(/Missed\s+\d+/);
+    expect(text(raw("", "past"))).toContain("only Missed");
+    // The filter and the heading over the same cards use one word.
+    expect(idle).toContain("Missed — still needs a new time");
+    expect(idle).not.toContain("Elapsed");
   });
 
   test("Requests: nothing found is said, with the way back, and never 'all caught up'", () => {

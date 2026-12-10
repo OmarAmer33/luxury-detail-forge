@@ -64,7 +64,7 @@ describe("Requests: what he can still act on comes first", () => {
       ["demo-7", "past"],
       ["demo-8", "past"],
     ]);
-    const heading = html.indexOf("Elapsed — still needs a new time");
+    const heading = html.indexOf("Missed — still needs a new time");
     expect(heading).toBeGreaterThan(html.indexOf('data-need="demo-6"'));
     expect(heading).toBeLessThan(html.indexOf('data-need="demo-7"'));
     expect(html).toContain("9 waiting");

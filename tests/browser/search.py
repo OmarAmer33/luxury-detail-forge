@@ -44,6 +44,7 @@ async def main():
             await expect(page.locator("[data-search-result]")).to_have_count(0)
             boxes["Requests"] = await box.bounding_box()
             await box.fill("sofia")
+            await expect(page.get_by_role("group", name="Show only")).to_be_visible()
             status = page.locator("[data-search-result]")
             await expect(status).to_contain_text(f"Showing 1 of {total} requests · matching “sofia”")
             await expect(cards).to_have_count(1)
@@ -76,23 +77,41 @@ async def main():
             await expect(status).to_have_count(0)
             print("ok 2: last four, full number, car and service all find her; a record id finds nothing and says so; one tap brings everything back")
 
+            # The filter row is folded away until he reaches for search.
+            group = page.get_by_role("group", name="Show only")
+            await expect(group).to_have_count(0)
+            control = page.locator("[data-list-search]")
+            closed_h = (await control.bounding_box())["height"]
+            closed_top = (await cards.first.bounding_box())["y"]
+            await box.click()
+            await expect(group.get_by_role("button", name=re.compile(r"^Missed \d+$"))).to_be_visible()
+            open_h = (await control.bounding_box())["height"]
+            open_top = (await cards.first.bounding_box())["y"]
+            assert closed_h < open_h and closed_h <= 60, (closed_h, open_h)
+            await page.screenshot(path=str(OUT / "requests-filters-open.png"))
+            await page.get_by_text(f"{total} waiting", exact=True).click()
+            await expect(group).to_have_count(0)
+            await page.screenshot(path=str(OUT / "requests-filters-closed.png"))
+            print(f"ok 2b: filters folded: control {closed_h:.0f}px closed vs {open_h:.0f}px open; first card starts at {closed_top:.0f}px vs {open_top:.0f}px")
             # 3. Filters use the cards' own words and show real totals.
             chips = page.get_by_role("group", name="Show only")
             soon_total = await page.locator('article[data-need][data-state="soon"]').count()
+            await box.click()
             await chips.get_by_role("button", name=re.compile(r"^Soon")).click()
             await expect(cards).to_have_count(soon_total)
             await expect(page.locator('article[data-need]:not([data-state="soon"])')).to_have_count(0)
             await expect(status).to_contain_text(f"Showing {soon_total} of {total} requests · only Soon")
             await expect(waiting).to_be_visible()
-            await expect(page.get_by_role("heading", name="Elapsed — still needs a new time")).to_have_count(0)
+            await expect(page.get_by_role("heading", name="Missed — still needs a new time")).to_have_count(0)
             await box.fill("zzzz")
             await expect(status.get_by_role("heading", name="Nothing matches “zzzz”")).to_be_visible()
             await box.fill("")
             await page.screenshot(path=str(OUT / "requests-filter.png"))
             await chips.get_by_role("button", name="All", exact=True).click()
             await expect(cards).to_have_count(total)
-            await expect(page.get_by_role("heading", name="Elapsed — still needs a new time")).to_be_visible()
-            print(f"ok 3: 'Soon' shows {soon_total} of {total} with the total untouched; All restores the list and its Elapsed section")
+            await expect(chips).to_be_visible()  # still in his hand until he touches elsewhere
+            await expect(page.get_by_role("heading", name="Missed — still needs a new time")).to_be_visible()
+            print(f"ok 3: 'Soon' shows {soon_total} of {total} with the total untouched; All restores the list and its Missed section")
 
             # 4. Each tab keeps its own search for the session, visibly.
             await box.fill("sofia")
@@ -176,6 +195,8 @@ async def main():
             await expect(page.locator("[data-search-result]")).to_contain_text("Nothing matches “zzzz”")
             await page.locator("[data-search-result]").get_by_role("button", name=f"Show all {sent_total} messages").click()
             await expect(items).to_have_count(sent_total)
+            await expect(page.get_by_role("group", name="Show only")).to_have_count(0)
+            await sent.click()
             await page.get_by_role("group", name="Show only").get_by_role("button", name=re.compile(r"^To you")).click()
             await expect(page.locator('li[data-sent-kind="nudge"]').first).to_be_visible()
             await expect(page.locator("[data-search-result]")).to_contain_text(re.compile(rf"Showing \d+ of {sent_total} messages · only To you"))

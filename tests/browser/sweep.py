@@ -71,7 +71,7 @@ async def main():
             assert when_requests == when_today, (when_today, when_requests)
             ids = await cards.evaluate_all("els => els.map(e => e.dataset.need)")
             assert ids[-2:] == ["demo-7", "demo-8"], ids
-            await expect(page.get_by_role("heading", name="Elapsed — still needs a new time")).to_be_visible()
+            await expect(page.get_by_role("heading", name="Missed — still needs a new time")).to_be_visible()
             await page.screenshot(path=str(OUT / "requests-top.png"))
             await sideways(page, "requests")
             print(f"ok 3: Requests shows the same {when_requests}, soonest first, the two missed times last")

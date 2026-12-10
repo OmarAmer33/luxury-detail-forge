@@ -341,7 +341,7 @@ export function TodayView({
               className="flex flex-col gap-3 border-t border-border-dark pt-4"
             >
               <h3 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
-                Elapsed — still needs a new time
+                Missed — still needs a new time
               </h3>
               {requestGroups.elapsed.map((r) => (
                 <RequestCard
