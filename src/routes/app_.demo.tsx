@@ -11,7 +11,14 @@ import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { MoneyView } from "@/components/owner/MoneyView";
 import { NOTHING_ON, WelcomeView } from "@/components/owner/WelcomeView";
-import { isBucket, moneySummary, type Bucket } from "@/lib/owner/money";
+import {
+  bookedInWindow,
+  isBucket,
+  moneySummary,
+  moneyWindow,
+  type Bucket,
+} from "@/lib/owner/money";
+import { listSearchParams, readListSearch, toListSearch } from "@/lib/owner/search";
 import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
 import { TodayView } from "@/components/owner/TodayView";
 import { StaticAttentionProvider } from "@/lib/owner/use-attention";
@@ -97,6 +104,10 @@ type DemoSearch = {
   view?: "calendar";
   date?: string;
   mode?: CalendarMode;
+  q?: string;
+  show?: string;
+  /** The demo screen that search belongs to: it never follows him to another one. */
+  at?: string;
 };
 
 export const Route = createFileRoute("/app_/demo")({
@@ -112,6 +123,8 @@ export const Route = createFileRoute("/app_/demo")({
     ...(s["view"] === "calendar" ? { view: "calendar" as const } : {}),
     ...(validCalendarDate(s["date"]) ? { date: s["date"] } : {}),
     ...(s["mode"] === "week" || s["mode"] === "day" ? { mode: s["mode"] } : {}),
+    ...readListSearch(s),
+    ...(typeof s["at"] === "string" ? { at: s["at"] } : {}),
   }),
   loader: () => loadDemo(),
   head: () => ({
@@ -155,6 +168,9 @@ function DemoPage() {
     inquiry,
     conversation,
     bucket,
+    q,
+    show,
+    at,
     view,
     date,
     mode,
@@ -238,6 +254,20 @@ function DemoPage() {
           : { ...previous, screen: next, customer: undefined, name: undefined },
     });
   };
+  // The same address-kept search the real screens use.
+  const listSearch = {
+    search: toListSearch(at === screen ? { ...(q ? { q } : {}), ...(show ? { show } : {}) } : {}),
+    onSearch: (next: { q: string; show: string | null }) =>
+      navigate({
+        replace: true,
+        resetScroll: false,
+        search: (previous) => ({
+          ...previous,
+          ...listSearchParams(next),
+          at: next.q || next.show ? screen : undefined,
+        }),
+      }),
+  };
   const customer = buildCustomer(
     customerId ?? "",
     {
@@ -273,6 +303,7 @@ function DemoPage() {
         ) : screen === "customer" ? (
           customer ? (
             <CustomerView
+              {...listSearch}
               customer={customer}
               now={checkedAt}
               thread={
@@ -310,6 +341,7 @@ function DemoPage() {
           })()
         ) : screen === "sent" ? (
           <SentView
+            {...listSearch}
             items={empty ? [] : sentActivity}
             now={checkedAt}
             status="success"
@@ -320,7 +352,15 @@ function DemoPage() {
             summary={moneySummary(
               empty
                 ? { wave: { quotes: [], payments: [] }, bookedCount: 0, startedAt }
-                : { wave: { quotes, payments }, bookedCount: todayJobs.length, startedAt },
+                : {
+                    wave: { quotes, payments },
+                    bookedCount: bookedInWindow(
+                      [...todayJobs, ...calendarJobs],
+                      moneyWindow(startedAt, checkedAt).fromMs ?? checkedAt,
+                      checkedAt,
+                    ),
+                    startedAt,
+                  },
               checkedAt,
             )}
             onBucket={(b) =>
@@ -332,6 +372,7 @@ function DemoPage() {
           />
         ) : screen === "inbox" ? (
           <InboxView
+            {...listSearch}
             conversations={empty ? [] : conversations}
             now={checkedAt}
             openQuotes={quotes
@@ -365,6 +406,7 @@ function DemoPage() {
           />
         ) : screen === "quotes" ? (
           <QuotesView
+            {...listSearch}
             inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
             quotes={empty ? [] : quotes}
             map={map}
@@ -393,6 +435,7 @@ function DemoPage() {
           />
         ) : screen === "requests" ? (
           <RequestsView
+            {...listSearch}
             requests={empty ? [] : requests}
             status="success"
             checkedAt={checkedAt}

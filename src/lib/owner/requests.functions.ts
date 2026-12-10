@@ -7,6 +7,7 @@ import {
   confirmRequest,
   declineRequest,
   findAppointment,
+  listBookedStarts,
   listRequests,
   listToday,
   rescheduleRequest,
@@ -14,6 +15,8 @@ import {
 import { clearDraftIfAllowed } from "@/server/owner/drafts.server";
 import { listCalendar } from "@/server/owner/calendar.server";
 import { validCalendarDate } from "./calendar";
+import { BOOKED_NOT_READ, bookedInWindow, moneyWindow } from "./money";
+import { CrmError } from "@/server/owner/crm.server";
 import type { OwnerRequest } from "./types";
 import { textStateFor, type ConsentRow } from "@/lib/messaging/consent";
 import {
@@ -156,6 +159,40 @@ export const ownerCalendar = createServerFn({ method: "GET" })
       jobs: await withTextState(week.jobs),
     };
   });
+
+/**
+ * Money's job count: jobs in the diary that started inside Money's own window
+ * (the last seven days, or since he started). The window is worked out here
+ * from the stored start day, never taken from the browser.
+ */
+export const ownerBookedCount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(
+    async ({ context }): Promise<{ ok: true; count: number } | { ok: false; reason: string }> => {
+      await assertOwner(context.supabase);
+      const { startedAtMs } = await import("@/server/owner/jobs.server");
+      const started = await startedAtMs();
+      const now = Date.now();
+      const { fromMs } = moneyWindow(started ? new Date(started).toISOString() : null, now);
+      // Not started: Money says so itself and counts nothing.
+      if (fromMs === null) return { ok: true, count: 0 };
+      try {
+        return {
+          ok: true,
+          count: bookedInWindow(await listBookedStarts(crmFromEnv(), fromMs, now), fromMs, now),
+        };
+      } catch (e) {
+        const refused = e instanceof CrmError && (e.status === 401 || e.status === 403);
+        console.error("[owner][money] job count not read:", e);
+        return {
+          ok: false,
+          reason: refused
+            ? "The connection doesn't have access to your jobs in the CRM"
+            : BOOKED_NOT_READ,
+        };
+      }
+    },
+  );
 
 export const ownerConfirmRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

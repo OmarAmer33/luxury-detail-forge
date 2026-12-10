@@ -642,8 +642,15 @@ test("the sent record shows who, when, the exact text, and whether it went on it
   expect(html).toContain("Reminder, morning of · sent automatically");
   expect(html).toContain("Didn&#x27;t send. The customer did not get this.");
   expect(html).toContain("Started but never finished. It may not have arrived.");
-  // Read-only: nothing on the screen sends, resends or deletes.
-  expect(html).not.toMatch(/<button|<input|<textarea/);
+  // Read-only: nothing on the screen sends, resends or deletes. The record
+  // itself holds no control at all; the only one on the screen is the search
+  // box above it, which can only narrow what is listed.
+  const record = html.slice(html.indexOf('aria-label="Sent messages"'));
+  expect(record.length).toBeGreaterThan(100);
+  expect(record).not.toMatch(/<button|<input|<textarea/);
+  const controls = html.match(/<(button|input|textarea)\b[^>]*>/g) ?? [];
+  expect(controls).toHaveLength(1);
+  expect(controls[0]).toContain('role="searchbox"');
 });
 
 test("the record is reachable from the account screen", () => {

@@ -9,14 +9,25 @@ import { useOnline } from "@/lib/owner/use-online";
 import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
 import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
+import {
+  listSearchParams,
+  readListSearch,
+  toListSearch,
+  type ListSearch,
+} from "@/lib/owner/search";
+
 export const Route = createFileRoute("/app/inbox")({
-  validateSearch: (s: Record<string, unknown>): { conversation?: string } =>
-    typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {},
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { conversation?: string; q?: string; show?: string } => ({
+    ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
+    ...readListSearch(s),
+  }),
   component: InboxPage,
 });
 
 function InboxPage() {
-  const { conversation } = Route.useSearch();
+  const { conversation, ...found } = Route.useSearch();
   const online = useOnline();
   const navigate = useNavigate();
   const list = useServerFn(ownerListConversations);
@@ -51,6 +62,15 @@ function InboxPage() {
     .map((r) => ({ label: `${r.service} (draft)`, email: r.email ?? null, phone: r.phone }));
   return (
     <InboxView
+      search={toListSearch(found)}
+      onSearch={(next: ListSearch) =>
+        navigate({
+          to: "/app/inbox",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, ...listSearchParams(next) }),
+        })
+      }
       // A text thread carries no car; show the one on their request when there is one.
       conversations={withVehiclesOnFile(convos.data.conversations, requests.data ?? [])}
       sendingEnabled={convos.data.sendingEnabled}
@@ -70,7 +90,12 @@ function InboxPage() {
       }
       {...(conversation ? { initialOpenId: conversation } : {})}
       onInitialOpenUsed={() =>
-        navigate({ to: "/app/inbox", replace: true, resetScroll: false, search: {} })
+        navigate({
+          to: "/app/inbox",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, conversation: undefined }),
+        })
       }
       actions={{
         loadThread: (c) => thread({ data: { id: c.id } }),

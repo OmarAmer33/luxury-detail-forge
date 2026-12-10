@@ -117,6 +117,21 @@ export async function listToday(
   return { needs: await withClashes(crm, events, needs), today: jobs, fetchedAt: now };
 }
 
+/**
+ * Confirmed jobs that started between two moments, for Money's job count.
+ * Ids and start times only: no customer is read for a number.
+ */
+export async function listBookedStarts(
+  crm: Crm,
+  fromMs: number,
+  toMs: number,
+): Promise<{ id: string; startTime: string }[]> {
+  const events = await crm.listEvents(fromMs, toMs);
+  return events
+    .filter((e) => !e.deleted && BOOKED.has(e.appointmentStatus ?? ""))
+    .map((e) => ({ id: e.id, startTime: new Date(e.startTime).toISOString() }));
+}
+
 export async function confirmRequest(
   crm: Crm,
   input: { id: string; startTime: string; choice: DurationChoice },

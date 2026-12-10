@@ -28,10 +28,11 @@ test("a booked job count reads as a deliberate number, not an error", () => {
   expect(html).not.toContain("don't carry a price");
 });
 
-test("with no diary count loaded, booked says so and shows no dollar figure", () => {
+test("when the jobs can't be read, booked says so and shows no dollar figure", () => {
   const html = render(null, false);
-  // Rendered markup escapes the apostrophe, so check the parts either side of it.
-  expect(html).toContain("Job count isn");
-  expect(html).toContain("loaded yet");
+  // Rendered markup escapes the apostrophe, so check the part after it.
+  expect(html).toContain("read your jobs from the CRM just now");
+  // The standing promise nothing was going to keep is gone for good.
+  expect(html).not.toContain("loaded yet");
   expect(html).not.toContain("$0");
 });

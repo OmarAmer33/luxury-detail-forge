@@ -35,3 +35,10 @@
 - [x] Review count 195; tests and browser check at 390x844 (tests/browser/sweep.py).
 - [x] Today reads Wave quotes; its gap lines, the locked quote and reply buttons and the customer page's Wave note follow real state.
 - [x] Today ordered by how soon each item stops being actionable.
+
+## Search and filter (10 Dec)
+
+- [x] Inbox longest-waiting first; Money's job count on the same window as its figures.
+- [x] One search-and-filter control on Requests, Quotes, Inbox, Sent and the customer record; real totals never move; no bulk actions.
+- [x] Tests and browser check at 390x844 (tests/browser/search.py).
+- [ ] Waits on Omar: whether "Customers" meant a find-any-customer screen (none exists; the control is on the single customer record).

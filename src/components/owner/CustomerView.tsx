@@ -4,6 +4,8 @@ import type { Message, ThreadResult } from "@/lib/owner/inbox";
 import { formatCents } from "@/lib/owner/quotes";
 import { formatAgo } from "@/lib/owner/time";
 import { CallButton } from "./CallButton";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
 
 const dateTime = (iso: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -22,7 +24,12 @@ export function CustomerView({
   threadStatus = "success",
   sourceNote,
   onBack,
+  search: searchProp,
+  onSearch,
 }: {
+  /** Search kept in the address by the route; without it the screen keeps its own. */
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
   customer: CustomerDetails;
   now: number;
   thread?: ThreadResult | null;
@@ -30,6 +37,33 @@ export function CustomerView({
   sourceNote: string;
   onBack: () => void;
 }) {
+  const all = customer;
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = [
+    { id: "jobs", label: "Jobs and requests", count: all.jobs.length + all.requests.length },
+    { id: "quotes", label: "Quotes", count: all.inquiries.length + all.quotes.length },
+  ];
+  const filter = activeFilter(search, filters);
+  const hit = (x: { service: string; vehicle?: string | null }) =>
+    matchesSearch(search.q, { name: all.name, phone: all.phone, ...x });
+  const found = {
+    jobs: all.jobs.filter(hit),
+    requests: all.requests.filter(hit),
+    inquiries: all.inquiries.filter(hit),
+    quotes: all.quotes.filter(hit),
+  };
+  const narrowed = search.q.trim() !== "" || filter !== null;
+  const jobsShown = !filter || filter.id === "jobs";
+  const quotesShown = !filter || filter.id === "quotes";
+  // Only what is listed changes. The record's own counts in the header stay whole.
+  const listed = {
+    jobs: jobsShown ? found.jobs : [],
+    requests: jobsShown ? found.requests : [],
+    inquiries: quotesShown ? found.inquiries : [],
+    quotes: quotesShown ? found.quotes : [],
+  };
+  const count = (x: typeof found) =>
+    x.jobs.length + x.requests.length + x.inquiries.length + x.quotes.length;
   const conversation = customer.conversations[0] ?? null;
   const messages: Message[] = thread?.access === "ok" ? thread.messages : [];
   return (
@@ -52,6 +86,17 @@ export function CustomerView({
         <p className="mt-2 text-sm font-semibold text-success">
           Read-only · nothing can be sent or changed here
         </p>
+        <ListSearch
+          screen="this customer"
+          search={search}
+          onChange={setSearch}
+          filters={filters}
+          shown={count(listed)}
+          total={count(all)}
+          elsewhere={count(found) - count(listed)}
+          one="item"
+          many="items"
+        />
       </header>
 
       <section
@@ -89,73 +134,79 @@ export function CustomerView({
         )}
       </section>
 
-      <section aria-labelledby="customer-jobs">
-        <h2 id="customer-jobs" className="text-xl font-bold">
-          Jobs and requests
-        </h2>
-        <p className="mt-1 text-sm text-section-dark-fg/60">{sourceNote}</p>
-        <ul className="mt-3 space-y-3">
-          {customer.jobs.map((job) => (
-            <li key={`job-${job.id}`} className="rounded-2xl border-2 border-border-dark p-4">
-              <p className="text-sm font-bold text-success">Confirmed job</p>
-              <p className="mt-1 text-lg font-bold">{job.service}</p>
-              <p className="text-base">
-                {dateTime(job.startTime)} to {dateTime(job.endTime)}
-              </p>
-              <p className="text-sm text-section-dark-fg/70">
-                {job.vehicle ?? "Vehicle not given"}
-              </p>
-            </li>
-          ))}
-          {customer.requests.map((request) => (
-            <li
-              key={`request-${request.id}`}
-              className="rounded-2xl border-2 border-dashed border-border-dark p-4"
-            >
-              <p className="text-sm font-bold text-section-dark-fg/70">Requested — not booked</p>
-              <p className="mt-1 text-lg font-bold">{request.service}</p>
-              <p className="text-base">{dateTime(request.startTime)}</p>
-              <p className="text-sm text-section-dark-fg/70">
-                {request.vehicle ?? "Vehicle not given"}
-              </p>
-            </li>
-          ))}
-          {!customer.jobs.length && !customer.requests.length && (
-            <li className="text-base text-section-dark-fg/70">
-              No jobs or requests in the loaded period.
-            </li>
-          )}
-        </ul>
-      </section>
+      {(!narrowed || listed.jobs.length + listed.requests.length > 0) && (
+        <section aria-labelledby="customer-jobs">
+          <h2 id="customer-jobs" className="text-xl font-bold">
+            Jobs and requests
+          </h2>
+          <p className="mt-1 text-sm text-section-dark-fg/60">{sourceNote}</p>
+          <ul className="mt-3 space-y-3">
+            {listed.jobs.map((job) => (
+              <li key={`job-${job.id}`} className="rounded-2xl border-2 border-border-dark p-4">
+                <p className="text-sm font-bold text-success">Confirmed job</p>
+                <p className="mt-1 text-lg font-bold">{job.service}</p>
+                <p className="text-base">
+                  {dateTime(job.startTime)} to {dateTime(job.endTime)}
+                </p>
+                <p className="text-sm text-section-dark-fg/70">
+                  {job.vehicle ?? "Vehicle not given"}
+                </p>
+              </li>
+            ))}
+            {listed.requests.map((request) => (
+              <li
+                key={`request-${request.id}`}
+                className="rounded-2xl border-2 border-dashed border-border-dark p-4"
+              >
+                <p className="text-sm font-bold text-section-dark-fg/70">Requested — not booked</p>
+                <p className="mt-1 text-lg font-bold">{request.service}</p>
+                <p className="text-base">{dateTime(request.startTime)}</p>
+                <p className="text-sm text-section-dark-fg/70">
+                  {request.vehicle ?? "Vehicle not given"}
+                </p>
+              </li>
+            ))}
+            {!customer.jobs.length && !customer.requests.length && (
+              <li className="text-base text-section-dark-fg/70">
+                No jobs or requests in the loaded period.
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
-      <section aria-labelledby="customer-quotes">
-        <h2 id="customer-quotes" className="flex items-center gap-2 text-xl font-bold">
-          <FileText className="h-5 w-5" aria-hidden /> Quotes
-        </h2>
-        <ul className="mt-3 space-y-3">
-          {customer.inquiries.map((inquiry) => (
-            <li key={inquiry.id} className="rounded-2xl border-2 border-border-dark p-4">
-              <p className="text-sm font-bold">Quote needed</p>
-              <p className="mt-1 text-lg font-bold">{inquiry.service}</p>
-              <p className="text-sm text-section-dark-fg/70">
-                Asked {formatAgo(inquiry.receivedAt, now)}
-              </p>
-            </li>
-          ))}
-          {customer.quotes.map((quote) => (
-            <li key={quote.id} className="rounded-2xl border-2 border-border-dark p-4">
-              <p className="text-sm font-bold">{quote.number}</p>
-              <p className="mt-1 text-lg font-bold">{quote.service}</p>
-              <p className="mt-1 text-xl font-bold tabular-nums">{formatCents(quote.totalCents)}</p>
-            </li>
-          ))}
-          {!customer.inquiries.length && !customer.quotes.length && (
-            <li className="text-base text-section-dark-fg/70">
-              No quotes loaded for this customer.
-            </li>
-          )}
-        </ul>
-      </section>
+      {(!narrowed || listed.inquiries.length + listed.quotes.length > 0) && (
+        <section aria-labelledby="customer-quotes">
+          <h2 id="customer-quotes" className="flex items-center gap-2 text-xl font-bold">
+            <FileText className="h-5 w-5" aria-hidden /> Quotes
+          </h2>
+          <ul className="mt-3 space-y-3">
+            {listed.inquiries.map((inquiry) => (
+              <li key={inquiry.id} className="rounded-2xl border-2 border-border-dark p-4">
+                <p className="text-sm font-bold">Quote needed</p>
+                <p className="mt-1 text-lg font-bold">{inquiry.service}</p>
+                <p className="text-sm text-section-dark-fg/70">
+                  Asked {formatAgo(inquiry.receivedAt, now)}
+                </p>
+              </li>
+            ))}
+            {listed.quotes.map((quote) => (
+              <li key={quote.id} className="rounded-2xl border-2 border-border-dark p-4">
+                <p className="text-sm font-bold">{quote.number}</p>
+                <p className="mt-1 text-lg font-bold">{quote.service}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums">
+                  {formatCents(quote.totalCents)}
+                </p>
+              </li>
+            ))}
+            {!customer.inquiries.length && !customer.quotes.length && (
+              <li className="text-base text-section-dark-fg/70">
+                No quotes loaded for this customer.
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="customer-conversation">
         <h2 id="customer-conversation" className="flex items-center gap-2 text-xl font-bold">

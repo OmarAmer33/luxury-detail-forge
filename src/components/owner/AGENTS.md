@@ -8,3 +8,6 @@
 - Request lists use sortByUrgency (still-ahead soonest first, gone-by last) with the "Elapsed — still needs a new time" heading; never lead with missed times.
 - A "not loaded / not linked / not switched on yet" line is never a literal in a screen: it comes from the state it describes (todayGaps for Today, sendLockWords for replies, Wave's own reason string) and disappears when that state is fine. tests/owner-sweep.test.tsx scans for fixed Wave sentences.
 - Today's "Needs you" order is orderToday (today-work.ts); elapsed requests render after it under their own heading.
+- Search and filter is one control (ListSearch.tsx + src/lib/owner/search.ts), directly under the title on Requests, Quotes, Inbox, Sent and the customer record; never a second search box or a per-screen variant, so the habit transfers. It matches name, phone, car, service and card text only (matchesSearch), never an id or quote number.
+- A screen's headline counts are computed from the unfiltered data; only the list is narrowed, and ListSearch states "Showing X of TOTAL" with one clear button. Filters reuse words already on that screen's cards or headings. The control has no actions: nothing may ever act on several customers at once.
+- Search state is passed from the route (address q/show, so AppChrome remembers it per tab) and held locally by useListSearch for typing.

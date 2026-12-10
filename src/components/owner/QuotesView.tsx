@@ -59,6 +59,8 @@ import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { BUCKET_LABELS, bucketQuotes, type Bucket } from "@/lib/owner/money";
 import { CustomerName } from "./CustomerName";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type SaveDraft = (d: {
@@ -97,8 +99,10 @@ const fieldClass =
 const heading = "mt-8 text-xl font-bold text-section-dark-fg";
 
 export function QuotesView({
-  inquiries,
-  quotes,
+  inquiries: allInquiries,
+  quotes: allQuotes,
+  search: searchProp,
+  onSearch,
   map,
   catalog,
   catalogNote,
@@ -127,6 +131,9 @@ export function QuotesView({
   onOpenCustomer?: (customer: CustomerRef) => void;
   drafts?: SavedDraft[];
   saveDraft?: SaveDraft;
+  /** Search kept in the address by the route; without it the screen keeps its own. */
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
   inquiries: Inquiry[];
   quotes: SentQuote[];
   map: MapRow[];
@@ -166,7 +173,7 @@ export function QuotesView({
   }, [drafts]);
   useEffect(() => {
     if (!openId) return;
-    setOpen(inquiries.find((i) => i.id === openId) ?? null);
+    setOpen(allInquiries.find((i) => i.id === openId) ?? null);
     // The address has done its job. Left in place it would reopen this sheet
     // on every return to Quotes and every reload.
     onOpenIdUsed?.();
@@ -174,10 +181,33 @@ export function QuotesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
   const clock = useLiveClock(now);
-  const sorted = sortQuotes(quotes, clock);
   const startMs = startedAt ? Date.parse(startedAt) : null;
+  // The real totals, whatever is being searched for: the line under the title
+  // and the numbers on the filter buttons never change with a search.
+  const everyQuote = sortQuotes(allQuotes, clock);
+  const everyAccepted = everyQuote.filter((q) => needsBooking(q, clock, startMs));
+  const everyChase = chaseList(allQuotes, clock);
+  const actionCount = allInquiries.length + everyAccepted.length + everyChase.length;
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = [
+    { id: "needs-you", label: "Needs you", count: everyAccepted.length },
+    { id: "needs-a-quote", label: "Needs a quote", count: allInquiries.length },
+    { id: "to-chase", label: "To chase", count: everyChase.length },
+    { id: "sent", label: "Sent quotes", count: allQuotes.length },
+  ];
+  const filter = activeFilter(search, filters);
+  const searching = search.q.trim() !== "";
+  const narrowed = searching || filter !== null;
+  const on = (id: string) => !filter || filter.id === id;
+  // A search reaches into older quotes too, but they keep their own place and
+  // look: found history is still listed under Sent quotes, never under Needs you.
+  const inquiries = allInquiries.filter((i) => matchesSearch(search.q, i));
+  const quotes = allQuotes.filter((q) =>
+    matchesSearch(search.q, { ...q, name: q.customer, phone: q.phone ?? null }),
+  );
+  const sorted = sortQuotes(quotes, clock);
   const accepted = sorted.filter((q) => needsBooking(q, clock, startMs));
-  const acceptedBefore = sorted.filter(
+  const acceptedBefore = everyQuote.filter(
     (q) =>
       quoteState(q, clock) === "accepted" &&
       !quoteHas(q, "invoiced") &&
@@ -190,21 +220,40 @@ export function QuotesView({
   const finished = sorted
     .filter((q) => isHistory(q, clock, startMs))
     .sort((a, b) => lastActivity(b) - lastActivity(a));
-  const hiddenSent = allSent ? 0 : Math.max(0, finished.length - FINISHED_SHOWN);
+  // While he is searching, nothing matching is held back behind "show the rest".
+  const hiddenSent = allSent || searching ? 0 : Math.max(0, finished.length - FINISHED_SHOWN);
   const sentShown = [...live, ...(hiddenSent ? finished.slice(0, FINISHED_SHOWN) : finished)];
   const inBucket = bucket ? bucketQuotes(quotes, bucket, clock) : [];
   const hiddenBucket = allBucket ? 0 : Math.max(0, inBucket.length - BUCKET_SHOWN);
   const toChase = chaseList(quotes, clock);
-  const actionCount = inquiries.length + accepted.length + toChase.length;
+  const listedIds = new Set([
+    ...(on("needs-a-quote") ? inquiries.map((i) => `i:${i.id}`) : []),
+    ...(on("needs-you") ? accepted.map((q) => q.id) : []),
+    ...(on("to-chase") ? toChase.map((q) => q.id) : []),
+    ...(on("sent") ? sentShown.map((q) => q.id) : []),
+  ]);
+  const everyTotal = allInquiries.length + allQuotes.length;
 
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Quotes</h1>
       <p className="mt-1 text-lg text-section-dark-fg/70">
-        {actionCount} {actionCount === 1 ? "item needs" : "items need"} action · all shown below
+        {actionCount} {actionCount === 1 ? "item needs" : "items need"} action
+        {narrowed ? "" : " · all shown below"}
       </p>
+      <ListSearch
+        screen="Quotes"
+        search={search}
+        onChange={setSearch}
+        filters={filters}
+        shown={listedIds.size}
+        total={everyTotal}
+        elsewhere={inquiries.length + quotes.length - listedIds.size}
+        one="item"
+        many="items"
+      />
 
-      {bucket && (
+      {bucket && !filter && (!searching || inBucket.length > 0) && (
         <section aria-label={BUCKET_LABELS[bucket]}>
           <div className="mt-8 flex items-center justify-between gap-3">
             <h2 className="min-w-0 text-xl font-bold text-section-dark-fg">
@@ -223,7 +272,7 @@ export function QuotesView({
           </div>
           {inBucket.length === 0 ? (
             <p className="mt-3 text-lg">
-              {quotes.length === 0 && sentNote ? sentNote : "None right now."}
+              {allQuotes.length === 0 && sentNote ? sentNote : "None right now."}
             </p>
           ) : (
             <ul className="mt-3 space-y-3">
@@ -261,7 +310,7 @@ export function QuotesView({
         </section>
       )}
 
-      {accepted.length > 0 && (
+      {on("needs-you") && accepted.length > 0 && (
         <>
           <h2 className={heading}>Needs you</h2>
           <ul className="mt-3 space-y-3">
@@ -302,187 +351,211 @@ export function QuotesView({
         </>
       )}
 
-      <h2 className={heading}>Needs a quote</h2>
-      {inquiries.length === 0 ? (
-        <p className="mt-3 text-lg">Nothing waiting for a quote.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {inquiries.map((q) => (
-            <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <CustomerName
-                    customer={customerRef(q)}
-                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-                    className="text-xl"
-                  />
-                  <p className="text-sm text-section-dark-fg/60">
-                    {formatAgo(q.receivedAt, clock)}
-                  </p>
-                </div>
-                <CallButton name={q.name} phone={q.phone} />
-              </div>
-              <button type="button" onClick={() => setOpen(q)} className="mt-2 w-full text-left">
-                <span className="block text-base break-words">{q.service}</span>
-                <span className="block text-base text-section-dark-fg/70">
-                  {q.vehicle ?? "Vehicle not given"}
-                </span>
-                {!q.email && (
-                  <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
-                    <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file —
-                    can't be sent from Wave
-                  </span>
-                )}
-                {local[q.id] ? (
-                  <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
-                    <FilePen className="h-4 w-4 shrink-0" aria-hidden /> Draft started · saved{" "}
-                    {formatAgo(local[q.id]!.updatedAt, clock)} — continue →
-                  </span>
-                ) : (
-                  <span className="mt-2 block min-h-12 rounded-xl border-2 border-border-dark px-3 py-2 text-sm font-semibold">
-                    Build the quote →
-                    <span className="block font-normal text-section-dark-fg/60">
-                      Nothing is sent until you review it.
+      {on("needs-a-quote") && (!narrowed || inquiries.length > 0) && (
+        <>
+          <h2 className={heading}>Needs a quote</h2>
+          {inquiries.length === 0 ? (
+            <p className="mt-3 text-lg">Nothing waiting for a quote.</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {inquiries.map((q) => (
+                <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <CustomerName
+                        customer={customerRef(q)}
+                        {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                        className="text-xl"
+                      />
+                      <p className="text-sm text-section-dark-fg/60">
+                        {formatAgo(q.receivedAt, clock)}
+                      </p>
+                    </div>
+                    <CallButton name={q.name} phone={q.phone} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(q)}
+                    className="mt-2 w-full text-left"
+                  >
+                    <span className="block text-base break-words">{q.service}</span>
+                    <span className="block text-base text-section-dark-fg/70">
+                      {q.vehicle ?? "Vehicle not given"}
                     </span>
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+                    {!q.email && (
+                      <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
+                        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file
+                        — can't be sent from Wave
+                      </span>
+                    )}
+                    {local[q.id] ? (
+                      <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
+                        <FilePen className="h-4 w-4 shrink-0" aria-hidden /> Draft started · saved{" "}
+                        {formatAgo(local[q.id]!.updatedAt, clock)} — continue →
+                      </span>
+                    ) : (
+                      <span className="mt-2 block min-h-12 rounded-xl border-2 border-border-dark px-3 py-2 text-sm font-semibold">
+                        Build the quote →
+                        <span className="block font-normal text-section-dark-fg/60">
+                          Nothing is sent until you review it.
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
-      <h2 className={heading}>To chase</h2>
-      {toChase.length === 0 ? (
-        <p className="mt-3 text-lg">No quotes have gone quiet.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {toChase.map((q) => (
-            <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
-              <p className="flex items-center gap-2 text-base font-bold">
-                <Hourglass className="h-5 w-5 shrink-0" aria-hidden /> No reply for{" "}
-                {Math.floor((clock - lastActivity(q)) / 86_400_000)} days
-              </p>
-              <div className="mt-2 flex items-start justify-between gap-3">
-                <CustomerName
-                  customer={customerRef({ ...q, name: q.customer })}
-                  {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-                  className="min-w-0 text-xl"
-                />
-                <CallButton name={q.customer} phone={q.phone ?? null} />
-              </div>
-              <p className="text-base text-section-dark-fg/80">{q.service}</p>
-              {q.vehicle !== undefined && (
-                <p className="text-base text-section-dark-fg/70">
-                  {q.vehicle ?? "Vehicle not given"}
-                </p>
-              )}
-              <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
-              <BigButton variant="ghost" className="mt-3" onClick={() => setChase(q)}>
-                Write a chase message
-              </BigButton>
-              <p className="mt-1 text-sm text-section-dark-fg/60">
-                Opens a message to copy. Nothing is sent to {firstName(q.customer)} from here.
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 className={heading}>Sent quotes</h2>
-      {sorted.length === 0 && <p className="mt-3 text-lg">{sentNote ?? "No quotes sent yet."}</p>}
-      <p className="mt-1 text-sm text-section-dark-fg/60">
-        {sorted.length} total · {hiddenSent ? `${sentShown.length} shown` : "all shown"}
-      </p>
-      {notes.map((n) => (
-        <p key={n} className="mt-2 text-sm text-section-dark-fg/70">
-          {n}
-        </p>
-      ))}
-      {acceptedBefore > 0 && (
-        <p className="mt-2 text-sm text-section-dark-fg/70">
-          {acceptedBefore} {acceptedBefore === 1 ? "quote was" : "quotes were"} accepted before you
-          started using this app. {acceptedBefore === 1 ? "It is" : "They are"} listed with your
-          older quotes, not as needing you: this app can't tell what became of{" "}
-          {acceptedBefore === 1 ? "it" : "them"}.
-        </p>
-      )}
-      <ul className="mt-3 space-y-3">
-        {sentShown.map((q) => {
-          const ui = quoteHas(q, "invoiced")
-            ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-success" }
-            : quoteState(q, clock) === "accepted" && !needsBooking(q, clock, startMs)
-              ? { label: "Accepted", icon: CheckCircle2, cls: "border-border-dark opacity-75" }
-              : STATE_UI[quoteState(q, clock)];
-          const isOpen = expanded === q.id;
-          return (
-            <li key={q.id} className={`rounded-2xl border-2 p-4 ${ui.cls}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <CustomerName
-                    customer={customerRef({ ...q, name: q.customer })}
-                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-                    className="text-xl"
-                  />
-                  <p className="text-lg font-bold tabular-nums">{formatCents(q.totalCents)}</p>
-                </div>
-                <CallButton name={q.customer} phone={q.phone ?? null} />
-              </div>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setExpanded(isOpen ? null : q.id)}
-                className="mt-2 w-full text-left"
-              >
-                <span className="block text-base text-section-dark-fg/80">
-                  {q.number ? `No. ${q.number} · ` : ""}
-                  {q.service}
-                </span>
-                {q.vehicle !== undefined && (
-                  <span className="block text-base text-section-dark-fg/70">
-                    {q.vehicle ?? "Vehicle not given"}
-                  </span>
-                )}
-                <span className="mt-2 flex items-center gap-2 text-base font-bold">
-                  <ui.icon className="h-5 w-5 shrink-0" aria-hidden /> {ui.label}
-                </span>
-              </button>
-              {isOpen && (
-                <ol
-                  className="mx-4 mb-4 border-l-2 border-border-dark pl-4"
-                  aria-label={`Timeline for ${q.customer}`}
-                >
-                  {q.events.map((e) => (
-                    <li key={e.type + e.at} className="py-1.5 text-base">
-                      <span className="font-semibold">{EVENT_LABEL[e.type]}</span>
-                      <span className="text-section-dark-fg/60"> · {formatAgo(e.at, clock)}</span>
-                    </li>
-                  ))}
-                  {(q.undated ?? []).map((t) => (
-                    <li key={t} className="py-1.5 text-base">
-                      <span className="font-semibold">{EVENT_LABEL[t]}</span>
-                      <span className="text-section-dark-fg/60"> · Wave doesn't say when</span>
-                    </li>
-                  ))}
-                  {q.printedDate && (
-                    <li className="py-1.5 text-base text-section-dark-fg/60">
-                      Dated {q.printedDate} on the estimate
-                    </li>
+      {on("to-chase") && (!narrowed || toChase.length > 0) && (
+        <>
+          <h2 className={heading}>To chase</h2>
+          {toChase.length === 0 ? (
+            <p className="mt-3 text-lg">No quotes have gone quiet.</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {toChase.map((q) => (
+                <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
+                  <p className="flex items-center gap-2 text-base font-bold">
+                    <Hourglass className="h-5 w-5 shrink-0" aria-hidden /> No reply for{" "}
+                    {Math.floor((clock - lastActivity(q)) / 86_400_000)} days
+                  </p>
+                  <div className="mt-2 flex items-start justify-between gap-3">
+                    <CustomerName
+                      customer={customerRef({ ...q, name: q.customer })}
+                      {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                      className="min-w-0 text-xl"
+                    />
+                    <CallButton name={q.customer} phone={q.phone ?? null} />
+                  </div>
+                  <p className="text-base text-section-dark-fg/80">{q.service}</p>
+                  {q.vehicle !== undefined && (
+                    <p className="text-base text-section-dark-fg/70">
+                      {q.vehicle ?? "Vehicle not given"}
+                    </p>
                   )}
-                </ol>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {hiddenSent > 0 && (
-        <button
-          type="button"
-          onClick={() => setAllSent(true)}
-          className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
-        >
-          Show the other {hiddenSent} older quotes
-        </button>
+                  <p className="mt-2 text-2xl font-bold tabular-nums">
+                    {formatCents(q.totalCents)}
+                  </p>
+                  <BigButton variant="ghost" className="mt-3" onClick={() => setChase(q)}>
+                    Write a chase message
+                  </BigButton>
+                  <p className="mt-1 text-sm text-section-dark-fg/60">
+                    Opens a message to copy. Nothing is sent to {firstName(q.customer)} from here.
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {on("sent") && (!narrowed || sentShown.length > 0) && (
+        <>
+          <h2 className={heading}>Sent quotes</h2>
+          {allQuotes.length === 0 && (
+            <p className="mt-3 text-lg">{sentNote ?? "No quotes sent yet."}</p>
+          )}
+          <p className="mt-1 text-sm text-section-dark-fg/60">
+            {allQuotes.length} total ·{" "}
+            {sentShown.length === allQuotes.length ? "all shown" : `${sentShown.length} shown`}
+          </p>
+          {notes.map((n) => (
+            <p key={n} className="mt-2 text-sm text-section-dark-fg/70">
+              {n}
+            </p>
+          ))}
+          {acceptedBefore > 0 && (
+            <p className="mt-2 text-sm text-section-dark-fg/70">
+              {acceptedBefore} {acceptedBefore === 1 ? "quote was" : "quotes were"} accepted before
+              you started using this app. {acceptedBefore === 1 ? "It is" : "They are"} listed with
+              your older quotes, not as needing you: this app can't tell what became of{" "}
+              {acceptedBefore === 1 ? "it" : "them"}.
+            </p>
+          )}
+          <ul className="mt-3 space-y-3">
+            {sentShown.map((q) => {
+              const ui = quoteHas(q, "invoiced")
+                ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-success" }
+                : quoteState(q, clock) === "accepted" && !needsBooking(q, clock, startMs)
+                  ? { label: "Accepted", icon: CheckCircle2, cls: "border-border-dark opacity-75" }
+                  : STATE_UI[quoteState(q, clock)];
+              const isOpen = expanded === q.id;
+              return (
+                <li key={q.id} className={`rounded-2xl border-2 p-4 ${ui.cls}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <CustomerName
+                        customer={customerRef({ ...q, name: q.customer })}
+                        {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                        className="text-xl"
+                      />
+                      <p className="text-lg font-bold tabular-nums">{formatCents(q.totalCents)}</p>
+                    </div>
+                    <CallButton name={q.customer} phone={q.phone ?? null} />
+                  </div>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setExpanded(isOpen ? null : q.id)}
+                    className="mt-2 w-full text-left"
+                  >
+                    <span className="block text-base text-section-dark-fg/80">
+                      {q.number ? `No. ${q.number} · ` : ""}
+                      {q.service}
+                    </span>
+                    {q.vehicle !== undefined && (
+                      <span className="block text-base text-section-dark-fg/70">
+                        {q.vehicle ?? "Vehicle not given"}
+                      </span>
+                    )}
+                    <span className="mt-2 flex items-center gap-2 text-base font-bold">
+                      <ui.icon className="h-5 w-5 shrink-0" aria-hidden /> {ui.label}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <ol
+                      className="mx-4 mb-4 border-l-2 border-border-dark pl-4"
+                      aria-label={`Timeline for ${q.customer}`}
+                    >
+                      {q.events.map((e) => (
+                        <li key={e.type + e.at} className="py-1.5 text-base">
+                          <span className="font-semibold">{EVENT_LABEL[e.type]}</span>
+                          <span className="text-section-dark-fg/60">
+                            {" "}
+                            · {formatAgo(e.at, clock)}
+                          </span>
+                        </li>
+                      ))}
+                      {(q.undated ?? []).map((t) => (
+                        <li key={t} className="py-1.5 text-base">
+                          <span className="font-semibold">{EVENT_LABEL[t]}</span>
+                          <span className="text-section-dark-fg/60"> · Wave doesn't say when</span>
+                        </li>
+                      ))}
+                      {q.printedDate && (
+                        <li className="py-1.5 text-base text-section-dark-fg/60">
+                          Dated {q.printedDate} on the estimate
+                        </li>
+                      )}
+                    </ol>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {hiddenSent > 0 && (
+            <button
+              type="button"
+              onClick={() => setAllSent(true)}
+              className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+            >
+              Show the other {hiddenSent} older quotes
+            </button>
+          )}
+        </>
       )}
 
       {open && (

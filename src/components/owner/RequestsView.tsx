@@ -23,6 +23,8 @@ import {
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
 import { CustomerName } from "./CustomerName";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
@@ -82,7 +84,12 @@ export function RequestsView({
   actions,
   offline = false,
   onOpenCustomer,
+  search: searchProp,
+  onSearch,
 }: {
+  /** Search kept in the address by the route; without it the screen keeps its own. */
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
   offline?: boolean;
   onOpenCustomer?: (customer: CustomerRef) => void;
   requests: OwnerRequest[] | undefined;
@@ -98,7 +105,17 @@ export function RequestsView({
   const now = useLiveClock(checkedAt);
   const undo = useUndoableDecline(actions);
   const shown = requests?.filter((r) => !undo.hides(r.id));
-  const sorted = shown ? sortByUrgency(shown, now) : undefined;
+  // "N waiting" is always the real total. A search only narrows the list under it.
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = (["soon", "later", "past"] as const).map((id) => ({
+    id,
+    label: STATE_LABEL[id].word,
+    count: (shown ?? []).filter((r) => slotState(r.startTime, now) === id).length,
+  }));
+  const filter = activeFilter(search, filters);
+  const matched = shown?.filter((r) => matchesSearch(search.q, r));
+  const listed = matched?.filter((r) => !filter || slotState(r.startTime, now) === filter.id);
+  const sorted = listed ? sortByUrgency(listed, now) : undefined;
   const ahead = sorted?.filter((r) => slotState(r.startTime, now) !== "past");
   const elapsed = sorted?.filter((r) => slotState(r.startTime, now) === "past");
   const card = (r: OwnerRequest) => (
@@ -123,6 +140,21 @@ export function RequestsView({
           </span>
         )}
       </div>
+      {shown && listed && matched && (
+        <div className="-mt-4">
+          <ListSearch
+            screen="Requests"
+            search={search}
+            onChange={setSearch}
+            filters={filters}
+            shown={listed.length}
+            total={shown.length}
+            elsewhere={matched.length - listed.length}
+            one="request"
+            many="requests"
+          />
+        </div>
+      )}
       {status === "pending" && <p className="text-lg text-section-dark-fg/70">Loading requests…</p>}
       {status === "error" && (
         <div className="flex flex-col gap-3 rounded-2xl border-2 border-red p-4">

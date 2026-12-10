@@ -11,9 +11,20 @@ import { nyWall } from "@/lib/owner/time";
 import { useOnline } from "@/lib/owner/use-online";
 import { ownerWaveBooks } from "@/lib/owner/wave.functions";
 
+import {
+  listSearchParams,
+  readListSearch,
+  toListSearch,
+  type ListSearch,
+} from "@/lib/owner/search";
+
 export const Route = createFileRoute("/app/customers/$customerId")({
-  validateSearch: (search: Record<string, unknown>): { name?: string } =>
-    typeof search["name"] === "string" ? { name: search["name"] } : {},
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { name?: string; q?: string; show?: string } => ({
+    ...(typeof search["name"] === "string" ? { name: search["name"] } : {}),
+    ...readListSearch(search),
+  }),
   head: () =>
     ownerPageHead(
       "Customer — Top Elite Auto Shop",
@@ -24,7 +35,7 @@ export const Route = createFileRoute("/app/customers/$customerId")({
 
 function CustomerPage() {
   const { customerId } = Route.useParams();
-  const { name } = Route.useSearch();
+  const { name, ...found } = Route.useSearch();
   const navigate = useNavigate();
   const online = useOnline();
   const todayFn = useServerFn(ownerToday);
@@ -94,6 +105,16 @@ function CustomerPage() {
   };
   return (
     <CustomerView
+      search={toListSearch(found)}
+      onSearch={(next: ListSearch) =>
+        navigate({
+          to: "/app/customers/$customerId",
+          params: { customerId },
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, ...listSearchParams(next) }),
+        })
+      }
       customer={customer}
       now={Date.now()}
       thread={thread.data ?? null}

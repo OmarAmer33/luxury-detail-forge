@@ -103,10 +103,22 @@ export function replyUrgency(c: Conversation, now: number): "routine" | "watch" 
   return "routine";
 }
 
-/** Newest first. */
+/**
+ * The same rule as Today: people waiting on a reply first, the longest wait at
+ * the top; then the ones he has answered, most recent first.
+ */
 export function sortConversations(cs: Conversation[]): Conversation[] {
-  return [...cs].sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt));
+  const waiting = (c: Conversation) => c.lastDirection === "inbound";
+  return [...cs].sort((a, b) => {
+    if (waiting(a) !== waiting(b)) return waiting(a) ? -1 : 1;
+    const ta = Date.parse(a.lastAt);
+    const tb = Date.parse(b.lastAt);
+    return waiting(a) ? ta - tb : tb - ta;
+  });
 }
+
+/** The two states the Inbox names, in the words on its cards. */
+export const INBOX_STATES = { waiting: "Waiting for a reply", answered: "Answered" } as const;
 
 /** Digits only, last ten: 9082933934, 908-293-3934 and +1 (908) 293-3934 are one number. */
 export const phoneKey = (p: string | null): string => {

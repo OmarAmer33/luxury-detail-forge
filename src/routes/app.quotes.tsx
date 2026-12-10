@@ -17,19 +17,27 @@ import { ownerWaveBooks, ownerWaveCatalog } from "@/lib/owner/wave.functions";
 
 const WAVE_DOWN = "Couldn't read Wave just now";
 
-type Search = { inquiry?: string; bucket?: Bucket };
+import {
+  listSearchParams,
+  readListSearch,
+  toListSearch,
+  type ListSearch,
+} from "@/lib/owner/search";
+
+type Search = { inquiry?: string; bucket?: Bucket; q?: string; show?: string };
 
 export const Route = createFileRoute("/app/quotes")({
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
     ...(isBucket(s["bucket"]) ? { bucket: s["bucket"] } : {}),
+    ...readListSearch(s),
   }),
   component: QuotesPage,
 });
 
 function QuotesPage() {
   const navigate = useNavigate();
-  const { inquiry, bucket } = Route.useSearch();
+  const { inquiry, bucket, ...found } = Route.useSearch();
   const listRequests = useServerFn(ownerListRequests);
   const loadMap = useServerFn(ownerQuoteMap);
   const prepare = useServerFn(ownerPrepareQuoteSend);
@@ -63,6 +71,15 @@ function QuotesPage() {
   const prices = catalog.data;
   return (
     <QuotesView
+      search={toListSearch(found)}
+      onSearch={(next: ListSearch) =>
+        navigate({
+          to: "/app/quotes",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, ...listSearchParams(next) }),
+        })
+      }
       inquiries={requests.data.map(requestToInquiry)}
       // Wave holds no car; show the one on the same customer's request when there is one.
       quotes={wave?.ok ? withVehiclesOnFile(wave.quotes, requests.data) : []}

@@ -6,7 +6,15 @@ import { SentView } from "@/components/owner/SentView";
 import { ownerListSentActivity } from "@/lib/owner/activity.functions";
 import { ownerHeadMeta } from "@/lib/owner/head";
 
+import {
+  listSearchParams,
+  readListSearch,
+  toListSearch,
+  type ListSearch,
+} from "@/lib/owner/search";
+
 export const Route = createFileRoute("/app/sent")({
+  validateSearch: (s: Record<string, unknown>): { q?: string; show?: string } => readListSearch(s),
   head: () => ({
     meta: [{ title: "Sent to customers — Top Elite Auto Shop" }, ...ownerHeadMeta],
   }),
@@ -15,10 +23,20 @@ export const Route = createFileRoute("/app/sent")({
 
 function SentPage() {
   const navigate = useNavigate();
+  const found = Route.useSearch();
   const load = useServerFn(ownerListSentActivity);
   const query = useQuery({ queryKey: ["owner", "sent-activity"], queryFn: () => load() });
   return (
     <SentView
+      search={toListSearch(found)}
+      onSearch={(next: ListSearch) =>
+        navigate({
+          to: "/app/sent",
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, ...listSearchParams(next) }),
+        })
+      }
       items={query.data ?? []}
       now={Date.now()}
       status={query.status}

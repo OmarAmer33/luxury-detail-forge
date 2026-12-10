@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  BOOKED_NOT_LOADED,
+  BOOKED_NOT_READ,
+  bookedInWindow,
+  bookedNote,
+  moneyWindow,
   BOOKED_NOTE,
   WAVE_NOT_READ,
   bucketQuotes,
@@ -82,7 +85,7 @@ test("without Wave every figure says what is missing, never $0", () => {
   const s = moneySummary({ wave: null, bookedCount: null, startedAt: STARTED }, NOW);
   for (const f of [s.quoted, s.accepted, s.collected, ...s.buckets.map((b) => b.figure)])
     expect(f).toEqual({ kind: "missing", reason: WAVE_NOT_READ });
-  expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NOT_LOADED });
+  expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NOT_READ });
 });
 
 test("booked is a plain job count with a quiet note, never a made-up total", () => {
@@ -90,7 +93,43 @@ test("booked is a plain job count with a quiet note, never a made-up total", () 
     { wave: { quotes: [], payments: [] }, bookedCount: 4, startedAt: STARTED },
     NOW,
   );
-  expect(s.booked).toEqual({ kind: "count", count: 4, note: BOOKED_NOTE });
+  expect(s.booked).toEqual({ kind: "count", count: 4, note: bookedNote(false) });
+  expect(bookedNote(false)).toBe(`${BOOKED_NOTE} in the last 7 days`);
+});
+
+test("booked covers the same window as the figures beside it", () => {
+  const job = (id: string, at: string) => ({ id, startTime: at });
+  // Long-running shop: the last seven days (from Thu 3 Dec, New York), up to now.
+  const week = moneyWindow(STARTED, NOW);
+  expect(week.sinceStart).toBe(false);
+  const jobs = [
+    job("before", "2026-12-03T04:59:00Z"), // 11:59pm Wed 2 Dec in New York
+    job("first", "2026-12-03T05:00:00Z"), // midnight Thu 3 Dec in New York
+    job("mid", "2026-12-07T15:00:00Z"),
+    job("mid", "2026-12-07T15:00:00Z"), // the same job read twice counts once
+    job("later-today", new Date(NOW + 3_600_000).toISOString()), // not started yet
+  ];
+  expect(bookedInWindow(jobs, week.fromMs!, NOW)).toBe(2);
+  // Three days in: only since the day he started, and the note says so.
+  const young = moneyWindow("2026-12-07T15:00:00Z", NOW);
+  expect(young.sinceStart).toBe(true);
+  expect(bookedInWindow(jobs, young.fromMs!, NOW)).toBe(1);
+  const s = moneySummary(
+    { wave: { quotes: [], payments: [] }, bookedCount: 1, startedAt: "2026-12-07T15:00:00Z" },
+    NOW,
+  );
+  expect(s.booked).toEqual({ kind: "count", count: 1, note: "in the diary since you started" });
+  expect(s.windowStart).toBe(young.date);
+});
+
+test("booked counts nothing before he starts, and says why when the jobs can't be read", () => {
+  const none = moneySummary({ wave: null, bookedCount: 5, startedAt: null }, NOW);
+  expect(none.booked).toEqual({ kind: "missing", reason: NOT_STARTED });
+  const refused = moneySummary(
+    { wave: null, bookedCount: null, bookedReason: "No access", startedAt: STARTED },
+    NOW,
+  );
+  expect(refused.booked).toEqual({ kind: "missing", reason: "No access" });
 });
 
 test("every windowed figure carries its count and counts only the last seven days", () => {

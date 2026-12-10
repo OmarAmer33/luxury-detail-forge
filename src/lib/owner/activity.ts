@@ -15,6 +15,14 @@ export type SentActivity = {
   sentAt: string;
 };
 
+/** The kinds the Sent screen names, in the words on its cards. */
+export const SENT_KINDS: { id: SentActivity["kind"]; label: string }[] = [
+  { id: "text", label: "Booking text" },
+  { id: "reply", label: "Text message" },
+  { id: "quote", label: "Quote" },
+  { id: "nudge", label: "To you" },
+];
+
 export function sortSentActivity(items: SentActivity[]): SentActivity[] {
   return [...items].sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
 }

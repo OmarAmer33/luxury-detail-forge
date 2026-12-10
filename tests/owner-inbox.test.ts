@@ -130,9 +130,14 @@ test("waiting time counts only unanswered conversations; over an hour is overdue
   expect(replyUrgency(conv(2 * 1440, "outbound"), NOW)).toBeNull();
 });
 
-test("conversations sort newest first", () => {
-  const s = sortConversations([conv(300, "inbound"), conv(5, "inbound"), conv(60, "outbound")]);
-  expect(s.map((c) => c.id)).toEqual(["c5", "c60", "c300"]);
+test("conversations sort like Today: longest wait first, then answered, newest first", () => {
+  const s = sortConversations([
+    conv(5, "inbound"),
+    conv(600, "outbound"),
+    conv(300, "inbound"),
+    conv(60, "outbound"),
+  ]);
+  expect(s.map((c) => c.id)).toEqual(["c300", "c5", "c60", "c600"]);
 });
 
 test("call entries never become inbox rows: calls are not tracked", () => {

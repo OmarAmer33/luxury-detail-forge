@@ -6,7 +6,9 @@ import {
   MessageCircle,
   Smartphone,
 } from "lucide-react";
-import type { SentActivity } from "@/lib/owner/activity";
+import { SENT_KINDS, type SentActivity } from "@/lib/owner/activity";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
 import { formatAgo } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { CustomerName } from "./CustomerName";
@@ -17,13 +19,34 @@ export function SentView({
   now,
   status,
   onOpenCustomer,
+  search: searchProp,
+  onSearch,
 }: {
+  /** Search kept in the address by the route; without it the screen keeps its own. */
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
   items: SentActivity[];
   now: number;
   status: "pending" | "error" | "success";
   onOpenCustomer?: (customer: CustomerRef) => void;
 }) {
   const clock = useLiveClock(now);
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = SENT_KINDS.map((k) => ({
+    ...k,
+    count: items.filter((i) => i.kind === k.id).length,
+  }));
+  const filter = activeFilter(search, filters);
+  // A phone number is searched as a number; an email address and the words sent, as text.
+  const matched = items.filter((i) =>
+    matchesSearch(search.q, {
+      name: i.recipientName,
+      phone: i.kind === "quote" ? null : i.recipientDetail,
+      service: i.label ?? null,
+      text: `${i.kind === "gap" ? "" : i.body} ${i.kind === "quote" ? (i.recipientDetail ?? "") : ""}`,
+    }),
+  );
+  const listed = matched.filter((i) => !filter || i.kind === filter.id);
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <header>
@@ -34,6 +57,21 @@ export function SentView({
           you". Newest first.
         </p>
       </header>
+      {status === "success" && (
+        <div className="-mt-4">
+          <ListSearch
+            screen="Sent to customers"
+            search={search}
+            onChange={setSearch}
+            filters={filters}
+            shown={listed.length}
+            total={items.length}
+            elsewhere={matched.length - listed.length}
+            one="message"
+            many="messages"
+          />
+        </div>
+      )}
       {status === "pending" && <p className="text-lg">Loading sent messages…</p>}
       {status === "error" && (
         <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
@@ -49,9 +87,9 @@ export function SentView({
           </p>
         </section>
       )}
-      {status === "success" && items.length > 0 && (
+      {status === "success" && listed.length > 0 && (
         <ul className="space-y-3" aria-label="Sent messages">
-          {items.map((item) =>
+          {listed.map((item) =>
             item.kind === "gap" ? (
               <li
                 key={item.id}

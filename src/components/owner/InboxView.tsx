@@ -19,6 +19,8 @@ import {
   openQuoteFor,
   replyUrgency,
   sendLockWords,
+  sortConversations,
+  INBOX_STATES,
   type SendingLock,
   telHref,
   waitingLabel,
@@ -33,6 +35,8 @@ import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
 import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type InboxActions = {
@@ -66,7 +70,9 @@ export function CallsNotSetUp() {
 }
 
 export function InboxView({
-  conversations,
+  conversations: unsorted,
+  search: searchProp,
+  onSearch,
   now,
   openQuotes,
   actions,
@@ -85,6 +91,9 @@ export function InboxView({
    *  asking for it and it cannot reopen itself after he closes it. */
   onInitialOpenUsed?: () => void;
   sendingEnabled: boolean;
+  /** Search kept in the address by the route; without it the screen keeps its own. */
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
   onOpenCustomer?: (customer: CustomerRef) => void;
   conversations: Conversation[];
   now: number;
@@ -96,6 +105,8 @@ export function InboxView({
   initialOpenId?: string;
 }) {
   const clock = useLiveClock(now);
+  // Longest wait first, on every path that reaches this screen.
+  const conversations = sortConversations(unsorted);
   const [open, setOpen] = useState<Conversation | null>(null);
   const attention = useAttention();
   // Opening a waiting customer's thread is him seeing that message.
@@ -111,6 +122,17 @@ export function InboxView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialOpenId]);
   const waiting = conversations.filter((c) => waitingMinutes(c, clock) !== null).length;
+  // The line above counts every conversation. A search only narrows the list.
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = [
+    { id: "waiting", label: INBOX_STATES.waiting, count: waiting },
+    { id: "answered", label: INBOX_STATES.answered, count: conversations.length - waiting },
+  ];
+  const filter = activeFilter(search, filters);
+  const matched = conversations.filter((c) => matchesSearch(search.q, { ...c, text: c.preview }));
+  const listed = matched.filter(
+    (c) => !filter || (waitingMinutes(c, clock) !== null) === (filter.id === "waiting"),
+  );
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -131,6 +153,17 @@ export function InboxView({
           </button>
         )}
       </div>
+      <ListSearch
+        screen="Inbox"
+        search={search}
+        onChange={setSearch}
+        filters={filters}
+        shown={listed.length}
+        total={conversations.length}
+        elsewhere={matched.length - listed.length}
+        one="conversation"
+        many="conversations"
+      />
       <CallsNotSetUp />
       {conversations.length === 0 ? (
         <section className="mt-5 rounded-2xl border-2 border-border-dark p-5 text-center">
@@ -142,7 +175,7 @@ export function InboxView({
         </section>
       ) : (
         <ul className="mt-5 space-y-3">
-          {conversations.map((c) => {
+          {listed.map((c) => {
             const w = waitingMinutes(c, clock);
             const urgency = replyUrgency(c, clock);
             const quote = openQuoteFor(c, openQuotes);

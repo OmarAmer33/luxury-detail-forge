@@ -34,8 +34,11 @@ export type MoneySources = {
   wave: { quotes: SentQuote[]; payments: Payment[]; notes?: string[] } | null;
   /** Why Wave could not be read, in his words, from the read itself. */
   waveReason?: string;
-  /** Jobs confirmed into the diary, as counted by the caller. Diary entries carry no price. */
+  /** Jobs in the diary that started inside the same window as the figures
+   *  beside it (bookedInWindow). Null: the diary could not be read. */
   bookedCount: number | null;
+  /** Why the diary could not be read, in his words. */
+  bookedReason?: string;
   /** When the shop started using this app (ISO), or null if it hasn't yet.
    *  Nothing from before that day is ever counted. */
   startedAt: string | null;
@@ -64,13 +67,17 @@ export type MoneySummary = {
 export const WAVE_NOT_READ = "Couldn't read Wave just now";
 /** Booked is a job count, not money, so it gets a quiet subtitle, not a warning. */
 export const BOOKED_NOTE = "in the diary";
+/** The subtitle names the window, the same one as the figures beside it. */
+export const bookedNote = (sinceStart: boolean) =>
+  `${BOOKED_NOTE} ${sinceStart ? "since you started" : "in the last 7 days"}`;
+/** Used only when a caller gives no reason for a missing job count. */
+export const BOOKED_NOT_READ = "Couldn't read your jobs from the CRM just now";
 /** Shown in place of every dated figure until the shop starts using the app. */
 export const NOT_STARTED = "Starts counting the day you start using this app";
 /** The go-live line. Everything on Money is counted from this day on. */
 export const SINCE_START = "Since you started using this app";
 export const BEFORE_START_NOTE =
   "Nothing from before you started using this app is counted here. Your older quotes are still on the Quotes tab and in Wave. This app can't tell which of them were paid, so it doesn't put a dollar figure on them.";
-export const BOOKED_NOT_LOADED = "Job count isn't loaded yet";
 
 /**
  * The money window: today and the six days before it, from midnight New York.
@@ -81,6 +88,47 @@ export function lastSevenDays(now: number): { date: string; ms: number; beforeMs
   const today = nyWall(now).date;
   const date = addDays(today, -6);
   return { date, ms: nyInstant(date, 0), beforeMs: nyInstant(addDays(today, -13), 0) };
+}
+
+/**
+ * The one window every dated figure on Money uses: the last seven days, or
+ * from the day he started while the app is younger than that. Null `fromMs`
+ * means he hasn't started, so nothing is counted at all.
+ */
+export function moneyWindow(
+  startedAt: string | null,
+  now: number,
+): { fromMs: number | null; date: string; startedOn: string | null; sinceStart: boolean } {
+  const week = lastSevenDays(now);
+  const started = startedAt ? Date.parse(startedAt) : NaN;
+  const startedOn = Number.isFinite(started) ? nyWall(started).date : null;
+  // The line: midnight New York on the day he started. Nothing earlier counts.
+  const startMs = startedOn ? nyInstant(startedOn, 0) : null;
+  const sinceStart = startMs !== null && startMs > week.ms;
+  return {
+    fromMs: startMs === null ? null : sinceStart ? startMs : week.ms,
+    date: sinceStart && startedOn ? startedOn : week.date,
+    startedOn,
+    sinceStart,
+  };
+}
+
+/**
+ * Jobs in the diary whose start falls inside the window, up to now. A diary
+ * entry records no moment it was confirmed, so the job's own day is the only
+ * date there is to place it by. Each job counts once.
+ */
+export function bookedInWindow(
+  jobs: { id: string; startTime: string }[],
+  fromMs: number,
+  now: number,
+): number {
+  const ids = new Set<string>();
+  for (const j of jobs) {
+    const t = Date.parse(j.startTime);
+    if (t >= fromMs && t <= now) ids.add(j.id);
+  }
+  return ids.size;
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -112,20 +160,19 @@ export function bucketQuotes(qs: SentQuote[], bucket: Bucket, now: number): Sent
 
 export function moneySummary(src: MoneySources, now: number): MoneySummary {
   const week = lastSevenDays(now);
-  const started = src.startedAt ? Date.parse(src.startedAt) : NaN;
-  const startedOn = Number.isFinite(started) ? nyWall(started).date : null;
-  // The line: midnight New York on the day he started. Nothing earlier counts.
+  const { fromMs, date, startedOn, sinceStart } = moneyWindow(src.startedAt, now);
   const startMs = startedOn ? nyInstant(startedOn, 0) : null;
-  const sinceStart = startMs !== null && startMs > week.ms;
-  const ms = sinceStart ? startMs : week.ms;
-  const date = sinceStart && startedOn ? startedOn : week.date;
+  const ms = fromMs ?? week.ms;
   const inWeek = (t: number | null) => t !== null && t >= ms && t <= now;
   // Booked is a count, not money: a diary entry carries no price, so there is
-  // nothing to total.
+  // nothing to total. It covers the same window as the figures beside it, and
+  // like them it counts nothing until he has started.
   const booked: Figure =
-    src.bookedCount === null
-      ? { kind: "missing", reason: BOOKED_NOT_LOADED }
-      : { kind: "count", count: src.bookedCount, note: BOOKED_NOTE };
+    fromMs === null
+      ? { kind: "missing", reason: NOT_STARTED }
+      : src.bookedCount === null
+        ? { kind: "missing", reason: src.bookedReason ?? BOOKED_NOT_READ }
+        : { kind: "count", count: src.bookedCount, note: bookedNote(sinceStart) };
   const head = { windowStart: date, startedOn, sinceStart, booked };
   if (!src.wave) {
     const missing: MoneyFigure = { kind: "missing", reason: src.waveReason ?? WAVE_NOT_READ };

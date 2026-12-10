@@ -117,3 +117,33 @@ test("calendar read includes carry-in confirmed jobs, missed requests and Sunday
   expect(result.requests.map((r) => r.id)).toEqual(["asked", "sunday"]);
   expect(range).toEqual([nyInstant("2026-12-04", 0), nyInstant("2026-12-14", 0)]);
 });
+
+test("Money's job count reads only confirmed jobs, asks only for its own window, and reads no customer", async () => {
+  const { listBookedStarts } = await import("../src/server/owner/requests.server");
+  const events: CrmEvent[] = [
+    { ...job("done", "2026-12-07", 600, 660), appointmentStatus: "showed" },
+    { ...job("booked", "2026-12-08", 600, 660), appointmentStatus: "confirmed" },
+    { ...job("asked", "2026-12-08", 600, 630), appointmentStatus: "new" },
+    { ...job("cancelled", "2026-12-08", 600, 660), appointmentStatus: "cancelled" },
+    { ...job("deleted", "2026-12-08", 600, 660), appointmentStatus: "confirmed", deleted: true },
+  ];
+  let range: number[] = [];
+  const crm = {
+    listEvents: async (a: number, b: number) => {
+      range = [a, b];
+      return events;
+    },
+    // Reading a contact for a number would be a customer read nobody asked for.
+    getContact: async () => {
+      throw new Error("no contact should be read");
+    },
+    vehicleFieldId: async () => {
+      throw new Error("no field should be read");
+    },
+  } as unknown as Crm;
+  const from = Date.parse("2026-12-03T05:00:00Z");
+  const to = Date.parse("2026-12-09T17:00:00Z");
+  const found = await listBookedStarts(crm, from, to);
+  expect(found.map((j) => j.id)).toEqual(["done", "booked"]);
+  expect(range).toEqual([from, to]);
+});
