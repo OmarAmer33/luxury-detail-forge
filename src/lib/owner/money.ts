@@ -13,6 +13,11 @@ export type MoneyFigure =
  *  or it says why it can't be shown. */
 export type Figure = MoneyFigure | { kind: "count"; count: number; note: string };
 
+/** A row under "Quotes still out". Gone quiet is a count and never a sum:
+ *  most of it will not close, and a dollar figure beside Collected reads as
+ *  money he has. */
+export type BucketFigure = MoneyFigure | { kind: "count"; count: number };
+
 export type Payment = { id: string; amountCents: number; at: string };
 /**
  * Work states only: someone holding a price is a fact about a customer.
@@ -58,7 +63,7 @@ export type MoneySummary = {
   quoted: Figure;
   accepted: Figure;
   collected: Figure;
-  buckets: { bucket: Bucket; figure: MoneyFigure }[];
+  buckets: { bucket: Bucket; figure: BucketFigure }[];
   /** Plain sentences about what the books cannot tell us. Shown, never hidden. */
   notes: string[];
 };
@@ -197,10 +202,14 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
     };
   }
   const { quotes, payments } = src.wave;
-  const buckets = BUCKETS.map((bucket) => ({
-    bucket,
-    figure: fig(bucketQuotes(quotes, bucket, now).map((q) => q.totalCents)),
-  }));
+  const buckets = BUCKETS.map((bucket) => {
+    const inIt = bucketQuotes(quotes, bucket, now);
+    const figure: BucketFigure =
+      bucket === "quiet"
+        ? { kind: "count", count: inIt.length }
+        : fig(inIt.map((q) => q.totalCents));
+    return { bucket, figure };
+  });
   // A refund is a payment entry below zero. Counted in the same window as
   // Collected, and the note names that window.
   const refunds =

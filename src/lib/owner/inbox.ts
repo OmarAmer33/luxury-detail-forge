@@ -1,5 +1,6 @@
 // Inbox logic: pure and offline. CRM shapes are normalised here so the screen
 // never depends on the provider's field names.
+import { isAutomaticText } from "@/lib/messaging/automatic-texts";
 import { formatDuration } from "./time";
 
 export type Conversation = {
@@ -73,6 +74,17 @@ const TEXT_TYPES = new Set([
 
 /** Who sent a message, as the CRM records it. These were not written by a person. */
 const AUTOMATIC_SOURCES = new Set(["workflow", "campaign", "bulk_actions"]);
+/**
+ * The one test for "nobody typed this". Either the CRM says a workflow sent
+ * it, or it is one of the shop's own templated texts: those go out by the same
+ * route as a typed reply, so only their wording tells them apart.
+ */
+export function isAutomaticSend(m: { source?: unknown; body?: unknown }): boolean {
+  return (
+    AUTOMATIC_SOURCES.has(typeof m.source === "string" ? m.source.trim() : "") ||
+    isAutomaticText(typeof m.body === "string" ? m.body : null)
+  );
+}
 /** A booking request made through the website shows in the thread as this entry. */
 const REQUEST_TYPE = "TYPE_ACTIVITY_APPOINTMENT";
 const REQUEST_PREFIX = "Website request";
@@ -115,7 +127,9 @@ export function normalizeConversation(raw: unknown): Conversation | null {
   if (type && !TEXT_TYPES.has(type)) return null;
   const lastDirection = r["lastMessageDirection"] === "outbound" ? "outbound" : "inbound";
   const lastAutomatic =
-    lastDirection === "outbound" && r["lastOutboundMessageAction"] === "automated";
+    lastDirection === "outbound" &&
+    (r["lastOutboundMessageAction"] === "automated" ||
+      isAutomaticSend({ body: r["lastMessageBody"] }));
   // What the list alone can say. A thread read (standingFromThread) says more.
   const standing: Standing =
     lastDirection === "inbound"
@@ -154,7 +168,7 @@ export function normalizeMessage(raw: unknown): Message | null {
     body: text,
     at,
     direction,
-    ...(direction === "outbound" && AUTOMATIC_SOURCES.has(str(r["source"]) ?? "")
+    ...(direction === "outbound" && isAutomaticSend({ source: r["source"], body })
       ? { automatic: true }
       : {}),
   };
@@ -215,7 +229,7 @@ export function standingFromThread(
       failed = false;
     } else if (NOT_DELIVERED.has(str(m["status"]) ?? "")) {
       failed = true;
-    } else if (AUTOMATIC_SOURCES.has(str(m["source"]) ?? "")) {
+    } else if (isAutomaticSend(m)) {
       notice = true;
     } else {
       answered = true;

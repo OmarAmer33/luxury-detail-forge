@@ -100,8 +100,14 @@ export async function withClashes(
   });
 }
 
+/**
+ * How far back Requests, Today and opening one request all look. Nobody still waiting may be on no
+ * screen, and real requests have sat unanswered for over six weeks, so this
+ * matches how far back the Inbox checks a request (inbox.server.ts).
+ */
+export const REQUESTS_BACK_DAYS = 90;
 export async function listRequests(crm: Crm, now = Date.now()): Promise<OwnerRequest[]> {
-  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  const events = await crm.listEvents(now - REQUESTS_BACK_DAYS * DAY, now + 120 * DAY);
   const needs = customersOnly(await enrich(crm, customerEvents(events).filter(isUnconfirmed)));
   return withClashes(crm, events, needs);
 }
@@ -113,7 +119,11 @@ export async function listToday(
   crm: Crm,
   now = Date.now(),
 ): Promise<{ needs: OwnerRequest[]; today: OwnerRequest[]; fetchedAt: number }> {
-  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  // The same reach as Requests, so "N older missed requests are kept in
+  // Requests" is the number he finds there. Today's own rule
+  // (partitionTodayRequests: nothing that went by over 48 hours ago) is what
+  // keeps old requests out of its cards and its headline, not this window.
+  const events = await crm.listEvents(now - REQUESTS_BACK_DAYS * DAY, now + 120 * DAY);
   const today = nyWall(now).date;
   const needsEv = customerEvents(events).filter(isUnconfirmed);
   const todayEv = customerEvents(events).filter(
@@ -179,7 +189,8 @@ export async function findAppointment(
   id: string,
   now = Date.now(),
 ): Promise<{ request: OwnerRequest; contactId: string | null } | null> {
-  const events = await crm.listEvents(now - 30 * DAY, now + 120 * DAY);
+  // As far back as the Requests list, so anything he can see there can be opened.
+  const events = await crm.listEvents(now - REQUESTS_BACK_DAYS * DAY, now + 120 * DAY);
   const event = events.find((e) => e.id === id && !e.deleted);
   if (!event) return null;
   const [request] = await enrich(crm, [event]);

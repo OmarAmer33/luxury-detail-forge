@@ -151,7 +151,7 @@ test("every windowed figure carries its count and counts only the last seven day
   expect(s.collected).toEqual({ kind: "ok", cents: 2500, count: 1 });
 });
 
-test("only work states are totalled: open and gone quiet. Accepted, invoiced and expired never are", () => {
+test("only open quotes are totalled; gone quiet is a count with no dollars. Accepted, invoiced and expired are neither", () => {
   const quotes = [
     q("open-small", 1000, [{ type: "sent", at: iso(NOW - DAY) }]),
     q("open-big", 9000, [{ type: "sent", at: iso(NOW - DAY) }]),
@@ -173,7 +173,7 @@ test("only work states are totalled: open and gone quiet. Accepted, invoiced and
   );
   expect(s.buckets).toEqual([
     { bucket: "open", figure: { kind: "ok", cents: 10000, count: 2 } },
-    { bucket: "quiet", figure: { kind: "ok", cents: 20000, count: 1 } },
+    { bucket: "quiet", figure: { kind: "count", count: 1 } },
   ]);
   expect(BUCKETS).toEqual(["open", "quiet"]);
   expect(isBucket("accepted")).toBe(false);

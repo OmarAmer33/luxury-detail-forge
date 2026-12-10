@@ -35,7 +35,7 @@ async def main():
             await page.goto(BASE + "/app/demo?screen=requests", wait_until="domcontentloaded")
             await expect(page.locator('[data-owner-tab="Requests"][data-active="true"]')).to_be_visible()
             box = page.get_by_role("searchbox", name="Search Requests")
-            await expect(box).to_have_attribute("placeholder", "Name, phone, car or service")
+            await expect(box).to_have_attribute("placeholder", "Name, phone or car")
             cards = page.locator("article[data-need]")
             total = await cards.count()
             assert total >= 9, total

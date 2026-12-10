@@ -5,7 +5,7 @@
 export type ListSearch = { q: string; show: string | null };
 export const NO_SEARCH: ListSearch = { q: "", show: null };
 export const MAX_QUERY = 60;
-export const SEARCH_PLACEHOLDER = "Name, phone, car or service";
+export const SEARCH_PLACEHOLDER = "Name, phone or car";
 
 /**
  * The only things a search looks at. A record number is deliberately not one

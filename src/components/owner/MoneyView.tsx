@@ -7,6 +7,7 @@ import {
   windowWords,
   type Bucket,
   type Figure,
+  type BucketFigure,
   type MoneyFigure,
   type MoneySummary,
 } from "@/lib/owner/money";
@@ -46,7 +47,7 @@ function BucketButton({
   onClick,
 }: {
   bucket: Bucket;
-  figure: MoneyFigure;
+  figure: BucketFigure;
   onClick: () => void;
 }) {
   return (
@@ -62,6 +63,11 @@ function BucketButton({
           <span className="block text-base">
             <span className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</span> ·{" "}
             {plural(figure.count, "quote", "quotes")}
+          </span>
+        ) : figure.kind === "count" ? (
+          <span className="block text-base">
+            <span className="text-2xl font-bold tabular-nums">{figure.count}</span>{" "}
+            {figure.count === 1 ? "quote" : "quotes"}
           </span>
         ) : (
           <span className="block text-base font-semibold text-section-dark-fg/70">

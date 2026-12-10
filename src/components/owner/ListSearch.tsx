@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   NO_SEARCH,
@@ -105,7 +105,7 @@ export function ListSearch({
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search
-            className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
+            className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
             aria-hidden
           />
           <input
@@ -122,7 +122,9 @@ export function ListSearch({
             placeholder={SEARCH_PLACEHOLDER}
             value={search.q}
             onChange={(e) => onChange({ q: e.target.value, show: state.show })}
-            className="min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pr-14 pl-12 text-lg text-section-dark-fg placeholder:text-section-dark-fg/50"
+            // Room for the clear button only once there is something to clear,
+            // so the hint is not cut short beside the Filter button.
+            className={`${search.q !== "" ? "pr-14" : "pr-2"} min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pl-11 text-lg text-section-dark-fg placeholder:text-base placeholder:text-section-dark-fg/50`}
           />
           {search.q !== "" && (
             <button
@@ -141,11 +143,11 @@ export function ListSearch({
             aria-expanded={opened || !!filter}
             aria-label={`Filter ${screen}`}
             onClick={() => setOpened((o) => !o)}
-            className={`flex min-h-14 shrink-0 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold ${
+            className={`flex min-h-14 shrink-0 items-center rounded-xl border-2 px-3 text-base font-bold ${
               filter ? "border-star-gold" : "border-border-dark"
             }`}
           >
-            <SlidersHorizontal className="h-5 w-5" aria-hidden /> Filter
+            Filter
           </button>
         )}
       </div>
