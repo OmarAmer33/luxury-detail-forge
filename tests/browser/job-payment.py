@@ -45,7 +45,7 @@ async def main():
             for label, status in [("Car's in the bay", "in_bay"), ("It's drying", "drying"), ("Ready for pickup", "ready")]:
                 await page.get_by_role("button", name=label, exact=True).click()
                 await expect(page.locator(f"[data-job-status='{status}']")).to_be_visible()
-            await expect(page.locator("[data-step-note]")).to_contain_text("No review request")
+            await expect(page.locator("[data-step-note]")).to_contain_text("No text goes to the customer")
             await page.get_by_role("button", name="Job done", exact=True).click()
             sheet = page.get_by_role("dialog")
             await expect(sheet.get_by_label("Balance")).to_have_value("269.82")
