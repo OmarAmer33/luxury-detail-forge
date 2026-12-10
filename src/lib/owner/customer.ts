@@ -100,3 +100,41 @@ export function buildCustomer(
     conversations,
   };
 }
+
+/** Said where a record has no car of its own and none could be matched. */
+export const NO_VEHICLE_ON_FILE = "No vehicle on file";
+
+type WithVehicle = { phone?: string | null; email?: string | null; vehicle?: string | null };
+
+/**
+ * A message or a Wave quote carries no car. When the same person (phone's last
+ * ten digits, or email; never the name alone) has a request or job that does,
+ * that car is shown, marked "On file" because it was not given for this item.
+ */
+export function vehicleOnFile(person: WithVehicle, records: WithVehicle[]): string | null {
+  const phone = phoneKey(person.phone ?? null);
+  const email = person.email?.trim().toLowerCase() ?? "";
+  if (!phone && !email) return null;
+  const found = [
+    ...new Set(
+      records
+        .filter(
+          (r) =>
+            (phone !== "" && phoneKey(r.phone ?? null) === phone) ||
+            (email !== "" && r.email?.trim().toLowerCase() === email),
+        )
+        .map((r) => r.vehicle?.trim())
+        .filter((v): v is string => !!v),
+    ),
+  ];
+  return found.length ? `On file: ${found.join(" · ")}` : null;
+}
+
+/** Fills in the car for items that have none of their own; the rest are untouched. */
+export function withVehiclesOnFile<T extends WithVehicle>(items: T[], records: WithVehicle[]): T[] {
+  return items.map((item) => {
+    if (item.vehicle?.trim()) return item;
+    const vehicle = vehicleOnFile(item, records);
+    return vehicle ? { ...item, vehicle } : item;
+  });
+}

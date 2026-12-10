@@ -7,7 +7,7 @@ import { ownerListRequests } from "@/lib/owner/requests.functions";
 import { NO_ACCESS_READ, type OpenQuote } from "@/lib/owner/inbox";
 import { useOnline } from "@/lib/owner/use-online";
 import { CallsNotSetUp, InboxView } from "@/components/owner/InboxView";
-import type { CustomerRef } from "@/lib/owner/customer";
+import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
 export const Route = createFileRoute("/app/inbox")({
   validateSearch: (s: Record<string, unknown>): { conversation?: string } =>
@@ -51,7 +51,8 @@ function InboxPage() {
     .map((r) => ({ label: `${r.service} (draft)`, email: r.email ?? null, phone: r.phone }));
   return (
     <InboxView
-      conversations={convos.data.conversations}
+      // A text thread carries no car; show the one on their request when there is one.
+      conversations={withVehiclesOnFile(convos.data.conversations, requests.data ?? [])}
       sendingEnabled={convos.data.sendingEnabled}
       now={Date.now()}
       openQuotes={openQuotes}

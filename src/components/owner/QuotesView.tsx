@@ -53,6 +53,7 @@ import {
   type SavedDraft,
 } from "@/lib/owner/quote-drafts";
 import { formatAgo, timeOfDay } from "@/lib/owner/time";
+import { firstName } from "@/lib/messaging/customer-messages";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
@@ -291,6 +292,10 @@ export function QuotesView({
                   </p>
                 )}
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
+                <p className="mt-1 text-sm text-section-dark-fg/60">
+                  Call {firstName(q.customer)} to agree a day. No customer message is sent from
+                  here.
+                </p>
               </li>
             ))}
           </ul>
@@ -336,6 +341,9 @@ export function QuotesView({
                 ) : (
                   <span className="mt-2 block min-h-12 rounded-xl border-2 border-border-dark px-3 py-2 text-sm font-semibold">
                     Build the quote →
+                    <span className="block font-normal text-section-dark-fg/60">
+                      Nothing is sent until you review it.
+                    </span>
                   </span>
                 )}
               </button>
@@ -373,6 +381,9 @@ export function QuotesView({
               <BigButton variant="ghost" className="mt-3" onClick={() => setChase(q)}>
                 Write a chase message
               </BigButton>
+              <p className="mt-1 text-sm text-section-dark-fg/60">
+                Opens a message to copy. Nothing is sent to {firstName(q.customer)} from here.
+              </p>
             </li>
           ))}
         </ul>
@@ -503,6 +514,10 @@ function ChaseBody({ q }: { q: SentQuote }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-3">
+      <p className="text-base text-section-dark-fg/70">
+        {q.customer}
+        {q.vehicle ? ` · ${q.vehicle}` : ""} · {q.service}
+      </p>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}

@@ -13,9 +13,11 @@ export function slotState(startIso: string, now: number): SlotState {
   return "later";
 }
 
-const RANK: Record<SlotState, number> = { past: 0, soon: 1, later: 2 };
+// What he can still act on comes first: a time that has gone by can only be
+// moved, so it never sits above a customer who is about to arrive.
+const RANK: Record<SlotState, number> = { soon: 0, later: 1, past: 2 };
 
-/** Past first (most recently missed first), then soon, then later; soonest first within each. */
+/** Soonest first for times still ahead; then the ones that have gone by, most recent first. */
 export function sortByUrgency<T extends Pick<OwnerRequest, "startTime">>(
   rs: T[],
   now: number,

@@ -25,6 +25,7 @@ import {
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
 
 const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(
@@ -35,7 +36,7 @@ const control =
 
 export function CalendarView({
   jobs,
-  requests,
+  requests: allRequests,
   date,
   mode,
   now,
@@ -70,6 +71,8 @@ export function CalendarView({
   const selectedDay = calendarDay(date);
   const [detail, setDetail] = useState<{ r: OwnerRequest; pending: boolean } | null>(null);
   const [sheet, setSheet] = useState<{ r: OwnerRequest; kind: SheetKind } | null>(null);
+  const undo = useUndoableDecline(actions);
+  const requests = allRequests?.filter((r) => !undo.hides(r.id));
   useEffect(() => {
     if (mode) return;
     try {
@@ -366,7 +369,7 @@ export function CalendarView({
                 }}
               >
                 Decline request
-                <span className="block text-xs font-normal">You call them or text them first</span>
+                <span className="block text-sm font-normal">You call them or text them first</span>
               </button>
             )}
           </div>
@@ -375,11 +378,12 @@ export function CalendarView({
       {sheet && (
         <RequestSheet
           sheet={sheet}
-          actions={actions}
+          actions={undo.actions}
           offline={offline}
           onClose={() => setSheet(null)}
         />
       )}
+      <DeclineUndoBar undo={undo} />
     </div>
   );
 }

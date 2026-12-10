@@ -9,6 +9,13 @@ import { workingMonday } from "./calendar";
 
 const MIN = 60_000;
 
+/**
+ * Appointments sit on the half hour, as real ones do. Measured from the last
+ * half hour rather than from this second, so two screens opened a minute apart
+ * show the same time for the same appointment.
+ */
+const onTheHalfHour = (now: number) => Math.floor(now / (30 * MIN)) * 30 * MIN;
+
 /** Dense working week: full Monday, empty Tuesday, long+short Wednesday. */
 export function makeDemoCalendar(now: number = Date.now()) {
   const monday = workingMonday(nyWall(now).date);
@@ -68,7 +75,8 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
   const today = nyWall(now).date;
   let saturday = addDays(today, 1);
   while (weekday(saturday) !== 6) saturday = addDays(saturday, 1);
-  const ago = (m: number) => new Date(now - m * MIN).toISOString();
+  const ago = (m: number) => new Date(base - m * MIN).toISOString();
+  const base = onTheHalfHour(now);
   return [
     {
       id: "demo-1",
@@ -137,8 +145,8 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       vehicle: "2022 Kia Telluride — green",
       phone: "(555) 010-5519",
       email: "demo.customer7@example.com",
-      startTime: new Date(now - 2 * 60 * MIN).toISOString(),
-      endTime: new Date(now - 90 * MIN).toISOString(),
+      startTime: new Date(base - 2 * 60 * MIN).toISOString(),
+      endTime: new Date(base - 90 * MIN).toISOString(),
       createdAt: ago(2 * 24 * 60),
     },
     {
@@ -148,8 +156,8 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       vehicle: "2017 Lexus RX 350 — silver",
       phone: "(555) 010-8846",
       email: "demo.customer8@example.com",
-      startTime: new Date(now - 3 * 24 * 60 * MIN).toISOString(),
-      endTime: new Date(now - 3 * 24 * 60 * MIN + 30 * MIN).toISOString(),
+      startTime: new Date(base - 3 * 24 * 60 * MIN).toISOString(),
+      endTime: new Date(base - 3 * 24 * 60 * MIN + 30 * MIN).toISOString(),
       createdAt: ago(5 * 24 * 60),
     },
     {
@@ -159,8 +167,8 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
       vehicle: "2024 Subaru Outback — tan",
       phone: "(555) 010-2702",
       email: "demo.customer9@example.com",
-      startTime: new Date(now + 90 * MIN).toISOString(),
-      endTime: new Date(now + 120 * MIN).toISOString(),
+      startTime: new Date(base + 90 * MIN).toISOString(),
+      endTime: new Date(base + 120 * MIN).toISOString(),
       createdAt: ago(18 * 60),
       // Example of a double booking: the slot was already taken when she asked.
       clashesWith: [
@@ -169,8 +177,8 @@ export function makeDemoRequests(now: number = Date.now()): OwnerRequest[] {
           name: "Rafael Mendes",
           service: "Ceramic Coating",
           vehicle: "2022 Tesla Model Y — white",
-          startTime: new Date(now + 60 * MIN).toISOString(),
-          endTime: new Date(now + 300 * MIN).toISOString(),
+          startTime: new Date(base + 60 * MIN).toISOString(),
+          endTime: new Date(base + 300 * MIN).toISOString(),
           confirmed: true,
         },
       ],
@@ -211,6 +219,7 @@ export function makeDemoBookingProblems(now: number = Date.now()): BookingProble
 }
 
 export function makeDemoJobs(now: number = Date.now()): OwnerRequest[] {
+  const base = onTheHalfHour(now);
   const job = (
     id: string,
     name: string,
@@ -225,8 +234,8 @@ export function makeDemoJobs(now: number = Date.now()): OwnerRequest[] {
     service,
     vehicle,
     phone,
-    startTime: new Date(now + startMin * MIN).toISOString(),
-    endTime: new Date(now + endMin * MIN).toISOString(),
+    startTime: new Date(base + startMin * MIN).toISOString(),
+    endTime: new Date(base + endMin * MIN).toISOString(),
     createdAt: null,
   });
   return [

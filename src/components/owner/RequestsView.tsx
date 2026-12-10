@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
 import { useAttention } from "@/lib/owner/use-attention";
-import { AlertTriangle, CalendarClock, CheckCircle2, Clock } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
@@ -25,6 +25,7 @@ import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
 
 export type RequestActions = {
   confirm: (r: OwnerRequest, choice: DurationChoice) => Promise<unknown>;
@@ -35,6 +36,9 @@ export type RequestActions = {
   /** "called": he rang them. "text": send the decline text, then remove. */
   decline: (r: OwnerRequest, how: "called" | "text") => Promise<unknown>;
 };
+
+/** Under every button that opens the quote builder. */
+export const QUOTE_CAPTION = "Opens the quote builder. Nothing is sent until you review it.";
 
 /** Under each action button: does tapping it text the customer? */
 export function textCaption(r: OwnerRequest): string {
@@ -92,15 +96,30 @@ export function RequestsView({
     r: OwnerRequest;
   } | null>(null);
   const now = useLiveClock(checkedAt);
-  const sorted = requests ? sortByUrgency(requests, now) : undefined;
+  const undo = useUndoableDecline(actions);
+  const shown = requests?.filter((r) => !undo.hides(r.id));
+  const sorted = shown ? sortByUrgency(shown, now) : undefined;
+  const ahead = sorted?.filter((r) => slotState(r.startTime, now) !== "past");
+  const elapsed = sorted?.filter((r) => slotState(r.startTime, now) === "past");
+  const card = (r: OwnerRequest) => (
+    <RequestCard
+      key={r.id}
+      r={r}
+      state={slotState(r.startTime, now)}
+      now={now}
+      offline={offline}
+      onOpen={(kind) => setSheet({ kind, r })}
+      {...(onOpenCustomer ? { onOpenCustomer } : {})}
+    />
+  );
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <div className="flex items-baseline gap-3">
         <h1 className="text-3xl font-bold">Requests</h1>
-        {requests && (
+        {shown && (
           <span className="text-lg font-semibold text-section-dark-fg/70">
-            {requests.length} waiting
+            {shown.length} waiting
           </span>
         )}
       </div>
@@ -115,32 +134,34 @@ export function RequestsView({
           )}
         </div>
       )}
-      {requests && requests.length === 0 && (
+      {shown && shown.length === 0 && (
         <section className="rounded-2xl border-2 border-success/60 bg-success/5 p-5 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-success" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">No requests waiting</h2>
           <p className="mt-2 text-base text-section-dark-fg/70">You're all caught up.</p>
         </section>
       )}
-      {sorted?.map((r) => (
-        <RequestCard
-          key={r.id}
-          r={r}
-          state={slotState(r.startTime, now)}
-          now={now}
-          offline={offline}
-          onOpen={(kind) => setSheet({ kind, r })}
-          {...(onOpenCustomer ? { onOpenCustomer } : {})}
-        />
-      ))}
+      {ahead?.map(card)}
+      {elapsed && elapsed.length > 0 && (
+        <section
+          aria-labelledby="elapsed-requests"
+          className={`flex flex-col gap-4 ${ahead?.length ? "border-t border-border-dark pt-4" : ""}`}
+        >
+          <h2 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
+            Elapsed — still needs a new time
+          </h2>
+          {elapsed.map(card)}
+        </section>
+      )}
       {sheet && (
         <RequestSheet
           sheet={sheet}
-          actions={actions}
+          actions={undo.actions}
           offline={offline}
           onClose={() => setSheet(null)}
         />
       )}
+      <DeclineUndoBar undo={undo} />
     </div>
   );
 }
@@ -305,19 +326,24 @@ export function RequestCard({
         </>
       )}
       {onQuote && (
-        <BigButton variant="ghost" disabled={offline} onClick={() => onQuote(r)}>
-          Build a quote for {r.name.split(" ")[0]}
-        </BigButton>
+        <>
+          <BigButton variant="ghost" disabled={offline} onClick={() => onQuote(r)}>
+            Build a quote for {r.name.split(" ")[0]}
+          </BigButton>
+          <p className="-mt-2 text-sm text-section-dark-fg/60">{QUOTE_CAPTION}</p>
+        </>
       )}
       <div className="mt-3 border-t border-border-dark pt-3">
         <button
           type="button"
           disabled={offline}
           onClick={() => onOpen("decline")}
-          className="min-h-14 w-full rounded-xl border-2 border-red/70 px-4 text-base font-bold text-red-soft disabled:opacity-50"
+          className="min-h-14 w-full rounded-xl border-2 border-red/70 px-4 py-2 text-lg font-bold text-red-soft disabled:opacity-50"
         >
-          Decline request
-          <span className="block text-xs font-normal">You call them or text them first</span>
+          <span className="flex items-center justify-center gap-2">
+            <XCircle className="h-5 w-5 shrink-0" aria-hidden /> Decline request
+          </span>
+          <span className="block text-sm font-normal">You call them or text them first</span>
         </button>
       </div>
     </article>
@@ -680,6 +706,9 @@ function DeclineSheet({
         : "Texting customers is switched off, so call instead.";
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
+      <p className="mb-3 text-base text-section-dark-fg/70">
+        {r.vehicle ?? "Vehicle not given"} · {r.service}
+      </p>
       <p className="mb-3 text-lg text-section-dark-fg/80">
         Don't leave {first} waiting to hear. Call, or send the text below. The request for{" "}
         {fmtSlot(r.startTime)} stays here until you do one.
@@ -757,6 +786,9 @@ function DeclineSheet({
             </BigButton>
           </div>
         </div>
+        <p className="text-sm text-section-dark-fg/60">
+          After either one you get a few seconds to undo before anything is removed or sent.
+        </p>
         <BigButton variant="ghost" onClick={onClose}>
           Keep request
         </BigButton>

@@ -16,7 +16,7 @@ test("state for each case", () => {
   expect(slotState(at(6 * 1440), now)).toBe("later");
 });
 
-test("sort: past (most recent first), then soon, then later, soonest first", () => {
+test("sort: what he can still act on first, soonest first; times gone by last, most recent first", () => {
   const rs = [
     { id: "later-6d", startTime: at(6 * 1440) },
     { id: "soon-90m", startTime: at(90) },
@@ -27,13 +27,13 @@ test("sort: past (most recent first), then soon, then later, soonest first", () 
     { id: "soon-20h", startTime: at(20 * 60) },
   ];
   expect(sortByUrgency(rs, now).map((r) => r.id)).toEqual([
-    "now",
-    "past-2h",
-    "past-3d",
     "soon-90m",
     "soon-20h",
     "later-2d",
     "later-6d",
+    "now",
+    "past-2h",
+    "past-3d",
   ]);
 });
 

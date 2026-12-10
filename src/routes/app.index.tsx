@@ -20,7 +20,7 @@ import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
 import { ownerWatchStatus } from "@/lib/owner/watch.functions";
 import type { TodayWorkItem } from "@/lib/owner/today-work";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
-import type { CustomerRef } from "@/lib/owner/customer";
+import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
 export const Route = createFileRoute("/app/")({
   validateSearch: (
@@ -133,7 +133,14 @@ function TodayPage() {
         <TodayView
           needs={q.data?.needs}
           today={q.data?.today}
-          conversations={inbox.data?.access === "ok" ? inbox.data.conversations : []}
+          conversations={
+            inbox.data?.access === "ok"
+              ? withVehiclesOnFile(inbox.data.conversations, [
+                  ...(q.data?.needs ?? []),
+                  ...(q.data?.today ?? []),
+                ])
+              : []
+          }
           workWarning={
             inbox.status === "error" || inbox.data?.access === "denied"
               ? "Messages aren't loaded, so the count above excludes them."

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { CustomerRef } from "@/lib/owner/customer";
+import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ownerListRequests } from "@/lib/owner/requests.functions";
@@ -64,7 +64,8 @@ function QuotesPage() {
   return (
     <QuotesView
       inquiries={requests.data.map(requestToInquiry)}
-      quotes={wave?.ok ? wave.quotes : []}
+      // Wave holds no car; show the one on the same customer's request when there is one.
+      quotes={wave?.ok ? withVehiclesOnFile(wave.quotes, requests.data) : []}
       notes={[
         ...(wave?.ok ? wave.quoteNotes : []),
         ...(start.status === "error"

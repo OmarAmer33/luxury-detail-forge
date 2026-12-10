@@ -32,7 +32,7 @@ import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
-import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 
 export type InboxActions = {
   loadThread: (c: Conversation) => Promise<ThreadResult>;
@@ -159,7 +159,7 @@ export function InboxView({
                       className="text-xl"
                     />
                     <p className="mt-1 text-base text-section-dark-fg/70">
-                      {c.vehicle ?? "Vehicle not given"}
+                      {c.vehicle ?? NO_VEHICLE_ON_FILE}
                     </p>
                   </div>
                   <CallButton name={c.name} phone={c.phone} />
@@ -294,6 +294,7 @@ function Thread({
           <p className="text-base text-section-dark-fg/70">To</p>
           <p className="text-xl font-bold">{c.name}</p>
           <p className="text-base text-section-dark-fg/70">{c.phone ?? "No phone number"}</p>
+          <p className="text-base text-section-dark-fg/70">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
           <p className="mt-5 text-base text-section-dark-fg/70">Exact text that will be sent</p>
           <p className="mt-2 rounded-xl border-2 border-border-dark p-4 text-lg whitespace-pre-wrap break-words">
             {reply}
@@ -356,7 +357,7 @@ function Thread({
             )}
           </div>
           <p className="mt-3 text-base text-section-dark-fg/70">
-            {c.vehicle ?? "Vehicle not given"}
+            {c.vehicle ?? NO_VEHICLE_ON_FILE}
           </p>
           {quote && (
             <p className="mt-1 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>

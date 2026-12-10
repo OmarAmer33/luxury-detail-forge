@@ -20,12 +20,20 @@ import { formatCents, type Inquiry, type SentQuote } from "@/lib/owner/quotes";
 import { formatAgo, formatDuration, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { partitionTodayRequests, todayWorkItems, type TodayWorkItem } from "@/lib/owner/today-work";
-import { RequestCard, RequestSheet, type RequestActions, type SheetKind } from "./RequestsView";
+import {
+  QUOTE_CAPTION,
+  RequestCard,
+  RequestSheet,
+  type RequestActions,
+  type SheetKind,
+} from "./RequestsView";
+import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
+import { firstName } from "@/lib/messaging/customer-messages";
 import { PullToRefresh } from "./PullToRefresh";
 import { BigButton } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
-import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
   bookingProblemDetail,
   bookingProblemLine,
@@ -57,7 +65,7 @@ const JOB_LABEL: Record<JobState, { word: string; Icon: typeof Clock3; cls: stri
 };
 
 export function TodayView({
-  needs,
+  needs: allNeeds,
   today,
   conversations = [],
   inquiries = [],
@@ -114,6 +122,8 @@ export function TodayView({
   requestsLink?: ReactNode;
 }) {
   const now = useLiveClock(fetchedAt);
+  const undo = useUndoableDecline(actions);
+  const needs = allNeeds?.filter((r) => !undo.hides(r.id));
   const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const problemLine = bookingProblemLine(bookingProblems);
@@ -420,11 +430,12 @@ export function TodayView({
         {sheet && (
           <RequestSheet
             sheet={sheet}
-            actions={actions}
+            actions={undo.actions}
             offline={offline}
             onClose={() => setSheet(null)}
           />
         )}
+        <DeclineUndoBar undo={undo} />
       </div>
     </PullToRefresh>
   );
@@ -478,8 +489,18 @@ function WorkCard({
       : item.kind === "quote"
         ? `Build a quote for ${item.name.split(" ")[0]}`
         : item.kind === "accepted"
-          ? "Book accepted job"
+          ? "See it in Quotes"
           : "Write a chase message";
+  const first = firstName(item.name);
+  // What the button does, and that it sends nothing by itself.
+  const caption =
+    item.kind === "message"
+      ? "Opens the conversation. Nothing is sent until you review it and tap Send."
+      : item.kind === "quote"
+        ? QUOTE_CAPTION
+        : item.kind === "accepted"
+          ? `No customer message is sent. Call ${first} to agree a day.`
+          : `Opens a message to copy. Nothing is sent to ${first} from here.`;
   return (
     <article
       data-work={item.id}
@@ -510,7 +531,9 @@ function WorkCard({
         <CallButton name={item.name} phone={item.phone} />
       </div>
       <p className="text-base break-words text-section-dark-fg/80">{item.service}</p>
-      <p className="text-base text-section-dark-fg/70">{item.vehicle ?? "Vehicle not given"}</p>
+      <p className="text-base text-section-dark-fg/70">
+        {item.vehicle ?? (item.kind === "quote" ? "Vehicle not given" : NO_VEHICLE_ON_FILE)}
+      </p>
       {item.totalCents !== undefined && (
         <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(item.totalCents)}</p>
       )}
@@ -525,6 +548,9 @@ function WorkCard({
       >
         {action}
       </BigButton>
+      <p className="mt-1 text-sm text-section-dark-fg/60" data-button-caption>
+        {caption}
+      </p>
     </article>
   );
 }
