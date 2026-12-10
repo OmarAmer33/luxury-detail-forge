@@ -660,10 +660,11 @@ function DraftSheet({
           disabled
           className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-dark px-4 text-lg font-bold text-section-dark-fg/60"
         >
-          <Lock className="h-5 w-5" aria-hidden /> Send from Wave — not connected yet
+          <Lock className="h-5 w-5" aria-hidden /> Sending isn't switched on yet
         </button>
         <p className="mt-2 text-sm text-section-dark-fg/70">
-          Sending switches on once Wave is linked. Nothing has been sent to the customer.
+          Your prices come from Wave, but sending a quote from here isn't switched on yet. Nothing
+          has been sent to the customer.
           {prep === "failed" && " This quote could not be prepared; try again."}
         </p>
         {blockers.length > 0 && <Blockers list={blockers} />}

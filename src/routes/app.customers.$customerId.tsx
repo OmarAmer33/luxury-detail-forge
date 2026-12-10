@@ -9,6 +9,7 @@ import { requestToInquiry } from "@/lib/owner/quotes";
 import { ownerCalendar, ownerListRequests, ownerToday } from "@/lib/owner/requests.functions";
 import { nyWall } from "@/lib/owner/time";
 import { useOnline } from "@/lib/owner/use-online";
+import { ownerWaveBooks } from "@/lib/owner/wave.functions";
 
 export const Route = createFileRoute("/app/customers/$customerId")({
   validateSearch: (search: Record<string, unknown>): { name?: string } =>
@@ -39,13 +40,16 @@ function CustomerPage() {
   });
   const requests = useQuery({ queryKey: ["owner", "requests"], queryFn: () => requestsFn() });
   const inbox = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => inboxFn() });
+  // His quotes in Wave, read only. A Wave problem never hides the rest of the record.
+  const booksFn = useServerFn(ownerWaveBooks);
+  const books = useQuery({ queryKey: ["owner", "wave-books"], queryFn: () => booksFn() });
   const customer = buildCustomer(
     customerId,
     {
       jobs: [...(today.data?.today ?? []), ...(calendar.data?.jobs ?? [])],
       requests: [...(requests.data ?? []), ...(calendar.data?.requests ?? [])],
       inquiries: (requests.data ?? []).map(requestToInquiry),
-      quotes: [],
+      quotes: books.data?.ok ? books.data.quotes : [],
       conversations: inbox.data?.access === "ok" ? inbox.data.conversations : [],
     },
     name,
@@ -94,7 +98,13 @@ function CustomerPage() {
       now={Date.now()}
       thread={thread.data ?? null}
       threadStatus={thread.status}
-      sourceNote="Jobs and requests from Today and this week. Sent quotes appear once Wave is linked."
+      sourceNote={`Jobs and requests from Today and this week. ${
+        books.status === "pending"
+          ? "Still reading quotes from Wave."
+          : books.data?.ok
+            ? "Quotes are the ones in Wave under this phone number or email."
+            : `${books.data?.reason ?? "Couldn't read Wave just now"}, so quotes aren't shown.`
+      }`}
       onBack={back}
     />
   );

@@ -147,7 +147,10 @@ export type InboxList = {
   access: "ok" | "denied";
   conversations: Conversation[];
   sendingEnabled: boolean;
+  /** Why replies can't be sent: this isn't the real site, or the switch is off there. */
+  sendingLock?: SendingLock;
 };
+export type SendingLock = "preview" | "off";
 export type ThreadResult = { access: "ok" | "denied"; messages: Message[] };
 
 export const NO_ACCESS_READ =
@@ -155,3 +158,16 @@ export const NO_ACCESS_READ =
 export const NO_ACCESS_SEND =
   "Not sent — the connection doesn't have permission to send texts. Nothing went to the customer.";
 export const SEND_LOCKED = "Replies send only from topeliteauto.com";
+
+/** The locked Send button and the line under the reply box, for the lock he actually has. */
+export function sendLockWords(lock: SendingLock): { button: string; note: string } {
+  return lock === "off"
+    ? {
+        button: "Replying isn't switched on yet",
+        note: "You can review a reply here, but replying from here isn't switched on yet and no customer can be texted.",
+      }
+    : {
+        button: SEND_LOCKED,
+        note: "You can review a reply here, but sending is switched off on this preview and no customer can be texted.",
+      };
+}

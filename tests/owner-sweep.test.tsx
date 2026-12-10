@@ -1,5 +1,6 @@
 // The user-testing sweep of 6 December: the rules it added, kept true.
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestsView, type RequestActions } from "../src/components/owner/RequestsView";
 import { TodayView } from "../src/components/owner/TodayView";
@@ -19,6 +20,8 @@ import {
 } from "../src/lib/owner/decline-undo";
 import { vehicleOnFile, withVehiclesOnFile } from "../src/lib/owner/customer";
 import { timeOfDay } from "../src/lib/owner/time";
+import { orderToday, todayGaps, type TodayWorkItem } from "../src/lib/owner/today-work";
+import { sendLockWords } from "../src/lib/owner/inbox";
 
 const NOW = Date.parse("2026-12-10T17:07:20Z");
 const noop: RequestActions = {
@@ -161,5 +164,145 @@ describe("undo on Decline", () => {
     expect(declineOutcome({ ok: false })).toBe("text_failed");
     expect(declineOutcome({ ok: true })).toBe("done");
     expect(declineOutcome(undefined)).toBe("done");
+  });
+});
+
+describe("Today's order: what he can still act on, by how soon it stops being actionable", () => {
+  const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
+  const req = (id: string, min: number) =>
+    ({
+      id,
+      name: id,
+      service: "s",
+      vehicle: null,
+      phone: null,
+      startTime: at(min),
+      endTime: at(min + 30),
+      createdAt: null,
+    }) as const;
+  const work = (id: string, kind: TodayWorkItem["kind"], agoMin: number): TodayWorkItem => ({
+    id,
+    kind,
+    name: id,
+    vehicle: null,
+    phone: null,
+    service: "s",
+    at: at(-agoMin),
+  });
+  test("next day, then replies longest-waiting first, accepted, further out, needs a price, chase", () => {
+    const order = orderToday(
+      [
+        req("in-6-days", 6 * 1440),
+        req("in-20-hours", 20 * 60),
+        req("in-90-min", 90),
+        req("in-2-days", 2880),
+      ],
+      [
+        work("price-a", "quote", 30),
+        work("chase", "chase", 5000),
+        work("waited-20m", "message", 20),
+        work("accepted", "accepted", 200),
+        work("waited-2d", "message", 2880),
+        work("price-b", "quote", 600),
+      ],
+      NOW,
+    ).map((e) => (e.type === "request" ? e.r.id : e.item.id));
+    expect(order).toEqual([
+      "in-90-min",
+      "in-20-hours",
+      "waited-2d",
+      "waited-20m",
+      "accepted",
+      "in-2-days",
+      "in-6-days",
+      "price-a",
+      "price-b",
+      "chase",
+    ]);
+  });
+  test("a time that has gone by is never in this list, and nothing is dropped or doubled", () => {
+    const order = orderToday([req("gone", -10), req("soon", 10)], [work("m", "message", 5)], NOW);
+    expect(order.map((e) => (e.type === "request" ? e.r.id : e.item.id))).toEqual(["soon", "m"]);
+  });
+  test("the screen renders in that order, with elapsed requests last", () => {
+    const html = renderToStaticMarkup(
+      <TodayView
+        needs={makeDemoRequests(NOW)}
+        today={makeDemoJobs(NOW)}
+        conversations={makeDemoConversations(NOW)}
+        inquiries={makeDemoInquiries(NOW)}
+        quotes={makeDemoQuotes(NOW)}
+        startedAt={NOW - 30 * 86_400_000}
+        fetchedAt={NOW}
+        status="success"
+        offline={false}
+        actions={noop}
+        onRefresh={() => {}}
+      />,
+    );
+    const rank: Record<string, number> = {
+      soon: 0,
+      message: 1,
+      accepted: 2,
+      later: 3,
+      quote: 4,
+      chase: 5,
+      past: 6,
+    };
+    const seen = [
+      ...html.matchAll(/data-need="[^"]+" data-state="(\w+)"|data-work-kind="(\w+)"/g),
+    ].map((m) => rank[(m[1] ?? m[2])!]!);
+    expect(seen).toHaveLength(17);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(html).toContain("17 waiting on you");
+    expect(html).not.toContain("data-today-gap");
+  });
+});
+
+describe("a line about what isn't loaded is only said while it is true", () => {
+  test("everything loaded: nothing is said", () => {
+    expect(todayGaps({ messages: "ok", wave: "ok", start: "ok" })).toEqual([]);
+  });
+  test("each gap is said for the reason it actually has", () => {
+    expect(
+      todayGaps({
+        messages: "ok",
+        wave: "failed",
+        waveReason: "Wave isn't linked yet",
+        start: "ok",
+      }),
+    ).toEqual([
+      "Wave isn't linked yet, so accepted quotes and quotes to chase aren't in the count above.",
+    ]);
+    expect(todayGaps({ messages: "ok", wave: "failed", start: "ok" })[0]).toStartWith(
+      "Couldn't read Wave just now",
+    );
+    expect(todayGaps({ messages: "denied", wave: "ok", start: "ok" })[0]).toContain(
+      "doesn't have access",
+    );
+    expect(todayGaps({ messages: "failed", wave: "loading", start: "loading" })).toHaveLength(2);
+    expect(todayGaps({ messages: "ok", wave: "ok", start: "failed" })[0]).toContain("Quotes tab");
+  });
+  test("the locked reply button names the lock he actually has", () => {
+    expect(sendLockWords("preview").button).toBe("Replies send only from topeliteauto.com");
+    expect(sendLockWords("off").button).toBe("Replying isn't switched on yet");
+    expect(sendLockWords("off").note).not.toContain("preview");
+  });
+  test("no screen carries a fixed sentence saying Wave isn't linked", () => {
+    const files = [
+      ...readdirSync("src/routes")
+        .filter((f) => f.startsWith("app"))
+        .map((f) => `src/routes/${f}`),
+      ...readdirSync("src/components/owner")
+        .filter((f) => f.endsWith(".tsx"))
+        .map((f) => `src/components/owner/${f}`),
+    ];
+    for (const f of files)
+      expect({
+        f,
+        stale: /Wave isn't linked|once Wave is linked|not connected yet/.test(
+          readFileSync(f, "utf8"),
+        ),
+      }).toEqual({ f, stale: false });
   });
 });

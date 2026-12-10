@@ -19,7 +19,12 @@ import type { Conversation } from "@/lib/owner/inbox";
 import { formatCents, type Inquiry, type SentQuote } from "@/lib/owner/quotes";
 import { formatAgo, formatDuration, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
-import { partitionTodayRequests, todayWorkItems, type TodayWorkItem } from "@/lib/owner/today-work";
+import {
+  orderToday,
+  partitionTodayRequests,
+  todayWorkItems,
+  type TodayWorkItem,
+} from "@/lib/owner/today-work";
 import {
   QUOTE_CAPTION,
   RequestCard,
@@ -71,7 +76,7 @@ export function TodayView({
   inquiries = [],
   quotes = [],
   startedAt = null,
-  workWarning,
+  gaps = [],
   bookingProblems = [],
   bookingCheckFailed = false,
   watch,
@@ -97,7 +102,8 @@ export function TodayView({
   quotes?: SentQuote[];
   /** When the shop started using this app (ms). Quotes accepted before it are never work. */
   startedAt?: number | null;
-  workWarning?: string;
+  /** What the count is missing right now (todayGaps). Empty when everything loaded. */
+  gaps?: string[];
   /** Saved website bookings from the last 7 days that did not fully come through. */
   bookingProblems?: BookingProblem[];
   bookingCheckFailed?: boolean;
@@ -174,7 +180,11 @@ export function TodayView({
             {jobs &&
               ` · ${jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`} in the diary`}
           </p>
-          {workWarning && <p className="text-sm text-section-dark-fg/60">{workWarning}</p>}
+          {gaps.map((g) => (
+            <p key={g} data-today-gap className="text-sm text-section-dark-fg/70">
+              {g}
+            </p>
+          ))}
         </header>
 
         {watchProblem && (
@@ -302,28 +312,29 @@ export function TodayView({
               </p>
             </div>
           )}
-          {requestGroups.next?.map((r) => (
-            <RequestCard
-              key={r.id}
-              r={r}
-              state={slotState(r.startTime, now)}
-              now={now}
-              offline={offline}
-              onOpen={(kind) => setSheet({ kind, r })}
-              {...(onQuote ? { onQuote } : {})}
-              {...(onOpenCustomer ? { onOpenCustomer } : {})}
-            />
-          ))}
-          {work.map((item) => (
-            <WorkCard
-              key={`${item.kind}-${item.id}`}
-              item={item}
-              now={now}
-              offline={offline}
-              onOpen={() => onOpenWork?.(item)}
-              {...(onOpenCustomer ? { onOpenCustomer } : {})}
-            />
-          ))}
+          {orderToday(requestGroups.next ?? [], work, now).map((entry) =>
+            entry.type === "request" ? (
+              <RequestCard
+                key={entry.r.id}
+                r={entry.r}
+                state={slotState(entry.r.startTime, now)}
+                now={now}
+                offline={offline}
+                onOpen={(kind) => setSheet({ kind, r: entry.r })}
+                {...(onQuote ? { onQuote } : {})}
+                {...(onOpenCustomer ? { onOpenCustomer } : {})}
+              />
+            ) : (
+              <WorkCard
+                key={`${entry.item.kind}-${entry.item.id}`}
+                item={entry.item}
+                now={now}
+                offline={offline}
+                onOpen={() => onOpenWork?.(entry.item)}
+                {...(onOpenCustomer ? { onOpenCustomer } : {})}
+              />
+            ),
+          )}
           {requestGroups.elapsed && requestGroups.elapsed.length > 0 && (
             <section
               aria-labelledby="elapsed-requests"
@@ -504,6 +515,7 @@ function WorkCard({
   return (
     <article
       data-work={item.id}
+      data-work-kind={item.kind}
       {...(seen ? { "data-attention": seen } : {})}
       onClickCapture={(e) => {
         if (key && (e.target as HTMLElement).closest("button,a")) attention.mark(key);

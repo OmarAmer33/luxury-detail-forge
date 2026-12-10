@@ -33,3 +33,5 @@
 - [x] Confirm or close the eight defects; fix Requests leading with missed times and demo times that drifted between loads.
 - [x] Buttons say what they send; the car on messages, Wave quotes and the decline, reply and chase sheets; undo on Decline.
 - [x] Review count 195; tests and browser check at 390x844 (tests/browser/sweep.py).
+- [x] Today reads Wave quotes; its gap lines, the locked quote and reply buttons and the customer page's Wave note follow real state.
+- [x] Today ordered by how soon each item stops being actionable.

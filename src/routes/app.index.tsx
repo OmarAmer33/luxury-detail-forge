@@ -18,7 +18,9 @@ import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
 import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
 import { ownerWatchStatus } from "@/lib/owner/watch.functions";
-import type { TodayWorkItem } from "@/lib/owner/today-work";
+import { todayGaps, type TodayWorkItem } from "@/lib/owner/today-work";
+import { ownerWaveBooks } from "@/lib/owner/wave.functions";
+import { appStartQuery } from "@/lib/owner/app-start";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
@@ -50,6 +52,15 @@ function TodayPage() {
   const online = useOnline();
   const navigate = useNavigate();
   const inbox = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => ownerListConversations() });
+  // His quotes in Wave, read only: accepted ones to book and quiet ones to chase.
+  // Shares its read with Quotes and Money.
+  const loadBooks = useServerFn(ownerWaveBooks);
+  const books = useQuery({
+    queryKey: ["owner", "wave-books"],
+    queryFn: () => loadBooks(),
+    enabled: online && search.view !== "calendar",
+  });
+  const start = useQuery(appStartQuery);
   const loadProblems = useServerFn(ownerBookingProblems);
   const problems = useQuery({
     queryKey: ["owner", "booking-problems"],
@@ -141,11 +152,30 @@ function TodayPage() {
                 ])
               : []
           }
-          workWarning={
-            inbox.status === "error" || inbox.data?.access === "denied"
-              ? "Messages aren't loaded, so the count above excludes them."
-              : "Wave isn't linked; accepted and sent-quote work isn't included yet."
+          quotes={
+            books.data?.ok
+              ? withVehiclesOnFile(books.data.quotes, [
+                  ...(q.data?.needs ?? []),
+                  ...(q.data?.today ?? []),
+                ])
+              : []
           }
+          startedAt={start.data ? Date.parse(start.data) : null}
+          // Said only while it is true: each line follows the state of what it describes.
+          gaps={todayGaps({
+            messages:
+              inbox.status === "pending"
+                ? "loading"
+                : inbox.status === "error"
+                  ? "failed"
+                  : inbox.data.access === "denied"
+                    ? "denied"
+                    : "ok",
+            wave: books.status === "pending" ? "loading" : books.data?.ok ? "ok" : "failed",
+            ...(books.data && !books.data.ok ? { waveReason: books.data.reason } : {}),
+            start:
+              start.status === "pending" ? "loading" : start.status === "error" ? "failed" : "ok",
+          })}
           bookingProblems={problems.data ?? []}
           bookingCheckFailed={problems.status === "error"}
           {...(watch.data ? { watch: watch.data } : {})}
@@ -168,6 +198,8 @@ function TodayPage() {
             Promise.all([
               q.refetch(),
               inbox.refetch(),
+              books.refetch(),
+              start.refetch(),
               problems.refetch(),
               watch.refetch(),
               jobsAttention.refetch(),

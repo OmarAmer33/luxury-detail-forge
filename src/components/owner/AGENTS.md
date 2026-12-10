@@ -6,3 +6,5 @@
 - Decline goes through useUndoableDecline (DeclineUndo.tsx) on every screen that can decline: the real action runs only after DECLINE_UNDO_MS, a hidden page cancels it, an in-app screen change commits it. Never call actions.decline straight from a sheet.
 - A button that concerns a customer carries a caption under it saying what it sends or that it sends nothing; quote-builder buttons share QUOTE_CAPTION.
 - Request lists use sortByUrgency (still-ahead soonest first, gone-by last) with the "Elapsed — still needs a new time" heading; never lead with missed times.
+- A "not loaded / not linked / not switched on yet" line is never a literal in a screen: it comes from the state it describes (todayGaps for Today, sendLockWords for replies, Wave's own reason string) and disappears when that state is fine. tests/owner-sweep.test.tsx scans for fixed Wave sentences.
+- Today's "Needs you" order is orderToday (today-work.ts); elapsed requests render after it under their own heading.

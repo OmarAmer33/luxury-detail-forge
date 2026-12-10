@@ -18,7 +18,8 @@ import {
   NO_ACCESS_SEND,
   openQuoteFor,
   replyUrgency,
-  SEND_LOCKED,
+  sendLockWords,
+  type SendingLock,
   telHref,
   waitingLabel,
   waitingMinutes,
@@ -75,8 +76,11 @@ export function InboxView({
   initialOpenId,
   onInitialOpenUsed,
   sendingEnabled,
+  sendingLock = "preview",
   onOpenCustomer,
 }: {
+  /** Which lock is on when sending is off, so the wording is true for this address. */
+  sendingLock?: SendingLock;
   /** Called once the address's conversation has opened, so the address stops
    *  asking for it and it cannot reopen itself after he closes it. */
   onInitialOpenUsed?: () => void;
@@ -208,6 +212,7 @@ export function InboxView({
           actions={actions}
           offline={offline}
           sendingEnabled={sendingEnabled}
+          sendingLock={sendingLock}
           onClose={() => setOpen(null)}
           {...(onOpenQuote ? { onOpenQuote } : {})}
         />
@@ -223,9 +228,11 @@ function Thread({
   actions,
   offline,
   sendingEnabled,
+  sendingLock,
   onClose,
   onOpenQuote,
 }: {
+  sendingLock: SendingLock;
   sendingEnabled: boolean;
   c: Conversation;
   now: number;
@@ -310,7 +317,8 @@ function Thread({
           >
             {!sendingEnabled ? (
               <span className="flex items-center justify-center gap-2">
-                <Lock className="h-5 w-5 shrink-0" aria-hidden /> {SEND_LOCKED}
+                <Lock className="h-5 w-5 shrink-0" aria-hidden />{" "}
+                {sendLockWords(sendingLock).button}
               </span>
             ) : offline ? (
               "Offline — can't send"
@@ -425,7 +433,7 @@ function Thread({
           <p className="mt-2 text-sm text-section-dark-fg/60">
             {sendingEnabled
               ? "Nothing sends until you review it and tap the final Send button."
-              : "You can review a reply here, but sending is switched off on this preview and no customer can be texted."}
+              : sendLockWords(sendingLock).note}
           </p>
         </>
       )}

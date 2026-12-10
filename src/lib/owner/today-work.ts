@@ -2,6 +2,7 @@ import type { Conversation } from "./inbox";
 import { waitingMinutes } from "./inbox";
 import { needsBooking, quoteState, type Inquiry, type SentQuote } from "./quotes";
 import type { OwnerRequest } from "./types";
+import { slotState } from "./urgency";
 
 export const TODAY_ELAPSED_LIMIT_MS = 48 * 60 * 60 * 1000;
 
@@ -80,4 +81,79 @@ export function todayWorkItems(
       totalCents: q.totalCents,
     }));
   return [...messages, ...actionableQuotes, ...inquiries];
+}
+
+export type TodayEntry =
+  | { type: "request"; r: OwnerRequest }
+  | { type: "work"; item: TodayWorkItem };
+
+/**
+ * What he can still act on, by how soon it stops being actionable:
+ * anyone arriving within the next day; people waiting on a reply, longest
+ * first; accepted quotes he needs to call about; requests further out, soonest
+ * first; quotes needing a price; quotes to chase. Times that have gone by are
+ * not in this list: they come last, under their own heading.
+ */
+export function orderToday(
+  upcoming: OwnerRequest[],
+  work: TodayWorkItem[],
+  now: number,
+): TodayEntry[] {
+  const byStart = [...upcoming]
+    .filter((r) => slotState(r.startTime, now) !== "past")
+    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
+  const requests = (soon: boolean): TodayEntry[] =>
+    byStart
+      .filter((r) => (slotState(r.startTime, now) === "soon") === soon)
+      .map((r) => ({ type: "request", r }));
+  const of = (kind: TodayWorkItem["kind"]): TodayEntry[] =>
+    work.filter((w) => w.kind === kind).map((item) => ({ type: "work", item }));
+  const waiting = work
+    .filter((w) => w.kind === "message")
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .map((item): TodayEntry => ({ type: "work", item }));
+  return [
+    ...requests(true),
+    ...waiting,
+    ...of("accepted"),
+    ...requests(false),
+    ...of("quote"),
+    ...of("chase"),
+  ];
+}
+
+export type SourceState = "ok" | "loading" | "failed";
+
+/**
+ * What Today's count is missing right now, said plainly. Built from the state
+ * of each source at the moment it renders, so a line can never outlive the gap
+ * it describes: when everything loaded, nothing is said.
+ */
+export function todayGaps(src: {
+  messages: SourceState | "denied";
+  wave: SourceState;
+  /** Why Wave could not be read, in his words. */
+  waveReason?: string;
+  /** The day he started using the app; accepted quotes depend on it. */
+  start: SourceState;
+}): string[] {
+  const out: string[] = [];
+  if (src.messages === "loading") out.push("Still loading messages, so the count above may grow.");
+  else if (src.messages === "denied")
+    out.push(
+      "Messages can't be loaded because the connection doesn't have access to them, so the count above leaves them out.",
+    );
+  else if (src.messages === "failed")
+    out.push("Messages couldn't be loaded, so the count above leaves them out.");
+  if (src.wave === "loading")
+    out.push("Still reading your quotes from Wave, so the count above may grow.");
+  else if (src.wave === "failed")
+    out.push(
+      `${src.waveReason ?? "Couldn't read Wave just now"}, so accepted quotes and quotes to chase aren't in the count above.`,
+    );
+  else if (src.start === "failed")
+    out.push(
+      "Couldn't check the day you started using this app, so accepted quotes aren't shown here. They are on the Quotes tab.",
+    );
+  return out;
 }

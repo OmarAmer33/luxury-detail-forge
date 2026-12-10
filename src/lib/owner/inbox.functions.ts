@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
 import { CrmError } from "@/server/owner/crm.server";
 import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
+import { isLiveHost } from "@/server/owner/quote-switch.server";
 import {
   MAX_REPLY_CHARS,
   normalizeConversation,
@@ -26,14 +27,17 @@ export const ownerListConversations = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<InboxList> => {
     await assertOwner(context.supabase);
     const sendingEnabled = repliesSendingEnabled(process.env["REPLIES_SEND_ENABLED"], hostName());
+    const lock = sendingEnabled
+      ? {}
+      : { sendingLock: isLiveHost(hostName()) ? ("off" as const) : ("preview" as const) };
     try {
       const raw = await crmFromEnv().searchConversations();
       const conversations = sortConversations(
         raw.map(normalizeConversation).filter((c): c is Conversation => c !== null),
       );
-      return { access: "ok", conversations, sendingEnabled };
+      return { access: "ok", conversations, sendingEnabled, ...lock };
     } catch (e) {
-      if (isRefused(e)) return { access: "denied", conversations: [], sendingEnabled };
+      if (isRefused(e)) return { access: "denied", conversations: [], sendingEnabled, ...lock };
       throw e;
     }
   });
