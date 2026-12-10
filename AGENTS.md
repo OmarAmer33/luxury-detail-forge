@@ -18,6 +18,7 @@
 - CRM 401/403 on inbox reads or sends show as "no access", never a generic error, so permissions get checked first.
 - owner_allowlist holds Derrick's two addresses plus omar@priklpay.com, which is the building agency's support/testing login, not a second owner; it is a candidate for removal at handover.
 - Money figures come only from src/lib/owner/money.ts; a figure without a source is a "missing" reason (never $0), every total shows its count, and diary bookings never get a value because appointments carry no price.
+- Money and quote-history rules (go-live line, work not bookkeeping): src/lib/owner/AGENTS.md.
 - The demo host gate refuses the published *.lovable.app address (PUBLISHED_LOVABLE_HOSTS), so it never relies on the custom-domain redirect.
 - First-run orientation is owner-scoped in owner_preferences and guards every authenticated entry path; only the explicit Show me tap marks it seen, then returns to the intended path. localStorage is offline fallback only; Help reopens it.
 - __root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
@@ -27,6 +28,5 @@
 - owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
 - Sheet-opening address parameters (inquiry, conversation, bucket) are one-shot: stripped with a replace once used and never stored per tab (navigation.ts); tests/browser/quote-drawer.py guards it.
 - Drafts save only through shouldSaveDraft: opening a sheet is not an edit.
-- Money uses lastSevenDays, never a calendar week; BUCKET_LABELS names quote states for both Money and Quotes.
 - Booking outcomes are saved by a best-effort update after the insert, never in it, so they cannot fail a booking; blank means not recorded.
 - Non-goals: no auto-replies or auto-sent quotes; no bulk stale-request decline; no automatic cancellation/rescheduling of elapsed jobs; no profit from assumed costs; no accounting write without explicit confirmation and a permanent record; no forecast styled like measured figures.

@@ -22,7 +22,8 @@ import {
   chaseMessage,
   formatCents,
   guessSize,
-  isFinished,
+  isHistory,
+  needsBooking,
   lastActivity,
   quoteHas,
   quoteState,
@@ -111,7 +112,11 @@ export function QuotesView({
   onOpenCustomer,
   onOpenIdUsed,
   onBucketDone,
+  startedAt = null,
 }: {
+  /** When the shop started using this app (ISO). Quotes accepted before it are
+   *  history: listed, never shown as needing him. Null: not started. */
+  startedAt?: string | null;
   /** Removes the Money drill-down from the address, so it can be put away. */
   onBucketDone?: () => void;
   bucket?: Bucket;
@@ -169,14 +174,20 @@ export function QuotesView({
   }, [openId]);
   const clock = useLiveClock(now);
   const sorted = sortQuotes(quotes, clock);
-  const accepted = sorted.filter(
-    (q) => quoteState(q, clock) === "accepted" && !quoteHas(q, "invoiced"),
-  );
-  // Everything live is always listed. Invoiced and expired quotes need nothing
-  // from him, so only the newest few show until he asks for the rest.
-  const live = sorted.filter((q) => !isFinished(q, clock));
+  const startMs = startedAt ? Date.parse(startedAt) : null;
+  const accepted = sorted.filter((q) => needsBooking(q, clock, startMs));
+  const acceptedBefore = sorted.filter(
+    (q) =>
+      quoteState(q, clock) === "accepted" &&
+      !quoteHas(q, "invoiced") &&
+      !needsBooking(q, clock, startMs),
+  ).length;
+  // Everything live is always listed. Invoiced and expired quotes, and ones
+  // accepted before he started here, need nothing from him, so only the newest
+  // few show until he asks for the rest.
+  const live = sorted.filter((q) => !isHistory(q, clock, startMs));
   const finished = sorted
-    .filter((q) => isFinished(q, clock))
+    .filter((q) => isHistory(q, clock, startMs))
     .sort((a, b) => lastActivity(b) - lastActivity(a));
   const hiddenSent = allSent ? 0 : Math.max(0, finished.length - FINISHED_SHOWN);
   const sentShown = [...live, ...(hiddenSent ? finished.slice(0, FINISHED_SHOWN) : finished)];
@@ -377,11 +388,21 @@ export function QuotesView({
           {n}
         </p>
       ))}
+      {acceptedBefore > 0 && (
+        <p className="mt-2 text-sm text-section-dark-fg/70">
+          {acceptedBefore} {acceptedBefore === 1 ? "quote was" : "quotes were"} accepted before you
+          started using this app. {acceptedBefore === 1 ? "It is" : "They are"} listed with your
+          older quotes, not as needing you: this app can't tell what became of{" "}
+          {acceptedBefore === 1 ? "it" : "them"}.
+        </p>
+      )}
       <ul className="mt-3 space-y-3">
         {sentShown.map((q) => {
           const ui = quoteHas(q, "invoiced")
             ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-success" }
-            : STATE_UI[quoteState(q, clock)];
+            : quoteState(q, clock) === "accepted" && !needsBooking(q, clock, startMs)
+              ? { label: "Accepted", icon: CheckCircle2, cls: "border-border-dark opacity-75" }
+              : STATE_UI[quoteState(q, clock)];
           const isOpen = expanded === q.id;
           return (
             <li key={q.id} className={`rounded-2xl border-2 p-4 ${ui.cls}`}>
@@ -449,7 +470,7 @@ export function QuotesView({
           onClick={() => setAllSent(true)}
           className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
         >
-          Show the other {hiddenSent} invoiced or expired quotes
+          Show the other {hiddenSent} older quotes
         </button>
       )}
 

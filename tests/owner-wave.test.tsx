@@ -48,6 +48,9 @@ import { MoneyView } from "../src/components/owner/MoneyView";
 import { QuotesView } from "../src/components/owner/QuotesView";
 import { NOTHING_ON, WelcomeView, welcomeLines } from "../src/components/owner/WelcomeView";
 
+// The shop started using the app long before these tests' dates, unless a test says otherwise.
+const STARTED = "2026-01-01T12:00:00Z";
+
 // Wednesday 9 Dec 2026, noon in New York.
 const NOW = Date.parse("2026-12-09T17:00:00Z");
 const DAY = 86_400_000;
@@ -146,9 +149,10 @@ describe("a Wave estimate on the Quotes screen", () => {
     expect(q.events.every((e) => Number.isFinite(Date.parse(e.at)))).toBe(true);
     expect(quote({ status: "CONVERTED" }).undated).toEqual(["accepted", "invoiced"]);
   });
-  test("an invoiced estimate is out of 'Accepted, not invoiced'", () => {
+  test("accepted, invoiced and expired estimates are paperwork: none is totalled as money", () => {
     expect(bucketOf(quote({ status: "CONVERTED" }), NOW)).toBeNull();
-    expect(bucketOf(quote({ status: "APPROVED" }), NOW)).toBe("accepted");
+    expect(bucketOf(quote({ status: "APPROVED" }), NOW)).toBeNull();
+    expect(bucketOf(quote({ status: "EXPIRED" }), NOW)).toBeNull();
   });
   test("drafts, turned-down and deleted estimates are left out and counted", () => {
     const s = skipped();
@@ -203,7 +207,10 @@ describe("estimates dated ahead (written 8 Dec, dated 10 Dec)", () => {
   });
   const quoted = (now: number) => {
     const { quotes } = booksFromWave([ahead], []);
-    return moneySummary({ wave: { quotes, payments: [] }, bookedCount: null }, now).quoted;
+    return moneySummary(
+      { wave: { quotes, payments: [] }, bookedCount: null, startedAt: STARTED },
+      now,
+    ).quoted;
   };
   test("it is counted on 8 and 9 Dec, before the date printed on it", () => {
     for (const now of [Date.parse("2026-12-08T20:00:00Z"), NOW])
@@ -231,7 +238,8 @@ describe("estimates dated ahead (written 8 Dec, dated 10 Dec)", () => {
       [],
     );
     expect(
-      moneySummary({ wave: { quotes, payments: [] }, bookedCount: null }, NOW).quoted,
+      moneySummary({ wave: { quotes, payments: [] }, bookedCount: null, startedAt: STARTED }, NOW)
+        .quoted,
     ).toMatchObject({ count: 1 });
     expect(quotes[0]?.printedDate).toBe("2026-11-01");
   });
@@ -285,6 +293,7 @@ describe("money received", () => {
       {
         wave: { quotes: [], payments: books.payments, notes: books.moneyNotes },
         bookedCount: null,
+        startedAt: STARTED,
       },
       NOW,
     );
@@ -298,6 +307,7 @@ describe("money received", () => {
       {
         wave: { quotes: [], payments: paymentsFromWave([], [{ id: "i", payments: [p] }]).payments },
         bookedCount: null,
+        startedAt: STARTED,
       },
       Date.parse("2026-12-09T14:10:00Z"),
     );
@@ -321,6 +331,7 @@ describe("money received", () => {
       {
         wave: { quotes: [], payments: paymentsFromWave([], [{ id: "i", payments: [p] }]).payments },
         bookedCount: null,
+        startedAt: STARTED,
       },
       NOW,
     );
@@ -353,18 +364,17 @@ describe("Money says what Wave cannot answer", () => {
       {
         wave: { quotes: books.quotes, payments: books.payments, notes: books.moneyNotes },
         bookedCount: null,
+        startedAt: STARTED,
       },
       NOW,
     );
     expect(s.accepted).toEqual({ kind: "ok", cents: 40000, count: 1 });
-    expect(s.notes.join(" ")).toContain(
-      "Wave doesn't say when 1 older accepted quote was accepted",
-    );
-    // Still counted where no date is needed.
-    expect(s.buckets.find((b) => b.bucket === "accepted")?.figure).toMatchObject({ count: 2 });
+    // The older one can't be placed, so it is simply not in the window; it is
+    // not totalled anywhere else either.
+    expect(s.buckets.map((b) => b.bucket)).toEqual(["open", "quiet"]);
     const html = renderToStaticMarkup(<MoneyView summary={s} onBucket={() => {}} />);
     expect(html).toContain("What these numbers leave out");
-    expect(html).toContain("Money you haven&#x27;t put into Wave isn&#x27;t counted");
+    expect(html).toContain("isn&#x27;t counted here yet");
     expect(html).toContain("not the date printed on it");
   });
   test("an undated acceptance of a quote written inside the window is counted: it cannot have happened earlier", () => {
@@ -382,7 +392,11 @@ describe("Money says what Wave cannot answer", () => {
       [],
     );
     const s = moneySummary(
-      { wave: { quotes: books.quotes, payments: [], notes: books.moneyNotes }, bookedCount: null },
+      {
+        wave: { quotes: books.quotes, payments: [], notes: books.moneyNotes },
+        bookedCount: null,
+        startedAt: STARTED,
+      },
       NOW,
     );
     expect(s.accepted).toEqual({ kind: "ok", cents: 69306, count: 1 });
@@ -390,7 +404,7 @@ describe("Money says what Wave cannot answer", () => {
   });
   test("when Wave can't be read every figure gives the reason and no dollar amount", () => {
     const s = moneySummary(
-      { wave: null, waveReason: WAVE_REASONS.no_access, bookedCount: null },
+      { wave: null, waveReason: WAVE_REASONS.no_access, bookedCount: null, startedAt: STARTED },
       NOW,
     );
     const html = renderToStaticMarkup(<MoneyView summary={s} onBucket={() => {}} />);
@@ -643,7 +657,7 @@ describe("the Wave reader can only read", () => {
     expect(money).toContain("ownerWaveBooks");
     for (const s of [quotes, money]) expect(s).not.toMatch(/CATALOG_SNAPSHOT|demo-fixtures/);
     expect(quotes).not.toContain("quotes={[]}");
-    expect(money).not.toContain("wave: null, bookedCount: null }, Date.now()");
+    expect(money).not.toContain("wave: null, bookedCount: null, startedAt: STARTED }, Date.now()");
   });
 });
 
@@ -778,6 +792,7 @@ describe("Quotes with real estimates", () => {
         map={MAP}
         catalog={{}}
         now={NOW}
+        startedAt={STARTED}
         notes={["3 drafts in Wave aren't shown here — they haven't gone to a customer."]}
         {...extra}
       />,
@@ -786,10 +801,22 @@ describe("Quotes with real estimates", () => {
     const h = render();
     expect(h).toContain("32 total");
     expect(h).toContain("12 shown");
-    expect(h).toContain("Show the other 20 invoiced or expired quotes");
+    expect(h).toContain("Show the other 20 older quotes");
     expect(h).toContain("No. 370");
     expect(h).toContain("No. 100");
     expect(h).not.toContain("No. 129");
+  });
+  test("a quote accepted before he started is listed as history, never under Needs you", () => {
+    // The APPROVED estimate carries no acceptance time, so it is placed by the day it was written.
+    const started = render();
+    expect(started).toContain("Needs you");
+    expect(started).not.toContain("accepted before you");
+    const notYet = render({ startedAt: new Date(NOW + 60_000).toISOString() });
+    expect(notYet).not.toContain("Needs you");
+    expect(notYet).not.toContain("Accepted — book it");
+    expect(notYet).toContain("1 quote was accepted before you started using this app");
+    expect(notYet).toContain("0 items need action");
+    expect(render({ startedAt: null })).not.toContain("Needs you");
   });
   test("what Wave doesn't hold is said, and no vehicle is claimed", () => {
     const h = render();
@@ -797,10 +824,10 @@ describe("Quotes with real estimates", () => {
     expect(h).not.toContain("Vehicle not given");
   });
   test("a big money bucket shows the biggest twenty with a way to see the rest", () => {
-    const h = render({ bucket: "lapsed" });
-    expect(h).toContain("Expired — biggest first");
+    const h = render({ bucket: "open" });
+    expect(h).toContain("Open quotes — biggest first");
     expect(h).not.toContain("Show the other 0");
-    const more = Array.from({ length: 25 }, (_, i) => quote({ id: `e${i}`, status: "EXPIRED" }));
-    expect(render({ bucket: "lapsed", quotes: more })).toContain("Show the other 5");
+    const more = Array.from({ length: 25 }, (_, i) => quote({ id: `e${i}`, status: "VIEWED" }));
+    expect(render({ bucket: "open", quotes: more })).toContain("Show the other 5");
   });
 });

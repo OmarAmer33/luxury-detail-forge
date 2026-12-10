@@ -41,7 +41,10 @@ export function acceptedToChase(
   quotes: SentQuote[],
   events: CrmEvent[],
   now: number,
+  /** When the shop started using this app. Acceptances before it are history. */
+  startedAt: number | null,
 ): NudgeQuote[] {
+  if (startedAt === null) return [];
   const booked = events
     .filter((e) => !e.deleted && BOOKED.has(e.appointmentStatus ?? ""))
     .map((e) => ({ title: (e.title ?? "").toLowerCase(), start: Date.parse(e.startTime) }));
@@ -50,7 +53,7 @@ export function acceptedToChase(
     if (quoteState(q, now) !== "accepted" || quoteHas(q, "invoiced")) continue;
     // An acceptance Wave reports without a time can't be aged, so it is never chased.
     const acceptedAt = q.events.find((e) => e.type === "accepted")?.at;
-    if (!acceptedAt) continue;
+    if (!acceptedAt || Date.parse(acceptedAt) < startedAt) continue;
     const name = q.customer.trim().toLowerCase();
     const hasJob =
       name.length > 2 &&
@@ -74,7 +77,7 @@ async function defaultStore(): Promise<NudgeStore> {
   return {
     async state(now) {
       const since = new Date(now - 45 * DAY).toISOString();
-      const [opens, app, sent] = await Promise.all([
+      const [opens, app, sent, start] = await Promise.all([
         supabaseAdmin
           .from("owner_item_opens")
           .select("item_key")
@@ -95,6 +98,7 @@ async function defaultStore(): Promise<NudgeStore> {
           .gte("created_at", since)
           .limit(5000)
           .abortSignal(cap()),
+        supabaseAdmin.rpc("owner_app_started_at").abortSignal(cap()),
       ]);
       // If what he has opened can't be read, nothing is sent: a text about
       // something he already dealt with is the mistake to avoid.
@@ -105,6 +109,8 @@ async function defaultStore(): Promise<NudgeStore> {
         opened: new Set(opens.data.map((r) => r.item_key)),
         appOpenedAt: last ? Date.parse(last) : null,
         sent: sent.data.map((r) => ({ itemKey: r.item_key, rule: r.rule })),
+        // Unreadable counts as not started: old accepted quotes are never chased.
+        startedAt: !start.error && start.data ? Date.parse(start.data) : null,
       };
     },
     async claim(row) {
@@ -170,7 +176,7 @@ export async function runNudges(
     }
     if (deps.quotes) {
       try {
-        quotes = acceptedToChase(await deps.quotes(), events, now);
+        quotes = acceptedToChase(await deps.quotes(), events, now, state.startedAt ?? null);
         waveRead = true;
       } catch {
         unread.push("quotes");

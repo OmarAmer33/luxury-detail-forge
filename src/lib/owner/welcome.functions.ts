@@ -39,10 +39,21 @@ export const ownerMarkWelcomeSeen = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertOwner(context.supabase);
-    const { error } = await context.supabase.from("owner_preferences").upsert({
-      owner_id: context.userId,
-      welcome_seen_at: new Date().toISOString(),
-    });
+    // Written once and never moved: the first tap is the day Money starts
+    // counting from, so looking at this screen again from Help must not shift it.
+    const seenAt = new Date().toISOString();
+    const { error } = await context.supabase
+      .from("owner_preferences")
+      .upsert(
+        { owner_id: context.userId, welcome_seen_at: seenAt },
+        { onConflict: "owner_id", ignoreDuplicates: true },
+      );
     if (error) throw error;
+    const { error: blank } = await context.supabase
+      .from("owner_preferences")
+      .update({ welcome_seen_at: seenAt })
+      .eq("owner_id", context.userId)
+      .is("welcome_seen_at", null);
+    if (blank) throw blank;
     return { ok: true as const };
   });

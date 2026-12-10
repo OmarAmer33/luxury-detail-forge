@@ -25,6 +25,9 @@ import { RequestsView } from "../src/components/owner/RequestsView";
 import { moneySummary } from "../src/lib/owner/money";
 import type { OwnerRequest } from "../src/lib/owner/types";
 
+// The shop started using the app long before these tests' dates, unless a test says otherwise.
+const STARTED = "2026-01-01T12:00:00Z";
+
 const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 const values = new Map<string, string>();
 const storage: Storage = {
@@ -181,14 +184,14 @@ test("customer names become real destinations when the screen supplies navigatio
 test("Money's destination buttons have distinct accessible names", () => {
   const html = renderToStaticMarkup(
     <MoneyView
-      summary={moneySummary({ wave: null, bookedCount: null }, Date.now())}
+      summary={moneySummary({ wave: null, bookedCount: null, startedAt: STARTED }, Date.now())}
       onBucket={() => {}}
     />,
   );
   expect(html).toContain('aria-label="Show quotes: Open quotes"');
-  expect(html).toContain('aria-label="Show quotes: Accepted, not invoiced"');
   expect(html).toContain('aria-label="Show quotes: Gone quiet — chase"');
-  expect(html).toContain('aria-label="Show quotes: Expired"');
+  expect(html).not.toContain("Show quotes: Accepted");
+  expect(html).not.toContain("Show quotes: Expired");
   expect(html).not.toContain("Lapsed");
 });
 

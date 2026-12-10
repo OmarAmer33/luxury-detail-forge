@@ -24,7 +24,11 @@ function table(name: string) {
   return p;
 }
 mock.module("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { from: (name: string) => table(name) },
+  supabaseAdmin: {
+    from: (name: string) => table(name),
+    // The day the shop started using the app.
+    rpc: () => ({ abortSignal: async () => ({ data: "2026-01-01T12:00:00Z", error: null }) }),
+  },
 }));
 
 let post: (args: { request: Request }) => Promise<Response>;

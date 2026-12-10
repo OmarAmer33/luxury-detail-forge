@@ -1,6 +1,6 @@
 import type { Conversation } from "./inbox";
 import { waitingMinutes } from "./inbox";
-import { quoteHas, quoteState, type Inquiry, type SentQuote } from "./quotes";
+import { needsBooking, quoteState, type Inquiry, type SentQuote } from "./quotes";
 import type { OwnerRequest } from "./types";
 
 export const TODAY_ELAPSED_LIMIT_MS = 48 * 60 * 60 * 1000;
@@ -35,6 +35,8 @@ export function todayWorkItems(
     conversations: Conversation[];
     inquiries: Inquiry[];
     quotes: SentQuote[];
+    /** When the shop started using this app (ms). Null: nothing accepted is work yet. */
+    startedAt: number | null;
   },
   now: number,
 ): TodayWorkItem[] {
@@ -65,11 +67,7 @@ export function todayWorkItems(
       at: q.receivedAt,
     }));
   const actionableQuotes: TodayWorkItem[] = input.quotes
-    .filter(
-      (q) =>
-        (quoteState(q, now) === "accepted" && !quoteHas(q, "invoiced")) ||
-        quoteState(q, now) === "quiet",
-    )
+    .filter((q) => needsBooking(q, now, input.startedAt) || quoteState(q, now) === "quiet")
     .map((q) => ({
       id: q.id,
       kind: quoteState(q, now) === "accepted" ? "accepted" : "chase",

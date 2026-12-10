@@ -60,6 +60,7 @@ export function TodayView({
   conversations = [],
   inquiries = [],
   quotes = [],
+  startedAt = null,
   workWarning,
   bookingProblems = [],
   bookingCheckFailed = false,
@@ -80,6 +81,8 @@ export function TodayView({
   conversations?: Conversation[];
   inquiries?: Inquiry[];
   quotes?: SentQuote[];
+  /** When the shop started using this app (ms). Quotes accepted before it are never work. */
+  startedAt?: number | null;
   workWarning?: string;
   /** Saved website bookings from the last 7 days that did not fully come through. */
   bookingProblems?: BookingProblem[];
@@ -112,7 +115,7 @@ export function TodayView({
     ? partitionTodayRequests(needs, now)
     : { next: undefined, elapsed: undefined, hiddenStale: 0 };
   const work = needs
-    ? todayWorkItems({ requests: needs, conversations, inquiries, quotes }, now)
+    ? todayWorkItems({ requests: needs, conversations, inquiries, quotes, startedAt }, now)
     : [];
   const actionCount =
     (requestGroups.next?.length ?? 0) + (requestGroups.elapsed?.length ?? 0) + work.length;

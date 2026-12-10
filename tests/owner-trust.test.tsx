@@ -18,6 +18,9 @@ import type { RequestActions } from "../src/components/owner/RequestsView";
 import { moneySummary } from "../src/lib/owner/money";
 import { formatAgo, formatDuration } from "../src/lib/owner/time";
 
+// The shop started using the app long before these tests' dates, unless a test says otherwise.
+const STARTED = "2026-01-01T12:00:00Z";
+
 const NOW = Date.parse("2026-12-07T00:13:00Z");
 const noop: RequestActions = {
   confirm: async () => {},
@@ -34,6 +37,7 @@ test("Today headline equals every actionable card across requests, messages and 
       conversations={makeDemoConversations(NOW)}
       inquiries={makeDemoInquiries(NOW)}
       quotes={makeDemoQuotes(NOW)}
+      startedAt={Date.parse(STARTED)}
       fetchedAt={NOW}
       status="success"
       offline={false}
@@ -54,6 +58,7 @@ test("Quotes action count includes all and only actionable groups, with no trunc
     <QuotesView
       inquiries={makeDemoInquiries(NOW)}
       quotes={makeDemoQuotes(NOW)}
+      startedAt={STARTED}
       map={[]}
       now={NOW}
     />,
@@ -87,13 +92,16 @@ test("Money leads with collected and labels buckets outside the week", () => {
   const payments = makeDemoPayments(NOW);
   const html = renderToStaticMarkup(
     <MoneyView
-      summary={moneySummary({ wave: { quotes, payments }, bookedCount: 3 }, NOW)}
+      summary={moneySummary(
+        { wave: { quotes, payments }, bookedCount: 3, startedAt: STARTED },
+        NOW,
+      )}
       onBucket={() => {}}
     />,
   );
-  expect(html.indexOf("Collected")).toBeLessThan(html.indexOf("Quoted, last 7 days"));
-  expect(html).toContain("Every quote still out or expired · not limited to the last 7 days");
-  expect(html.indexOf("Accepted, not invoiced")).toBeLessThan(html.indexOf("Where your money is"));
+  expect(html.indexOf("Collected")).toBeLessThan(html.indexOf("Quoted in the last 7 days"));
+  expect(html).toContain("Customers holding a price right now, whenever it was sent.");
+  expect(html).toContain("This is not money owed to you.");
 });
 
 test("What I sent renders the exact outbound text and recipient", () => {

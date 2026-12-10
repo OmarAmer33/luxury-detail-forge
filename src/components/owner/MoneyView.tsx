@@ -1,7 +1,9 @@
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { formatCents } from "@/lib/owner/quotes";
 import {
+  BEFORE_START_NOTE,
   BUCKET_LABELS,
+  SINCE_START,
   type Bucket,
   type Figure,
   type MoneyFigure,
@@ -51,12 +53,10 @@ function BucketButton({
       type="button"
       aria-label={`Show quotes: ${BUCKET_LABELS[bucket]}`}
       onClick={onClick}
-      className={`grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 p-4 text-left ${bucket === "accepted" ? "border-success bg-success/5" : "border-border-dark"}`}
+      className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 border-border-dark p-4 text-left"
     >
       <span className="min-w-0">
-        <span className={`block text-lg font-bold ${bucket === "accepted" ? "text-success" : ""}`}>
-          {BUCKET_LABELS[bucket]}
-        </span>
+        <span className="block text-lg font-bold">{BUCKET_LABELS[bucket]}</span>
         {figure.kind === "ok" ? (
           <span className="block text-base">
             <span className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</span> ·{" "}
@@ -80,21 +80,36 @@ export function MoneyView({
   summary: MoneySummary;
   onBucket: (b: Bucket) => void;
 }) {
-  const [y, m, d] = summary.windowStart.split("-").map(Number);
-  const since = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  const day = (ymd: string) => {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  };
+  const since = day(summary.windowStart);
+  const started = summary.startedOn ? day(summary.startedOn) : null;
+  // Under seven days in, the window is "since you started", never "last 7 days".
+  const span = summary.sinceStart ? "since you started" : "in the last 7 days";
   // Green is for good news: a zero is shown plainly, not celebrated.
   const cameIn = summary.collected.kind === "ok" && summary.collected.cents > 0;
-  const acceptedBucket = summary.buckets.find((b) => b.bucket === "accepted");
-  const remaining = summary.buckets.filter((b) => b.bucket !== "accepted");
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Money</h1>
-      <p className="text-base text-section-dark-fg/70">Last 7 days, since {since}</p>
+      {started ? (
+        <p className="text-base text-section-dark-fg/70">
+          <strong className="text-section-dark-fg">
+            {SINCE_START}: {started}
+          </strong>
+          {summary.sinceStart ? "" : ` · showing the last 7 days, since ${since}`}
+        </p>
+      ) : (
+        <p className="text-base text-section-dark-fg/70">
+          Nothing counted yet. This screen starts counting the day the shop starts using this app.
+        </p>
+      )}
 
       <section
         className={`mt-4 rounded-2xl border-2 p-5 ${cameIn ? "border-success bg-success/5" : "border-border-dark"}`}
@@ -114,7 +129,7 @@ export function MoneyView({
               {formatCents(summary.collected.cents)}
             </p>
             <p className="text-base text-section-dark-fg/70">
-              {plural(summary.collected.count, "payment", "payments")} received in the last 7 days
+              {plural(summary.collected.count, "payment", "payments")} recorded in Wave {span}
             </p>
             {summary.collectedBefore.kind === "ok" && (
               <p className="mt-2 text-base text-section-dark-fg/70">
@@ -133,24 +148,11 @@ export function MoneyView({
         )}
       </section>
 
-      {acceptedBucket && (
-        <section className="mt-3" aria-label="Next money action">
-          <BucketButton
-            bucket="accepted"
-            figure={acceptedBucket.figure}
-            onClick={() => onBucket("accepted")}
-          />
-          <p className="mt-1 text-sm text-section-dark-fg/60">
-            Invoice these next · all accepted, not limited to the last 7 days
-          </p>
-        </section>
-      )}
-
       <section
         className="mt-5 rounded-xl border border-border-dark p-3 text-base"
-        aria-label="Quoted in the last 7 days"
+        aria-label={`Quoted ${span}`}
       >
-        <span className="text-section-dark-fg/70">Quoted, last 7 days · </span>
+        <span className="text-section-dark-fg/70">Quoted {span} · </span>
         {summary.quoted.kind === "ok" ? (
           <span>
             <strong className="tabular-nums">{formatCents(summary.quoted.cents)}</strong> ·{" "}
@@ -182,18 +184,21 @@ export function MoneyView({
         </section>
       </div>
 
-      <h2 className="mt-8 text-xl font-bold">Where your money is</h2>
+      <h2 className="mt-8 text-xl font-bold">Quotes still out</h2>
       <p className="mt-1 text-sm text-section-dark-fg/60">
-        Every quote still out or expired · not limited to the last 7 days
+        Customers holding a price right now, whenever it was sent. This is not money owed to you.
       </p>
       <ul className="mt-3 space-y-3">
-        {remaining.map(({ bucket, figure }) => (
+        {summary.buckets.map(({ bucket, figure }) => (
           <li key={bucket}>
             <BucketButton bucket={bucket} figure={figure} onClick={() => onBucket(bucket)} />
           </li>
         ))}
       </ul>
 
+      {summary.notes.length === 0 && (
+        <p className="mt-8 text-base text-section-dark-fg/80">{BEFORE_START_NOTE}</p>
+      )}
       {summary.notes.length > 0 && (
         <section className="mt-8" aria-labelledby="money-limits">
           <h2 id="money-limits" className="text-xl font-bold">

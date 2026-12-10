@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MoneyView } from "../src/components/owner/MoneyView";
 import { BOOKED_NOTE, moneySummary } from "../src/lib/owner/money";
 
+// The shop started using the app long before these tests' dates, unless a test says otherwise.
+const STARTED = "2026-01-01T12:00:00Z";
+
 // Wednesday 9 Dec 2026, noon in New York.
 const NOW = Date.parse("2026-12-09T17:00:00Z");
 
@@ -10,7 +13,7 @@ const render = (bookedCount: number | null, wave: boolean) =>
   renderToStaticMarkup(
     <MoneyView
       summary={moneySummary(
-        wave ? { wave: { quotes: [], payments: [] }, bookedCount } : { wave: null, bookedCount },
+        wave ? { wave: { quotes: [], payments: [] }, bookedCount, startedAt: STARTED } : { wave: null, bookedCount, startedAt: STARTED },
         NOW,
       )}
       onBucket={() => {}}

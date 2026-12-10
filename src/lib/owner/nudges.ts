@@ -75,6 +75,8 @@ export type NudgeState = {
   appOpenedAt: number | null;
   /** Every text already recorded, sent or failed. */
   sent: readonly { itemKey: string; rule: string }[];
+  /** When the shop started using this app. Missing or null: accepted quotes are not chased. */
+  startedAt?: number | null;
 };
 export type Nudge = {
   itemKey: string;

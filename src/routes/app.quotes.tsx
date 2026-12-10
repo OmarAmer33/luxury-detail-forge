@@ -12,6 +12,7 @@ import {
 import { requestToInquiry } from "@/lib/owner/quotes";
 import { QuotesView } from "@/components/owner/QuotesView";
 import { isBucket, type Bucket } from "@/lib/owner/money";
+import { appStartQuery } from "@/lib/owner/app-start";
 import { ownerWaveBooks, ownerWaveCatalog } from "@/lib/owner/wave.functions";
 
 const WAVE_DOWN = "Couldn't read Wave just now";
@@ -42,7 +43,9 @@ function QuotesPage() {
   const loadCatalog = useServerFn(ownerWaveCatalog);
   const books = useQuery({ queryKey: ["owner", "wave-books"], queryFn: () => loadBooks() });
   const catalog = useQuery({ queryKey: ["owner", "wave-catalog"], queryFn: () => loadCatalog() });
+  const start = useQuery(appStartQuery);
   if (
+    start.status === "pending" ||
     requests.status === "pending" ||
     map.status === "pending" ||
     drafts.status === "pending" ||
@@ -62,7 +65,15 @@ function QuotesPage() {
     <QuotesView
       inquiries={requests.data.map(requestToInquiry)}
       quotes={wave?.ok ? wave.quotes : []}
-      notes={wave?.ok ? wave.quoteNotes : []}
+      notes={[
+        ...(wave?.ok ? wave.quoteNotes : []),
+        ...(start.status === "error"
+          ? [
+              "Couldn't check the day you started using this app, so accepted quotes are in the list below instead of under Needs you. Pull down to try again.",
+            ]
+          : []),
+      ]}
+      startedAt={start.data ?? null}
       map={map.data}
       catalog={prices?.ok ? prices.products : {}}
       {...(prices?.ok ? {} : { catalogNote: prices?.reason ?? WAVE_DOWN })}

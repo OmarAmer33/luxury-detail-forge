@@ -142,6 +142,9 @@ function DemoPage() {
     sentActivity,
     bookingProblems,
   } = Route.useLoaderData();
+  // The demo shop has been using the app for a month.
+  const demoStart = checkedAt - 30 * 86_400_000;
+  const startedAt = new Date(demoStart).toISOString();
   const {
     screen = "today",
     day,
@@ -292,8 +295,8 @@ function DemoPage() {
           <MoneyView
             summary={moneySummary(
               empty
-                ? { wave: { quotes: [], payments: [] }, bookedCount: 0 }
-                : { wave: { quotes, payments }, bookedCount: todayJobs.length },
+                ? { wave: { quotes: [], payments: [] }, bookedCount: 0, startedAt }
+                : { wave: { quotes, payments }, bookedCount: todayJobs.length, startedAt },
               checkedAt,
             )}
             onBucket={(b) =>
@@ -343,6 +346,7 @@ function DemoPage() {
             map={map}
             catalog={CATALOG_SNAPSHOT}
             now={checkedAt}
+            startedAt={startedAt}
             drafts={empty ? [] : drafts}
             saveDraft={async () => undefined}
             onOpenCustomer={openCustomer}
@@ -411,6 +415,7 @@ function DemoPage() {
                 conversations={empty ? [] : conversations}
                 inquiries={empty ? [] : inquiries}
                 quotes={empty ? [] : quotes}
+                startedAt={demoStart}
                 bookingProblems={day === "trouble" ? bookingProblems : []}
                 fetchedAt={checkedAt}
                 status="success"
@@ -438,7 +443,7 @@ function DemoPage() {
                   else if (item.kind === "accepted")
                     navigate({
                       resetScroll: false,
-                      search: (p) => ({ ...p, screen: "quotes", bucket: "accepted" }),
+                      search: (p) => ({ ...p, screen: "quotes" }),
                     });
                   else
                     navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) });

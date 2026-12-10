@@ -460,6 +460,7 @@ export type Database = {
     Functions: {
       is_owner: { Args: never; Returns: boolean }
       is_support_owner: { Args: never; Returns: boolean }
+      owner_app_started_at: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never

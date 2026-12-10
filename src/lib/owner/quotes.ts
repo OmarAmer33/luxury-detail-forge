@@ -278,6 +278,26 @@ export function isFinished(q: SentQuote, now: number): boolean {
   return quoteHas(q, "invoiced") || quoteState(q, now) === "expired";
 }
 
+/**
+ * An accepted quote is work ("book it") only if it was accepted since the shop
+ * started using this app. Older acceptances are history: this app cannot know
+ * what became of them, so it never asks him to act on them. An acceptance Wave
+ * gives no time for is placed by the day the quote was written.
+ */
+export function needsBooking(q: SentQuote, now: number, startedAt: number | null): boolean {
+  if (startedAt === null || quoteState(q, now) !== "accepted" || quoteHas(q, "invoiced"))
+    return false;
+  const when = (t: QuoteEvent["type"]) => q.events.find((e) => e.type === t)?.at;
+  const at = when("accepted") ?? when("written") ?? when("sent");
+  return !!at && Date.parse(at) >= startedAt;
+}
+
+/** Nothing is asked of him: invoiced, expired, or accepted before he started here. */
+export function isHistory(q: SentQuote, now: number, startedAt: number | null): boolean {
+  if (isFinished(q, now)) return true;
+  return quoteState(q, now) === "accepted" && !needsBooking(q, now, startedAt);
+}
+
 export function quoteState(q: SentQuote, now: number): QuoteState {
   const has = (t: QuoteEvent["type"]) => quoteHas(q, t);
   if (has("accepted")) return "accepted";

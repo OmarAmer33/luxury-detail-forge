@@ -49,7 +49,9 @@ const SAT = "2026-12-12";
 const SUN = "2026-12-13";
 const MON = "2026-12-14";
 
-const nothing: NudgeState = { opened: new Set(), appOpenedAt: null, sent: [] };
+// The shop started using the app long before these dates, unless a test says otherwise.
+const STARTED = Date.parse("2026-01-01T12:00:00Z");
+const nothing: NudgeState = { opened: new Set(), appOpenedAt: null, sent: [], startedAt: STARTED };
 const ben: NudgeRequest = {
   id: "appt-ben",
   name: "Ben Allan",
@@ -797,8 +799,29 @@ describe("the run", () => {
       ],
       events,
       at(WED, "11:00"),
+      STARTED,
     );
     expect(out.map((x) => x.name)).toEqual(["Luis Ortega"]);
+  });
+  test("a quote accepted before the shop started using the app is never chased", () => {
+    const accepted = (when: string) =>
+      ({
+        id: "1",
+        customer: "Luis Ortega",
+        service: "PPF",
+        totalCents: 100000,
+        dueDate: "2027-01-30",
+        events: [
+          { type: "written", at: iso("2026-12-01", "10:00") },
+          { type: "accepted", at: when },
+        ],
+      }) as SentQuote;
+    const now = at(THU, "11:00");
+    const start = at(WED, "09:00");
+    expect(acceptedToChase([accepted(iso("2026-12-08", "10:00"))], [], now, start)).toEqual([]);
+    expect(acceptedToChase([accepted(iso(WED, "10:00"))], [], now, start)).toHaveLength(1);
+    // Not started, or the start day unreadable: nothing is chased.
+    expect(acceptedToChase([accepted(iso(WED, "10:00"))], [], now, null)).toEqual([]);
   });
 });
 

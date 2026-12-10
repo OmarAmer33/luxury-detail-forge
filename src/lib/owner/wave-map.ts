@@ -173,7 +173,7 @@ export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]
   const { payments, uncounted, refunds } = paymentsFromWave(estimates, invoices);
 
   const moneyNotes = [
-    "Collected is money recorded in Wave: card payments taken through Wave, plus cash, cheques and transfers you entered there. Money you haven't put into Wave isn't counted.",
+    "Collected is payments recorded in Wave against an invoice or a quote. Money taken another way, like a payment link on its own or cash you haven't entered, isn't counted here yet.",
     "A quote counts on the day you wrote it, not the date printed on it.",
   ];
   if (refunds)
