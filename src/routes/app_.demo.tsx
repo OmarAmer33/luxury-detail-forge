@@ -1,3 +1,4 @@
+import { DemoJob } from "@/components/owner/DemoJob";
 import { ownerHeadMeta } from "@/lib/owner/head";
 import { Link, createFileRoute, notFound, useRouterState } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -90,6 +91,8 @@ type DemoSearch = {
   inquiry?: string;
   conversation?: string;
   customer?: string;
+  /** Which of today's demo jobs the job screen shows. */
+  job?: string;
   name?: string;
   view?: "calendar";
   date?: string;
@@ -104,6 +107,7 @@ export const Route = createFileRoute("/app_/demo")({
     ...(typeof s["inquiry"] === "string" ? { inquiry: s["inquiry"] } : {}),
     ...(typeof s["conversation"] === "string" ? { conversation: s["conversation"] } : {}),
     ...(typeof s["customer"] === "string" ? { customer: s["customer"] } : {}),
+    ...(typeof s["job"] === "string" ? { job: s["job"] } : {}),
     ...(typeof s["name"] === "string" ? { name: s["name"] } : {}),
     ...(s["view"] === "calendar" ? { view: "calendar" as const } : {}),
     ...(validCalendarDate(s["date"]) ? { date: s["date"] } : {}),
@@ -155,6 +159,7 @@ function DemoPage() {
     date,
     mode,
     customer: customerId,
+    job: jobId,
     name,
   } = useRouterState({ select: (state) => state.location.search }) as DemoSearch;
   const navigate = Route.useNavigate();
@@ -284,6 +289,25 @@ function DemoPage() {
               </p>
             </div>
           )
+        ) : screen === "job" ? (
+          (() => {
+            const index = Math.max(
+              0,
+              todayJobs.findIndex((j) => j.id === jobId),
+            );
+            const request = todayJobs[index];
+            return request ? (
+              // Invented totals: one small job (full amount up front), then the two deposit sizes.
+              <DemoJob
+                key={request.id}
+                request={request}
+                totalCents={[5300, 31982, 124000][index % 3] ?? 31982}
+                onBack={back}
+              />
+            ) : (
+              <p className="mt-10 text-center text-lg">No demo job to show.</p>
+            );
+          })()
         ) : screen === "sent" ? (
           <SentView
             items={empty ? [] : sentActivity}
@@ -423,6 +447,12 @@ function DemoPage() {
                 actions={actions}
                 onRefresh={() => undefined}
                 onOpenCustomer={openCustomer}
+                onOpenJob={(r) => {
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "job", job: r.id }),
+                  });
+                }}
                 onQuote={(r) =>
                   navigate({
                     resetScroll: false,

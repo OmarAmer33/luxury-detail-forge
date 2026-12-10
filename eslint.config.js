@@ -29,6 +29,11 @@ export default tseslint.config(
               message: "Nothing may import the quote send module (see AGENTS.md).",
             },
             {
+              group: ["**/wave-write.server", "**/wave-write.server.*"],
+              message:
+                "Only src/lib/owner/jobs.functions.ts may import the Wave write module (see AGENTS.md).",
+            },
+            {
               group: ["**/inbox-send.server", "**/inbox-send.server.*"],
               message:
                 "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
@@ -82,6 +87,11 @@ export default tseslint.config(
               message: "Nothing may import the quote send module (see AGENTS.md).",
             },
             {
+              group: ["**/wave-write.server", "**/wave-write.server.*"],
+              message:
+                "Only src/lib/owner/jobs.functions.ts may import the Wave write module (see AGENTS.md).",
+            },
+            {
               group: ["**/inbox-send.server", "**/inbox-send.server.*"],
               message:
                 "Only src/lib/owner/inbox.functions.ts may import the reply send module (see AGENTS.md).",
@@ -112,6 +122,8 @@ export default tseslint.config(
                 "**/booking-rules.*",
                 "**/quote-send.server",
                 "**/quote-send.server.*",
+                "**/wave-write.server",
+                "**/wave-write.server.*",
                 "**/customer-sms.server",
                 "**/customer-sms.server.*",
               ],
@@ -141,6 +153,8 @@ export default tseslint.config(
                 "**/booking-rules.*",
                 "**/quote-send.server",
                 "**/quote-send.server.*",
+                "**/wave-write.server",
+                "**/wave-write.server.*",
                 "**/inbox-send.server",
                 "**/inbox-send.server.*",
               ],
@@ -167,10 +181,71 @@ export default tseslint.config(
               group: [
                 "**/quote-send.server",
                 "**/quote-send.server.*",
+                "**/wave-write.server",
+                "**/wave-write.server.*",
                 "**/inbox-send.server",
                 "**/inbox-send.server.*",
               ],
               message: "Only the customer text module may be imported here, no other send module.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The one permitted importer of the Wave write module: the owner's own
+    // taps on a job. It may also text the customer about that job. Everything
+    // else the owner app is barred from stays barred.
+    files: ["src/lib/owner/jobs.functions.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/send-booking-email",
+                "**/send-booking-email.*",
+                "**/booking-rules",
+                "**/booking-rules.*",
+                "**/quote-send.server",
+                "**/quote-send.server.*",
+                "**/inbox-send.server",
+                "**/inbox-send.server.*",
+              ],
+              message:
+                "The owner app must not import the booking endpoint, its rules or the other send modules.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Wave's notices and the hourly watch only read Wave and write our own
+    // records. They must never be able to change Wave or message anyone.
+    files: ["src/server/wave/**", "src/routes/api/public/wave-notices.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/wave-write.server",
+                "**/wave-write.server.*",
+                "**/quote-send.server",
+                "**/quote-send.server.*",
+                "**/inbox-send.server",
+                "**/inbox-send.server.*",
+                "**/customer-sms.server",
+                "**/customer-sms.server.*",
+                "**/owner-nudge-send.server",
+                "**/owner-nudge-send.server.*",
+              ],
+              message:
+                "Wave notices may not reach any module that writes to Wave or sends a message.",
             },
           ],
         },

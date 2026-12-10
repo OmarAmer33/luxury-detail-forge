@@ -1,3 +1,4 @@
+import { ownerJobForAppointment, ownerJobsAttention } from "@/lib/owner/jobs.functions";
 import { Link, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +62,15 @@ function TodayPage() {
     queryFn: () => loadWatch(),
     enabled: online && search.view !== "calendar",
   });
+  const loadJobsAttention = useServerFn(ownerJobsAttention);
+  const openJobFor = useServerFn(ownerJobForAppointment);
+  const jobsAttention = useQuery({
+    queryKey: ["owner", "jobs-attention"],
+    queryFn: () => loadJobsAttention(),
+    enabled: online && search.view !== "calendar",
+  });
+  const openJobId = (jobId: string) =>
+    navigate({ to: "/app/jobs/$jobId", params: { jobId }, resetScroll: false });
   const q = useQuery({
     queryKey: ["owner", "today"],
     queryFn: () => load(),
@@ -132,12 +142,29 @@ function TodayPage() {
           bookingProblems={problems.data ?? []}
           bookingCheckFailed={problems.status === "error"}
           {...(watch.data ? { watch: watch.data } : {})}
+          unsaved={jobsAttention.data?.unsaved ?? []}
+          {...(jobsAttention.data ? { notices: jobsAttention.data.notices } : {})}
+          onOpenJobId={openJobId}
+          onOpenJob={async (r) => {
+            const out = await openJobFor({ data: { appointmentId: r.id } });
+            if (out.jobId) {
+              openJobId(out.jobId);
+              return null;
+            }
+            return out.reason ?? "Couldn't open the job.";
+          }}
           fetchedAt={q.dataUpdatedAt || null}
           status={q.status}
           offline={!online}
           actions={actions}
           onRefresh={() =>
-            Promise.all([q.refetch(), inbox.refetch(), problems.refetch(), watch.refetch()])
+            Promise.all([
+              q.refetch(),
+              inbox.refetch(),
+              problems.refetch(),
+              watch.refetch(),
+              jobsAttention.refetch(),
+            ])
           }
           onOpenCustomer={openCustomer}
           onQuote={(r) =>

@@ -5,6 +5,7 @@
 import { missedGapMinutes } from "@/lib/owner/watch";
 import { runReminders, type ReminderRun } from "@/server/messaging/reminders.server";
 import { runNudges, type NudgeRun } from "@/server/nudges/nudge-run.server";
+import { watchNotices, type NoticeWatch } from "@/server/wave/notice-watch.server";
 
 const DAY = 86_400_000;
 /** Wave is read at most this often: accepted quotes are a daily matter. */
@@ -34,6 +35,8 @@ export type ScheduledResult = {
   missedMinutes: number | null;
   reminders: ReminderRun | { error: true };
   nudges: NudgeRun | { error: true };
+  /** Whether Wave's payment notices are still arriving. Off until they are switched on. */
+  notices: NoticeWatch | { error: true };
 };
 
 async function defaultLog(): Promise<RunLog> {
@@ -96,6 +99,7 @@ export async function runScheduled(
     log?: RunLog;
     reminders?: typeof runReminders;
     nudges?: typeof runNudges;
+    notices?: typeof watchNotices;
   } = {},
 ): Promise<ScheduledResult> {
   let log: RunLog | null = null;
@@ -148,9 +152,17 @@ export async function runScheduled(
     nudges = { error: true };
   }
 
+  let notices: ScheduledResult["notices"];
+  try {
+    notices = await (deps.notices ?? watchNotices)(now);
+  } catch (err) {
+    console.error("[scheduled-run][notice-watch-failed]", err);
+    notices = { error: true };
+  }
+
   if (log && id) {
-    await log.finish(id, { reminders, nudges }).catch(() => undefined);
+    await log.finish(id, { reminders, nudges, notices }).catch(() => undefined);
     await log.prune(new Date(now - KEEP_RUNS_MS).toISOString()).catch(() => undefined);
   }
-  return { logged: id !== null, missedMinutes, reminders, nudges };
+  return { logged: id !== null, missedMinutes, reminders, nudges, notices };
 }

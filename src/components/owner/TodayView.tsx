@@ -1,3 +1,5 @@
+import { unsavedLine, type UnsavedPayment } from "@/lib/owner/jobs";
+import { noticeLine, type NoticeHealth } from "@/lib/owner/wave-events";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -65,6 +67,10 @@ export function TodayView({
   bookingProblems = [],
   bookingCheckFailed = false,
   watch,
+  unsaved = [],
+  notices,
+  onOpenJob,
+  onOpenJobId,
   fetchedAt,
   status,
   offline,
@@ -89,6 +95,13 @@ export function TodayView({
   bookingCheckFailed?: boolean;
   /** Whether the scheduled check is alive. Says nothing while it is healthy or switched off. */
   watch?: WatchStatus;
+  /** Payments he took that aren't in Wave, or may not be. */
+  unsaved?: UnsavedPayment[];
+  /** Whether Wave's payment notices are arriving. Says nothing while off or healthy. */
+  notices?: NoticeHealth;
+  /** Opens the job for one of today's appointments. */
+  onOpenJob?: (r: OwnerRequest) => Promise<string | null> | void;
+  onOpenJobId?: (jobId: string) => void;
   fetchedAt: number | null;
   status: "pending" | "error" | "success";
   offline: boolean;
@@ -105,6 +118,10 @@ export function TodayView({
   const [showProblems, setShowProblems] = useState(false);
   const problemLine = bookingProblemLine(bookingProblems);
   const watchProblem = watchLine(watch, now);
+  const noticeProblem = noticeLine(notices, now);
+  const unsavedProblem = unsavedLine(unsaved);
+  const [showUnsaved, setShowUnsaved] = useState(false);
+  const [jobNote, setJobNote] = useState<{ id: string; text: string } | null>(null);
   const dateLine = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     weekday: "long",
@@ -159,6 +176,52 @@ export function TodayView({
             <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
             <span className="min-w-0">{watchProblem}</span>
           </p>
+        )}
+        {noticeProblem && (
+          <p
+            role="alert"
+            data-notice-problem
+            className="flex items-start gap-2 rounded-2xl border-2 border-red p-4 text-lg font-bold"
+          >
+            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+            <span className="min-w-0">{noticeProblem}</span>
+          </p>
+        )}
+        {unsavedProblem && (
+          <section
+            aria-label="Payments not saved in Wave"
+            className="rounded-2xl border-2 border-red p-4"
+          >
+            <p className="flex items-start gap-2 text-lg font-bold" data-unsaved-line>
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+              <span className="min-w-0">{unsavedProblem}</span>
+            </p>
+            <button
+              type="button"
+              aria-expanded={showUnsaved}
+              onClick={() => setShowUnsaved((v) => !v)}
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+            >
+              {showUnsaved ? "Hide them" : "See which"}
+            </button>
+            {showUnsaved && (
+              <ul className="mt-3 flex flex-col gap-2">
+                {unsaved.map((u) => (
+                  <li key={u.eventId}>
+                    <button
+                      type="button"
+                      data-unsaved={u.eventId}
+                      onClick={() => onOpenJobId?.(u.jobId)}
+                      className="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 border-border-dark px-4 text-left text-lg"
+                    >
+                      <span className="min-w-0 font-bold break-words">{u.name}</span>
+                      <span className="font-bold tabular-nums">{formatCents(u.amountCents)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
         {problemLine && (
           <section
@@ -330,6 +393,26 @@ export function TodayView({
                 <p className="text-sm text-section-dark-fg/70">
                   {j.vehicle ?? "Vehicle not given"}
                 </p>
+                {onOpenJob && (
+                  <button
+                    type="button"
+                    data-open-job={j.id}
+                    disabled={offline}
+                    onClick={async () => {
+                      setJobNote(null);
+                      try {
+                        const note = await onOpenJob(j);
+                        if (note) setJobNote({ id: j.id, text: note });
+                      } catch {
+                        setJobNote({ id: j.id, text: "Couldn't open the job. Try again." });
+                      }
+                    }}
+                    className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-bold disabled:opacity-50"
+                  >
+                    Open job
+                  </button>
+                )}
+                {jobNote?.id === j.id && <p className="mt-2 text-base">{jobNote.text}</p>}
               </article>
             );
           })}

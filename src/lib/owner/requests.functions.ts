@@ -95,6 +95,34 @@ async function textCustomer(
   }
 }
 
+/** The job for a request he just confirmed. False means it wasn't made; the confirm stands. */
+async function jobForConfirmed(ownerId: string, id: string, startTime: string): Promise<boolean> {
+  try {
+    const found = await findAppointment(crmFromEnv(), id);
+    if (!found) return false;
+    const { ensureJob } = await import("@/server/owner/jobs.server");
+    const r = found.request;
+    const job = await ensureJob({
+      link: {
+        by: "appointment",
+        appointmentId: id,
+        contactId: found.contactId,
+        scheduledStart: startTime,
+      },
+      who: { name: r.name, phone: r.phone, email: r.email ?? null },
+      vehicle: r.vehicle,
+      service: r.service,
+      origin: "confirmed_request",
+      ownerId,
+      at: Date.now(),
+    });
+    return job !== null;
+  } catch (err) {
+    console.error("[owner][job] not created for confirmed request:", err);
+    return false;
+  }
+}
+
 const choice = z.union([
   z.object({ kind: z.literal("hours"), hours: z.number().positive().max(72) }),
   z.object({ kind: z.literal("fullDay") }),
@@ -139,12 +167,14 @@ export const ownerConfirmRequest = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
     const done = await confirmRequest(crmFromEnv(), data);
+    // A confirmed request is a job from here on. Never allowed to fail the confirm.
+    const job = await jobForConfirmed(context.userId, data.id, data.startTime);
     // The appointment is confirmed whatever happens to the text.
     const text = await textCustomer(context.userId, "confirmed", data.id, {
       length: data.choice,
       startTime: data.startTime,
     });
-    return { ...done, text };
+    return { ...done, text, job };
   });
 
 export const ownerRescheduleRequest = createServerFn({ method: "POST" })

@@ -13,6 +13,8 @@ export const MESSAGE_KINDS = [
   "declined",
   "reminder_day_before",
   "reminder_morning",
+  "ready",
+  "review",
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
@@ -23,6 +25,8 @@ export const MESSAGE_KIND_LABEL: Record<MessageKind, string> = {
   declined: "Booking declined",
   reminder_day_before: "Reminder, day before",
   reminder_morning: "Reminder, morning of",
+  ready: "Car is ready",
+  review: "Review request",
 };
 
 /** Plain phone-keyboard characters only, so a text stays one short message. */
@@ -102,7 +106,22 @@ export type MessageInput = {
   length?: JobLength;
 };
 
-export function customerMessage(kind: MessageKind, p: MessageInput): string {
+/** The booking texts. "ready" and "review" belong to a job and have their own wording below. */
+export type BookingKind = Exclude<MessageKind, "ready" | "review">;
+
+/** "Your car's ready", sent when he marks the job ready for pickup. */
+export function readyMessage(p: { name: string; vehicle: string | null }): string {
+  const vehicle = plain(p.vehicle ?? "", 40);
+  return `Hi ${firstName(p.name)}, ${SHOP} here. Your ${vehicle || "car"} is ready for pickup at ${SHOP_ADDRESS}. Questions? Call ${SHOP_PHONE}.`;
+}
+
+/** The review request after a finished job. The link is his own, from settings. */
+export function reviewMessage(p: { name: string; vehicle: string | null; url: string }): string {
+  const vehicle = plain(p.vehicle ?? "", 40);
+  return `Hi ${firstName(p.name)}, thanks for bringing your ${vehicle || "car"} to ${SHOP}. If you're happy with it, a quick Google review helps us a lot: ${p.url.trim()} Anything not right? Call ${SHOP_PHONE}.`;
+}
+
+export function customerMessage(kind: BookingKind, p: MessageInput): string {
   const first = firstName(p.name);
   const svc = serviceName(p.service);
   const yours = svc ? `your ${svc}` : "your appointment";

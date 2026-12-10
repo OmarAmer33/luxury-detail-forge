@@ -37,7 +37,9 @@ import { Route as AppLoginRouteImport } from './routes/app_.login'
 import { Route as BlogChoosingCarWrapFinishesRouteImport } from './routes/blog.choosing-car-wrap-finishes'
 import { Route as ApiPublicScheduledRunRouteImport } from './routes/api/public/scheduled-run'
 import { Route as ApiPublicSendBookingEmailRouteImport } from './routes/api/public/send-booking-email'
+import { Route as ApiPublicWaveNoticesRouteImport } from './routes/api/public/wave-notices'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/app.customers.$customerId'
+import { Route as AppJobsJobIdRouteImport } from './routes/app.jobs.$jobId'
 import { Route as AppAuthCallbackRouteImport } from './routes/app_.auth.callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -182,9 +184,19 @@ const ApiPublicSendBookingEmailRoute =
     path: '/api/public/send-booking-email',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicWaveNoticesRoute = ApiPublicWaveNoticesRouteImport.update({
+  id: '/api/public/wave-notices',
+  path: '/api/public/wave-notices',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppCustomersCustomerIdRoute = AppCustomersCustomerIdRouteImport.update({
   id: '/customers/$customerId',
   path: '/customers/$customerId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
+  id: '/jobs/$jobId',
+  path: '/jobs/$jobId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuthCallbackRoute = AppAuthCallbackRouteImport.update({
@@ -222,7 +234,9 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/jobs/$jobId': typeof AppJobsJobIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -253,7 +267,9 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/jobs/$jobId': typeof AppJobsJobIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesById {
@@ -286,7 +302,9 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
+  '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
+  '/app/jobs/$jobId': typeof AppJobsJobIdRoute
   '/app_/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRouteTypes {
@@ -320,7 +338,9 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
+    | '/api/public/wave-notices'
     | '/app/customers/$customerId'
+    | '/app/jobs/$jobId'
     | '/app/auth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -351,7 +371,9 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
+    | '/api/public/wave-notices'
     | '/app/customers/$customerId'
+    | '/app/jobs/$jobId'
     | '/app/auth/callback'
   id:
     | '__root__'
@@ -383,7 +405,9 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
+    | '/api/public/wave-notices'
     | '/app/customers/$customerId'
+    | '/app/jobs/$jobId'
     | '/app_/auth/callback'
   fileRoutesById: FileRoutesById
 }
@@ -407,6 +431,7 @@ export interface RootRouteChildren {
   BlogChoosingCarWrapFinishesRoute: typeof BlogChoosingCarWrapFinishesRoute
   ApiPublicScheduledRunRoute: typeof ApiPublicScheduledRunRoute
   ApiPublicSendBookingEmailRoute: typeof ApiPublicSendBookingEmailRoute
+  ApiPublicWaveNoticesRoute: typeof ApiPublicWaveNoticesRoute
   AppAuthCallbackRoute: typeof AppAuthCallbackRoute
 }
 
@@ -608,11 +633,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSendBookingEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/wave-notices': {
+      id: '/api/public/wave-notices'
+      path: '/api/public/wave-notices'
+      fullPath: '/api/public/wave-notices'
+      preLoaderRoute: typeof ApiPublicWaveNoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/customers/$customerId': {
       id: '/app/customers/$customerId'
       path: '/customers/$customerId'
       fullPath: '/app/customers/$customerId'
       preLoaderRoute: typeof AppCustomersCustomerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/jobs/$jobId': {
+      id: '/app/jobs/$jobId'
+      path: '/jobs/$jobId'
+      fullPath: '/app/jobs/$jobId'
+      preLoaderRoute: typeof AppJobsJobIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/app_/auth/callback': {
@@ -636,6 +675,7 @@ interface AppRouteChildren {
   AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
+  AppJobsJobIdRoute: typeof AppJobsJobIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -649,6 +689,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
+  AppJobsJobIdRoute: AppJobsJobIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -673,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogChoosingCarWrapFinishesRoute: BlogChoosingCarWrapFinishesRoute,
   ApiPublicScheduledRunRoute: ApiPublicScheduledRunRoute,
   ApiPublicSendBookingEmailRoute: ApiPublicSendBookingEmailRoute,
+  ApiPublicWaveNoticesRoute: ApiPublicWaveNoticesRoute,
   AppAuthCallbackRoute: AppAuthCallbackRoute,
 }
 export const routeTree = rootRouteImport

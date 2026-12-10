@@ -102,6 +102,57 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_settings: {
+        Row: {
+          account_card: string | null
+          account_cash: string | null
+          account_other: string | null
+          account_transfer: string | null
+          balance_prompt_status: string | null
+          deposit_large_cents: number | null
+          deposit_prompt_status: string | null
+          deposit_small_cents: number | null
+          deposit_threshold_cents: number | null
+          full_amount_over_share: number | null
+          id: boolean
+          notices_expected_since: string | null
+          review_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_card?: string | null
+          account_cash?: string | null
+          account_other?: string | null
+          account_transfer?: string | null
+          balance_prompt_status?: string | null
+          deposit_large_cents?: number | null
+          deposit_prompt_status?: string | null
+          deposit_small_cents?: number | null
+          deposit_threshold_cents?: number | null
+          full_amount_over_share?: number | null
+          id?: boolean
+          notices_expected_since?: string | null
+          review_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_card?: string | null
+          account_cash?: string | null
+          account_other?: string | null
+          account_transfer?: string | null
+          balance_prompt_status?: string | null
+          deposit_large_cents?: number | null
+          deposit_prompt_status?: string | null
+          deposit_small_cents?: number | null
+          deposit_threshold_cents?: number | null
+          full_amount_over_share?: number | null
+          id?: boolean
+          notices_expected_since?: string | null
+          review_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customer_messages: {
         Row: {
           appointment_id: string | null
@@ -111,6 +162,7 @@ export type Database = {
           dedupe_key: string
           failure: string | null
           id: string
+          job_id: string | null
           kind: string
           recipient_name: string
           recipient_phone: string | null
@@ -126,6 +178,7 @@ export type Database = {
           dedupe_key: string
           failure?: string | null
           id?: string
+          job_id?: string | null
           kind: string
           recipient_name: string
           recipient_phone?: string | null
@@ -141,12 +194,188 @@ export type Database = {
           dedupe_key?: string
           failure?: string | null
           id?: string
+          job_id?: string | null
           kind?: string
           recipient_name?: string
           recipient_phone?: string | null
           sent_at?: string | null
           sent_by?: string | null
           status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_messages_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_money_events: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          event_key: string
+          failure: string | null
+          id: string
+          job_id: string | null
+          method: string
+          recorded_by: string | null
+          reverses: string | null
+          source: string
+          taken_at: string
+          wave_id: string | null
+          wave_object_id: string | null
+          write_state: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          event_key: string
+          failure?: string | null
+          id?: string
+          job_id?: string | null
+          method: string
+          recorded_by?: string | null
+          reverses?: string | null
+          source: string
+          taken_at: string
+          wave_id?: string | null
+          wave_object_id?: string | null
+          write_state: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          event_key?: string
+          failure?: string | null
+          id?: string
+          job_id?: string | null
+          method?: string
+          recorded_by?: string | null
+          reverses?: string | null
+          source?: string
+          taken_at?: string
+          wave_id?: string | null
+          wave_object_id?: string | null
+          write_state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_money_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_money_events_reverses_fkey"
+            columns: ["reverses"]
+            isOneToOne: true
+            referencedRelation: "job_money_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_photos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          job_id: string
+          kind: string
+          path: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_id: string
+          kind: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_id?: string
+          kind?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_photos_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          crm_appointment_id: string | null
+          crm_contact_id: string | null
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          done_at: string | null
+          drying_at: string | null
+          id: string
+          in_bay_at: string | null
+          origin: string
+          ready_at: string | null
+          scheduled_start: string | null
+          service: string | null
+          status: string
+          vehicle: string | null
+          wave_estimate_id: string | null
+          wave_invoice_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          crm_appointment_id?: string | null
+          crm_contact_id?: string | null
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          done_at?: string | null
+          drying_at?: string | null
+          id?: string
+          in_bay_at?: string | null
+          origin: string
+          ready_at?: string | null
+          scheduled_start?: string | null
+          service?: string | null
+          status?: string
+          vehicle?: string | null
+          wave_estimate_id?: string | null
+          wave_invoice_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          crm_appointment_id?: string | null
+          crm_contact_id?: string | null
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          done_at?: string | null
+          drying_at?: string | null
+          id?: string
+          in_bay_at?: string | null
+          origin?: string
+          ready_at?: string | null
+          scheduled_start?: string | null
+          service?: string | null
+          status?: string
+          vehicle?: string | null
+          wave_estimate_id?: string | null
+          wave_invoice_id?: string | null
         }
         Relationships: []
       }
@@ -452,6 +681,112 @@ export type Database = {
           summary?: Json | null
         }
         Relationships: []
+      }
+      wave_notice_refusals: {
+        Row: {
+          at: string
+          id: string
+          reason: string
+        }
+        Insert: {
+          at?: string
+          id?: string
+          reason: string
+        }
+        Update: {
+          at?: string
+          id?: string
+          reason?: string
+        }
+        Relationships: []
+      }
+      wave_notices: {
+        Row: {
+          detail: string | null
+          event_id: string
+          event_type: string
+          job_id: string | null
+          outcome: string
+          payload: Json
+          received_at: string
+          wave_object_id: string | null
+        }
+        Insert: {
+          detail?: string | null
+          event_id: string
+          event_type: string
+          job_id?: string | null
+          outcome: string
+          payload: Json
+          received_at?: string
+          wave_object_id?: string | null
+        }
+        Update: {
+          detail?: string | null
+          event_id?: string
+          event_type?: string
+          job_id?: string | null
+          outcome?: string
+          payload?: Json
+          received_at?: string
+          wave_object_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wave_notices_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wave_writes: {
+        Row: {
+          attempt_at: string | null
+          created_at: string
+          created_by: string | null
+          failure: string | null
+          job_id: string | null
+          key: string
+          kind: string
+          state: string
+          updated_at: string
+          wave_id: string | null
+        }
+        Insert: {
+          attempt_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          job_id?: string | null
+          key: string
+          kind: string
+          state: string
+          updated_at?: string
+          wave_id?: string | null
+        }
+        Update: {
+          attempt_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          failure?: string | null
+          job_id?: string | null
+          key?: string
+          kind?: string
+          state?: string
+          updated_at?: string
+          wave_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wave_writes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

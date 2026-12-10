@@ -10,6 +10,7 @@ import {
   bodyProblem,
   customerMessage,
   MESSAGE_KINDS,
+  type BookingKind,
   whenFromForm,
   whenFromInstant,
 } from "../src/lib/messaging/customer-messages";
@@ -79,7 +80,9 @@ test("no text carries opt-out or sign-off wording, or the messaging number", () 
     },
     { ...base, name: "", service: null },
   ];
-  for (const kind of MESSAGE_KINDS)
+  // The two job texts (ready, review) have their own wording and tests in owner-jobs.
+  const booking = MESSAGE_KINDS.filter((k): k is BookingKind => k !== "ready" && k !== "review");
+  for (const kind of booking)
     for (const p of awkward) {
       const body = customerMessage(kind, { ...p, length: { kind: "fullDay" } });
       expect({ kind, problem: bodyProblem(body) }).toEqual({ kind, problem: null });
@@ -335,13 +338,14 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-test("only three files may reach the customer text module", () => {
+test("only four files may reach the customer text module", () => {
   const importers = sourceFiles(join(ROOT, "src"))
     .filter((f) => !f.endsWith("customer-sms.server.ts"))
     .filter((f) => readFileSync(f, "utf8").includes("customer-sms.server"))
     .map((f) => f.slice(ROOT.length + 1))
     .sort();
   expect(importers).toEqual([
+    "src/lib/owner/jobs.functions.ts",
     "src/lib/owner/requests.functions.ts",
     "src/routes/api/public/send-booking-email.ts",
     "src/server/messaging/reminders.server.ts",

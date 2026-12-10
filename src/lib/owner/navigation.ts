@@ -19,6 +19,7 @@ export type DemoScreen =
   | "sent"
   | "account"
   | "customer"
+  | "job"
   | "install";
 
 const DEMO_TAB: Record<string, OwnerTabPath | undefined> = {
@@ -38,6 +39,7 @@ export function normalizeDemoScreen(value: unknown): DemoScreen {
     value === "sent" ||
     value === "account" ||
     value === "customer" ||
+    value === "job" ||
     value === "install"
     ? value
     : "today";
@@ -56,6 +58,7 @@ export function ownerTabForPath(pathname: string, demo?: DemoScreen): OwnerTabPa
 export function ownerLocationTitle(pathname: string, demo?: DemoScreen, calendar = false): string {
   if (demo === "account" || pathname === "/app/account") return "Account";
   if (demo === "customer" || pathname.startsWith("/app/customers/")) return "Customer";
+  if (demo === "job" || pathname.startsWith("/app/jobs/")) return "Job";
   if (demo === "sent" || pathname === "/app/sent") return "Sent to customers";
   if (demo === "welcome" || pathname === "/app/welcome") return "Help";
   if (demo === "install" || pathname === "/app/install") return "Install the app";

@@ -21,3 +21,9 @@
 - [x] N11: add findable account details, sign out, Help/orientation and app version.
 - [x] Add focused offline tests and exercise all navigation fixes in a phone-sized browser with the public booking endpoint blocked.
 - [x] Report the chosen history model, customer scope, five-tab active-state verification, test count and every unverified item; do not accept, merge or publish.
+
+## Forward money flow (10 Dec)
+
+- [x] Step 1: jobs, money ledger, Wave notice receiver (signed synthetic events only; no subscription registered), notice health.
+- [x] Step 2: single Wave write module (locked off), Job and Take payment screens, job status, ready and review texts (locked off), photos, tests.
+- [ ] Step 3 (waits on Omar): live write test in a sandbox Wave business; registering the notice subscription.

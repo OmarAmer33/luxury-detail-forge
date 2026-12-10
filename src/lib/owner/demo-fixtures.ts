@@ -540,7 +540,7 @@ import {
   customerMessage,
   MESSAGE_KIND_LABEL,
   whenFromInstant,
-  type MessageKind,
+  type BookingKind,
 } from "@/lib/messaging/customer-messages";
 
 /** Exact outbound texts already present in the invented threads. */
@@ -553,7 +553,7 @@ export function makeDemoSentActivity(now: number = Date.now()): SentActivity[] {
   const HOUR = 3_600_000;
   const text = (
     id: string,
-    kind: MessageKind,
+    kind: BookingKind,
     name: string,
     phone: string,
     service: string,

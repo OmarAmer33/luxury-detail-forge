@@ -317,16 +317,20 @@ test("nothing in the app imports the send module", () => {
 // Wave is now read. One file may name the Wave connection, and it may only
 // ask questions; no owner file anywhere may contain a write.
 const WAVE_READER = "src/server/owner/wave.server.ts";
-test("no owner code can write to Wave: one read-only file names it, nothing writes", () => {
+// Since 10 Dec there is exactly one file that can change Wave: the locked
+// payment module (tests/owner-jobs.test.tsx covers it). Everything else still
+// cannot, and no file anywhere can create, change, send or delete a quote.
+const WAVE_WRITER = "src/server/owner/wave-write.server.ts";
+test("no owner code can write to Wave except the one locked payment module, and nothing touches a quote", () => {
   for (const f of srcFiles().filter((f) => /src\/(server|lib|components)\/owner\//.test(f))) {
     const s = readFileSync(f, "utf8");
     const reader = relative(ROOT, f) === WAVE_READER;
+    const writer = relative(ROOT, f) === WAVE_WRITER;
     expect({
       f,
-      hit: /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|\bmutation\s*[{(A-Za-z]/.test(
-        s,
-      ),
-      names: !reader && /waveapps/.test(s),
-    }).toEqual({ f, hit: false, names: false });
+      quote: /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|estimateDeposit/.test(s),
+      mutates: !writer && /\bmutation\s*[{(A-Za-z]/.test(s),
+      names: !reader && !writer && /waveapps/.test(s),
+    }).toEqual({ f, quote: false, mutates: false, names: false });
   }
 });

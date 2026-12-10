@@ -91,6 +91,7 @@ test("right secret, both switches off: the run is logged and nothing else happen
     missedMinutes: null,
     reminders: { ran: false, reason: "switched off" },
     nudges: { ran: false, reason: "switched off" },
+    notices: { on: false },
   });
   expect(calls).toHaveLength(0);
   // Only the run log is written to.
@@ -125,7 +126,7 @@ test("switched on, on the live site, with nothing waiting: reads only, and the a
   const res = await (await call(URL_LIVE, SECRET)).json();
   expect(res.reminders).toEqual({ ran: true, due: 0, sent: 0 });
   expect(res.nudges).toMatchObject({ ran: true, due: 0, sent: 0, failed: 0, held: 0 });
-  expect(Object.keys(res).sort()).toEqual(["logged", "missedMinutes", "nudges", "reminders"]);
+  expect(Object.keys(res).sort()).toEqual(["logged", "missedMinutes", "notices", "nudges", "reminders"]);
   // Nothing was posted anywhere: no text left.
   expect(calls.filter((c) => c.url.includes("/conversations/messages"))).toHaveLength(0);
   expect(
