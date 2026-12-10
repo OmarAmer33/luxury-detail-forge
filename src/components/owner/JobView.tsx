@@ -16,6 +16,7 @@ import {
   WRITE_STATE_LABEL,
   askFor,
   askLine,
+  failureLine,
   ledgerOf,
   nextStatus,
   parseAmount,
@@ -345,7 +346,7 @@ export function JobView({
                     )}
                   </div>
                   {needsHim && e.failure && (
-                    <p className="mt-1 text-base break-words">{e.failure}</p>
+                    <p className="mt-1 text-base break-words">{failureLine(e.failure, writesOn)}</p>
                   )}
                   {needsHim && (
                     <button

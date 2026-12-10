@@ -25,6 +25,7 @@ import {
   JOB_STATUSES,
   PAY_METHODS,
   REVIEW_REPEAT_DAYS,
+  WRITES_OFF,
   jobTextKey,
   mayMoveTo,
   mayTextAboutJob,
@@ -38,7 +39,6 @@ import { waveCents } from "./wave-map";
 
 const hostName = () => new URL(getRequest().url).hostname;
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
-const WRITES_OFF = "Saving to Wave isn't switched on yet. The payment is kept here until it is.";
 
 export type JobTextResult = { sent: true; body: string } | { sent: false; reason: string };
 export type JobTotal = { cents: number | null; note: string | null };

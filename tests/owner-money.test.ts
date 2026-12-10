@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   BOOKED_NOT_LOADED,
   BOOKED_NOTE,
-  WAVE_NOT_LINKED,
+  WAVE_NOT_READ,
   bucketQuotes,
   moneySummary,
   lastSevenDays,
@@ -81,7 +81,7 @@ test("one state, one name: gone-quiet and expired match the Quotes screen wordin
 test("without Wave every figure says what is missing, never $0", () => {
   const s = moneySummary({ wave: null, bookedCount: null, startedAt: STARTED }, NOW);
   for (const f of [s.quoted, s.accepted, s.collected, ...s.buckets.map((b) => b.figure)])
-    expect(f).toEqual({ kind: "missing", reason: WAVE_NOT_LINKED });
+    expect(f).toEqual({ kind: "missing", reason: WAVE_NOT_READ });
   expect(s.booked).toEqual({ kind: "missing", reason: BOOKED_NOT_LOADED });
 });
 

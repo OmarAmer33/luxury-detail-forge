@@ -269,3 +269,18 @@ export function unsavedLine(items: UnsavedPayment[]): string | null {
     return `${n} ${n === 1 ? "payment" : "payments"} may not have saved to Wave. The app is checking.`;
   return `${n} ${n === 1 ? "payment you took isn't" : "payments you took aren't"} saved in Wave.`;
 }
+
+/** Stored on a payment recorded while saving to Wave was off. */
+export const WRITES_OFF =
+  "Saving to Wave isn't switched on yet. The payment is kept here until it is.";
+
+/**
+ * The note under a payment that isn't in Wave. The stored note was true when it
+ * was written; once saving is switched on it no longer is, so it is replaced
+ * with what is true now rather than shown as it was.
+ */
+export function failureLine(failure: string | null, writesOn: boolean): string | null {
+  if (failure === WRITES_OFF && writesOn)
+    return "Saving to Wave is switched on now. Tap Retry to save this payment.";
+  return failure;
+}

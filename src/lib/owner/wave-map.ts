@@ -190,7 +190,7 @@ export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]
     );
 
   const quoteNotes = [
-    "These are your estimates in Wave. Wave doesn't record the vehicle, so it isn't shown.",
+    "These are your estimates in Wave. Wave doesn't record the vehicle. Where the same customer has a request in this app, the car from that request is shown, marked On file.",
   ];
   if (skipped.drafts)
     quoteNotes.push(

@@ -138,18 +138,21 @@ export function todayGaps(src: {
   start: SourceState;
 }): string[] {
   const out: string[] = [];
-  if (src.messages === "loading") out.push("Still loading messages, so the count above may grow.");
+  if (src.messages === "loading")
+    out.push("Still loading messages. Any waiting on a reply will appear here.");
   else if (src.messages === "denied")
     out.push(
-      "Messages can't be loaded because the connection doesn't have access to them, so the count above leaves them out.",
+      "Messages can't be loaded because the connection doesn't have access to them, so none are shown or counted here.",
     );
   else if (src.messages === "failed")
-    out.push("Messages couldn't be loaded, so the count above leaves them out.");
+    out.push("Messages couldn't be loaded, so none are shown or counted here.");
   if (src.wave === "loading")
-    out.push("Still reading your quotes from Wave, so the count above may grow.");
+    out.push(
+      "Still reading your quotes from Wave. Accepted ones and ones to chase will appear here.",
+    );
   else if (src.wave === "failed")
     out.push(
-      `${src.waveReason ?? "Couldn't read Wave just now"}, so accepted quotes and quotes to chase aren't in the count above.`,
+      `${src.waveReason ?? "Couldn't read Wave just now"}, so accepted quotes and quotes to chase aren't shown or counted here.`,
     );
   else if (src.start === "failed")
     out.push(

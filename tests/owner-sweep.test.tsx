@@ -22,6 +22,7 @@ import { vehicleOnFile, withVehiclesOnFile } from "../src/lib/owner/customer";
 import { timeOfDay } from "../src/lib/owner/time";
 import { orderToday, todayGaps, type TodayWorkItem } from "../src/lib/owner/today-work";
 import { sendLockWords } from "../src/lib/owner/inbox";
+import { WRITES_OFF, failureLine } from "../src/lib/owner/jobs";
 
 const NOW = Date.parse("2026-12-10T17:07:20Z");
 const noop: RequestActions = {
@@ -272,7 +273,7 @@ describe("a line about what isn't loaded is only said while it is true", () => {
         start: "ok",
       }),
     ).toEqual([
-      "Wave isn't linked yet, so accepted quotes and quotes to chase aren't in the count above.",
+      "Wave isn't linked yet, so accepted quotes and quotes to chase aren't shown or counted here.",
     ]);
     expect(todayGaps({ messages: "ok", wave: "failed", start: "ok" })[0]).toStartWith(
       "Couldn't read Wave just now",
@@ -304,5 +305,25 @@ describe("a line about what isn't loaded is only said while it is true", () => {
           readFileSync(f, "utf8"),
         ),
       }).toEqual({ f, stale: false });
+  });
+});
+
+describe("lines that could outlive what they describe", () => {
+  test("no gap line leans on a count that may not be on screen", () => {
+    const all = [
+      ...todayGaps({ messages: "loading", wave: "loading", start: "ok" }),
+      ...todayGaps({ messages: "denied", wave: "failed", start: "ok" }),
+      ...todayGaps({ messages: "failed", wave: "ok", start: "failed" }),
+    ];
+    expect(all.length).toBeGreaterThanOrEqual(5);
+    for (const line of all) expect(line).not.toContain("count above");
+  });
+  test("a payment recorded while saving to Wave was off stops saying so once it is on", () => {
+    expect(failureLine(WRITES_OFF, false)).toBe(WRITES_OFF);
+    expect(failureLine(WRITES_OFF, true)).toBe(
+      "Saving to Wave is switched on now. Tap Retry to save this payment.",
+    );
+    expect(failureLine("Wave refused the card.", true)).toBe("Wave refused the card.");
+    expect(failureLine(null, true)).toBeNull();
   });
 });

@@ -32,7 +32,7 @@ export const isBucket = (value: unknown): value is Bucket =>
 export type MoneySources = {
   /** Wave data, or null when it could not be read. */
   wave: { quotes: SentQuote[]; payments: Payment[]; notes?: string[] } | null;
-  /** Why Wave could not be read, in his words. Defaults to "not linked". */
+  /** Why Wave could not be read, in his words, from the read itself. */
   waveReason?: string;
   /** Jobs confirmed into the diary, as counted by the caller. Diary entries carry no price. */
   bookedCount: number | null;
@@ -60,7 +60,8 @@ export type MoneySummary = {
   notes: string[];
 };
 
-export const WAVE_NOT_LINKED = "Wave isn't linked yet";
+/** Used only when a caller gives no reason: it claims nothing about why. */
+export const WAVE_NOT_READ = "Couldn't read Wave just now";
 /** Booked is a job count, not money, so it gets a quiet subtitle, not a warning. */
 export const BOOKED_NOTE = "in the diary";
 /** Shown in place of every dated figure until the shop starts using the app. */
@@ -127,7 +128,7 @@ export function moneySummary(src: MoneySources, now: number): MoneySummary {
       : { kind: "count", count: src.bookedCount, note: BOOKED_NOTE };
   const head = { windowStart: date, startedOn, sinceStart, booked };
   if (!src.wave) {
-    const missing: MoneyFigure = { kind: "missing", reason: src.waveReason ?? WAVE_NOT_LINKED };
+    const missing: MoneyFigure = { kind: "missing", reason: src.waveReason ?? WAVE_NOT_READ };
     return {
       ...head,
       collectedBefore: missing,
