@@ -1,0 +1,1 @@
+UPDATE public.collection_settings SET review_url = 'https://g.page/r/CbNi0UEjeI0WEAI/review' WHERE id = true AND review_url IS NULL;

@@ -484,6 +484,45 @@ describe("Wave's payment notices", () => {
       });
     }
   });
+  test("deposit figures on a quote notice are read as Wave's running totals, never as a payment", async () => {
+    const data = {
+      id: "77",
+      deposit_amount_paid: "150.00",
+      remaining_deposit_balance: "0.00",
+      estimate_total_amount: "1,250.00",
+    };
+    for (const type of ["estimate.paid", "estimate.partially_paid", "estimate.overpaid"]) {
+      const n = readNotice(JSON.parse(body({ event_type: type, event_id: type, data })));
+      expect(n?.deposit).toEqual({
+        paidCents: 15000,
+        remainingCents: 0,
+        estimateTotalCents: 125000,
+      });
+      expect(n?.payment).toBeNull();
+      // Even with a payment id beside them, the totals are not that payment's amount.
+      const { f, res } = await deliver(
+        body({ event_type: type, event_id: type, data: { ...data, payment_id: "pay-d" } }),
+      );
+      expect(res.body["outcome"]).toBe("unread");
+      expect(f.inserted).toHaveLength(0);
+    }
+    // The payment's own amount is what becomes money; the totals change nothing.
+    const paid = await deliver(
+      body({
+        event_type: "estimate.partially_paid",
+        event_id: "evt-dp",
+        data: { ...data, payment: { id: "pay-e", amount: "50.00" } },
+      }),
+    );
+    expect(paid.res.body["outcome"]).toBe("filed");
+    expect(paid.f.inserted).toHaveLength(1);
+    expect(paid.f.inserted[0]).toMatchObject({ amount_cents: 5000, wave_id: "pay-e" });
+    // Not on invoice notices, and not on notices that carry no money.
+    for (const type of ["invoice.paid", "estimate.viewed"])
+      expect(
+        readNotice(JSON.parse(body({ event_type: type, event_id: type, data })))?.deposit,
+      ).toBeNull();
+  });
   test("a payment the app wrote itself is never counted again when Wave reports it", async () => {
     const waiting: LedgerRowLite = {
       id: "app-1",

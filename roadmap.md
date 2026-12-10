@@ -26,4 +26,4 @@
 
 - [x] Step 1: jobs, money ledger, Wave notice receiver (signed synthetic events only; no subscription registered), notice health.
 - [x] Step 2: single Wave write module (locked off), Job and Take payment screens, job status, ready and review texts (locked off), photos, tests.
-- [ ] Step 3 (waits on Omar): live write test in a sandbox Wave business; registering the notice subscription.
+- [x] Follow-ups: known deposit fields read (never as a payment), review link stored, publish-before-notices recorded.\n- [ ] Step 3 (waits on Omar): Wave account per payment method; live write test in a sandbox Wave business; registering the notice subscription on our Wave application, which can only happen after /app is published on topeliteauto.com.

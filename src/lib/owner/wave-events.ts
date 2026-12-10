@@ -4,9 +4,15 @@
 // Checked against Wave's published guide: the header is
 // `x-wave-signature: t=<unix seconds>,v1=<hex>`, the signed text is
 // `<t>.<raw body>` under HMAC-SHA256, and the body is
-// { event_id, event_type, business_id, data }. The field names INSIDE `data`
+// { event_id, event_type, business_id, data }. Most field names INSIDE `data`
 // are not pinned yet: no real delivery has been seen. Until one has, a notice
 // whose money fields can't be read is kept and shown, never turned into a number.
+//
+// Known from the platform check of 3 Nov: there is no deposit event of its own.
+// Deposit figures ride inside estimate.paid / .partially_paid / .overpaid as
+// `deposit_amount_paid` and `remaining_deposit_balance`, beside
+// `estimate_total_amount`. Those are running totals, so they are read as what
+// Wave says the deposit stands at and never as a payment.
 import { waveCents } from "./wave-map";
 
 export const NOTICE_MAX_AGE_MS = 5 * 60_000;
@@ -119,6 +125,15 @@ export type WaveNotice = {
   invoiceId: string | null;
   /** Only set when the notice carries BOTH a payment id and its amount. */
   payment: { id: string; amountCents: number; at: string | null } | null;
+  /**
+   * What Wave says a quote's deposit stands at, on the estimate money notices
+   * only. Running totals: for reading, never added to a ledger as a payment.
+   */
+  deposit: {
+    paidCents: number | null;
+    remainingCents: number | null;
+    estimateTotalCents: number | null;
+  } | null;
 };
 
 const str = (v: unknown): string | null =>
@@ -148,6 +163,13 @@ export function readNotice(body: unknown): WaveNotice | null {
   const cents = waveCents(str(pay["amount"]) ?? str(data["payment_amount"]));
   const at = str(pay["created_at"]) ?? str(pay["payment_date"]) ?? str(data["paid_at"]);
   const money = MONEY_TYPES.has(type);
+  const paidCents = waveCents(str(data["deposit_amount_paid"]));
+  const remainingCents = waveCents(str(data["remaining_deposit_balance"]));
+  const estimateTotalCents = waveCents(str(data["estimate_total_amount"]));
+  const deposit =
+    money && family === "estimate" && (paidCents !== null || remainingCents !== null)
+      ? { paidCents, remainingCents, estimateTotalCents }
+      : null;
   return {
     eventId,
     type,
@@ -158,6 +180,7 @@ export function readNotice(body: unknown): WaveNotice | null {
     invoiceId: inv ? waveApiId("Invoice", inv, businessId) : null,
     payment:
       money && payId && cents !== null && cents > 0 ? { id: payId, amountCents: cents, at } : null,
+    deposit,
   };
 }
 
