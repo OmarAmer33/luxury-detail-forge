@@ -122,6 +122,27 @@ const request = {
 };
 
 describe("a quote request from the website", () => {
+  for (const transactionalConsent of [true, false]) {
+    for (const marketingConsent of [true, false]) {
+      test(`contact consent fields: transactional=${transactionalConsent}, marketing=${marketingConsent}`, async () => {
+        const { d, calls } = deps();
+        const result = await handleQuoteRequest(
+          { ...request, transactionalConsent, marketingConsent },
+          d,
+        );
+        expect(result).toMatchObject({ saved: true, crmSynced: true });
+        const upserts = calls.filter((c) => c.url.endsWith("/contacts/upsert"));
+        expect(upserts).toHaveLength(1);
+        expect(upserts[0]?.body["customFields"]).toEqual([
+          { key: "vehicle", field_value: request.vehicle },
+          { key: "service_requested", field_value: request.service },
+          { key: "transactional_consent", field_value: transactionalConsent ? "Yes" : "No" },
+          { key: "marketing_consent", field_value: marketingConsent ? "Yes" : "No" },
+        ]);
+      });
+    }
+  }
+
   test("saves the lead with no date or time, and never creates an appointment or texts anyone", async () => {
     const { d, calls, rows } = deps();
     const result = await handleQuoteRequest(request, d);

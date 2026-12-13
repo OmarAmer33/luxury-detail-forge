@@ -96,6 +96,8 @@ async function syncContact(
         customFields: [
           { key: "vehicle", field_value: d.vehicle },
           { key: "service_requested", field_value: d.service },
+          { key: "transactional_consent", field_value: d.transactionalConsent ? "Yes" : "No" },
+          { key: "marketing_consent", field_value: d.marketingConsent ? "Yes" : "No" },
         ],
       }),
     });

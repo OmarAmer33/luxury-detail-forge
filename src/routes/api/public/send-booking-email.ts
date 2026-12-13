@@ -82,6 +82,8 @@ type BookingData = {
   service: string;
   date: string;
   time: string;
+  marketingConsent: boolean;
+  transactionalConsent: boolean;
 };
 
 // Single place to correct the CRM custom-field mapping.
@@ -90,6 +92,8 @@ const GHL_CUSTOM_FIELDS: { key: string; value: (d: BookingData) => string }[] = 
   { key: "service_requested", value: (d) => d.service },
   { key: "requested_date", value: (d) => formatLongDate(d.date) },
   { key: "requested_time", value: (d) => d.time },
+  { key: "transactional_consent", value: (d) => (d.transactionalConsent ? "Yes" : "No") },
+  { key: "marketing_consent", value: (d) => (d.marketingConsent ? "Yes" : "No") },
 ];
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

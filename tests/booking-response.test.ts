@@ -61,6 +61,7 @@ const LIVE = "https://topeliteauto.com/api/public/send-booking-email";
 const originalSmsFlag = process.env.OWNER_BOOKING_SMS_ENABLED;
 const originalSmsContact = process.env.OWNER_SMS_CONTACT_ID;
 const calls: string[] = [];
+const contactBodies: { customFields: { key: string; field_value: string }[] }[] = [];
 const originalFetch = globalThis.fetch;
 const originalEmailKey = process.env.RESEND_API_KEY;
 const originalCrmKey = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
@@ -100,6 +101,7 @@ function setup() {
   textUpdates.length = 0;
   textRecordFailure = false;
   calls.length = 0;
+  contactBodies.length = 0;
   insert.mockClear();
   logs.mockClear();
   process.env.RESEND_API_KEY = "offline-placeholder";
@@ -137,6 +139,7 @@ function setup() {
     }
     if (crmMode === "throw") throw new Error("CRM network unavailable");
     if (url.endsWith("/contacts/upsert")) {
+      contactBodies.push(JSON.parse(String(init?.body)));
       return crmMode === "reject"
         ? new Response("Unauthorized", { status: 401 })
         : Response.json({ contact: { id: "offline-contact" } });
@@ -179,6 +182,36 @@ async function run(body: unknown = payload, url = "https://offline.invalid/") {
 }
 
 describe("persisted booking success boundary (offline)", () => {
+  for (const transactionalConsent of [true, false]) {
+    for (const marketingConsent of [true, false]) {
+      test(`contact consent fields: transactional=${transactionalConsent}, marketing=${marketingConsent}`, async () => {
+        setup();
+        const res = await run({ ...payload, transactionalConsent, marketingConsent });
+        expect(res.status).toBe(200);
+        expect(contactBodies).toHaveLength(1);
+        expect(contactBodies[0]?.customFields).toEqual([
+          { key: "vehicle", field_value: payload.vehicle },
+          { key: "service_requested", field_value: payload.service },
+          { key: "requested_date", field_value: "Monday, November 2" },
+          { key: "requested_time", field_value: payload.time },
+          { key: "transactional_consent", field_value: transactionalConsent ? "Yes" : "No" },
+          { key: "marketing_consent", field_value: marketingConsent ? "Yes" : "No" },
+        ]);
+      });
+    }
+  }
+
+  test("absent booking consent defaults to explicit No for both contact fields", async () => {
+    setup();
+    const res = await run();
+    expect(res.status).toBe(200);
+    expect(contactBodies).toHaveLength(1);
+    expect(contactBodies[0]?.customFields.slice(-2)).toEqual([
+      { key: "transactional_consent", field_value: "No" },
+      { key: "marketing_consent", field_value: "No" },
+    ]);
+  });
+
   test("both successful providers return 200 and true flags", async () => {
     setup();
     const res = await run();
