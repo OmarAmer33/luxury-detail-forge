@@ -120,6 +120,13 @@
       "when": 1796929922510,
       "tag": "0016_owner_allowlist_real_people",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797176436596,
+      "tag": "0017_shop_settings_closed_days_holds_prices_quote_requests",
+      "breakpoints": true
     }
   ]
 }

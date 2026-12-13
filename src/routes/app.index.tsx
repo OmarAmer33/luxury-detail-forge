@@ -17,6 +17,7 @@ import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner
 import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
 import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
+import { ownerQuoteRequests } from "@/lib/owner/shop-settings.functions";
 import { ownerWatchStatus } from "@/lib/owner/watch.functions";
 import { todayGaps, type TodayWorkItem } from "@/lib/owner/today-work";
 import { ownerWaveBooks } from "@/lib/owner/wave.functions";
@@ -61,6 +62,13 @@ function TodayPage() {
     enabled: online && search.view !== "calendar",
   });
   const start = useQuery(appStartQuery);
+  // Website requests for a quote: no appointment exists, so they are work of their own.
+  const loadQuoteRequests = useServerFn(ownerQuoteRequests);
+  const quoteRequests = useQuery({
+    queryKey: ["owner", "quote-requests"],
+    queryFn: () => loadQuoteRequests(),
+    enabled: online && search.view !== "calendar",
+  });
   const loadProblems = useServerFn(ownerBookingProblems);
   const problems = useQuery({
     queryKey: ["owner", "booking-problems"],
@@ -176,6 +184,7 @@ function TodayPage() {
             start:
               start.status === "pending" ? "loading" : start.status === "error" ? "failed" : "ok",
           })}
+          inquiries={quoteRequests.data ?? []}
           bookingProblems={problems.data ?? []}
           bookingCheckFailed={problems.status === "error"}
           {...(watch.data ? { watch: watch.data } : {})}

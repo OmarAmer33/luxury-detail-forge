@@ -11,6 +11,8 @@ import { todayGaps } from "../src/lib/owner/today-work";
 const BOOKING_SECRET = "GHL_PRIVATE_INTEGRATION_TOKEN";
 const OWNER_SECRET = "GHL_DASHBOARD_TOKEN";
 const BOOKING_FILE = "src/routes/api/public/send-booking-email.ts";
+/** The form's request-a-quote endpoint: the same form, the same lead record. */
+const QUOTE_FILE = "src/routes/api/public/request-quote.ts";
 const OWNER_FILE = "src/server/owner/crm-token.server.ts";
 
 function walk(dir: string): string[] {
@@ -23,8 +25,8 @@ const sources = walk("src").filter((f) => /\.(ts|tsx)$/.test(f));
 const naming = (secret: string) => sources.filter((f) => readFileSync(f, "utf8").includes(secret));
 
 describe("two CRM secrets, never shared", () => {
-  test("only the booking endpoint names the booking form's secret", () => {
-    expect(naming(BOOKING_SECRET)).toEqual([BOOKING_FILE]);
+  test("only the website form's two endpoints name the booking form's secret", () => {
+    expect(naming(BOOKING_SECRET).sort()).toEqual([QUOTE_FILE, BOOKING_FILE].sort());
   });
 
   test("only one owner module names the owner app's secret, and the booking endpoint never does", () => {
@@ -32,6 +34,9 @@ describe("two CRM secrets, never shared", () => {
     const booking = readFileSync(BOOKING_FILE, "utf8");
     expect(booking).not.toContain("crm-token");
     expect(booking).not.toContain("guard.server");
+    const quote = readFileSync(QUOTE_FILE, "utf8");
+    expect(quote).not.toContain("crm-token");
+    expect(quote).not.toContain("guard.server");
   });
 
   test("no owner code reads a secret by a name it builds, which would slip past the two checks above", () => {

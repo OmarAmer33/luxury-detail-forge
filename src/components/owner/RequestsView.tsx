@@ -5,7 +5,12 @@ import { useAttention } from "@/lib/owner/use-attention";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
-import { DURATION_CHIPS, parseCustomHours, type DurationChoice } from "@/lib/owner/durations";
+import {
+  DURATION_CHIPS,
+  parseCustomHours,
+  usualLength,
+  type DurationChoice,
+} from "@/lib/owner/durations";
 import {
   addDays,
   formatAgo,
@@ -563,6 +568,11 @@ function ConfirmSheet({
         {fmtSlot(r.startTime)} — how long is the job?
       </p>
       <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+      {usualLength(r.service) && (
+        <p data-usual-length className="mb-3 text-base font-semibold">
+          {usualLength(r.service)}
+        </p>
+      )}
       <LengthPicker pick={pick} setPick={setPick} custom={custom} setCustom={setCustom} />
       <TextNote
         r={r}
@@ -671,6 +681,11 @@ function RescheduleSheet({
         </>
       )}
       <p className="mb-2 text-base text-section-dark-fg/70">How long is the job?</p>
+      {usualLength(r.service) && (
+        <p data-usual-length className="mb-3 text-base font-semibold">
+          {usualLength(r.service)}
+        </p>
+      )}
       <LengthPicker
         pick={pick}
         setPick={setPick}

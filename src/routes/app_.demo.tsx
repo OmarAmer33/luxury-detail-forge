@@ -29,6 +29,7 @@ import { CalendarView } from "@/components/owner/CalendarView";
 import { SentView } from "@/components/owner/SentView";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import { AccountView } from "@/components/owner/AccountView";
+import { ShopSettings } from "@/components/owner/ShopSettings";
 import { CustomerView } from "@/components/owner/CustomerView";
 import { InstallGuide } from "@/components/owner/InstallGuide";
 import { validCalendarDate, type CalendarMode } from "@/lib/owner/calendar";
@@ -71,6 +72,9 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoCalendar,
     makeDemoSentActivity,
     makeDemoBookingProblems,
+    DEMO_HOLDS,
+    DEMO_CLOSED,
+    DEMO_STATED_PRICES,
   } = await import("@/lib/owner/demo-fixtures");
   const checkedAt = Date.now();
   return {
@@ -86,6 +90,9 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     calendar: makeDemoCalendar(checkedAt),
     sentActivity: makeDemoSentActivity(checkedAt),
     bookingProblems: makeDemoBookingProblems(checkedAt),
+    holds: DEMO_HOLDS,
+    closedDays: DEMO_CLOSED,
+    statedPrices: DEMO_STATED_PRICES,
     checkedAt,
   };
 });
@@ -158,6 +165,9 @@ function DemoPage() {
     calendar,
     sentActivity,
     bookingProblems,
+    holds: demoHolds,
+    closedDays: demoClosed,
+    statedPrices,
   } = Route.useLoaderData();
   // The demo shop has been using the app for a month.
   const demoStart = checkedAt - 30 * 86_400_000;
@@ -182,6 +192,8 @@ function DemoPage() {
   const online = useOnline();
   const [requests, setRequests] = useState<OwnerRequest[]>(initial);
   const [todayJobs, setTodayJobs] = useState<OwnerRequest[]>(jobs);
+  const [holds, setHolds] = useState(demoHolds);
+  const [closedDays, setClosedDays] = useState(demoClosed);
   // The exact same stored request/job values feed both screens. No independent
   // render-time fixture generation and no appointment hidden from Calendar.
   const [calendarJobs, setCalendarJobs] = useState<OwnerRequest[]>([...calendar.jobs, ...jobs]);
@@ -299,7 +311,20 @@ function DemoPage() {
             onHelp={() => onScreen("welcome")}
             onInstall={() => onScreen("install")}
             onSent={() => onScreen("sent")}
-          />
+          >
+            <ShopSettings
+              holds={holds}
+              closed={closedDays}
+              status="ok"
+              onSetHold={(name, onHold) =>
+                setHolds((hs) => hs.map((h) => (h.name === name ? { ...h, onHold } : h)))
+              }
+              onAddClosed={(day) =>
+                setClosedDays((cs) => [...cs.filter((c) => c.date !== day.date), day])
+              }
+              onRemoveClosed={(date) => setClosedDays((cs) => cs.filter((c) => c.date !== date))}
+            />
+          </AccountView>
         ) : screen === "customer" ? (
           customer ? (
             <CustomerView
@@ -411,6 +436,8 @@ function DemoPage() {
             quotes={empty ? [] : quotes}
             map={map}
             catalog={CATALOG_SNAPSHOT}
+            holds={holds}
+            statedPrices={statedPrices}
             now={checkedAt}
             startedAt={startedAt}
             drafts={empty ? [] : drafts}

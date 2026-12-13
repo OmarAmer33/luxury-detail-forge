@@ -1,21 +1,28 @@
 import { forwardRef, useEffect, useState } from "react";
 import { openDays, weekdayOf } from "@/lib/booking-rules";
 import { cn } from "@/lib/utils";
+import type { ClosedDate } from "@/lib/closed-dates";
 
 const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-type Props = { value: string; onChange: (v: string) => void; invalid?: boolean };
+type Props = {
+  value: string;
+  onChange: (v: string) => void;
+  invalid?: boolean;
+  /** The shop's closed days. Left out, the built-in holidays still apply. */
+  closed?: readonly ClosedDate[];
+};
 
 /** In-page date picker — no native picker, works in every in-app browser. */
 export const DateChips = forwardRef<HTMLDivElement, Props>(function DateChips(
-  { value, onChange, invalid },
+  { value, onChange, invalid, closed },
   ref,
 ) {
   // Generated after hydration so "today" comes from the visitor's clock in shop tz,
   // never from the server render.
   const [days, setDays] = useState<string[] | null>(null);
-  useEffect(() => setDays(openDays(21)), []);
+  useEffect(() => setDays(openDays(21, new Date(), closed)), [closed]);
 
   return (
     <div
@@ -42,7 +49,8 @@ export const DateChips = forwardRef<HTMLDivElement, Props>(function DateChips(
                 onClick={() => onChange(d)}
                 className={cn(
                   "flex min-h-14 flex-col items-center justify-center border px-2 py-2",
-                  !selected && "border-border bg-transparent text-foreground hover:border-foreground/40",
+                  !selected &&
+                    "border-border bg-transparent text-foreground hover:border-foreground/40",
                 )}
                 // Inline style so the selected state can't be dropped by the CSS build.
                 style={

@@ -6,7 +6,11 @@ import detailing from "@/assets/detailing.jpg";
 import { Phone, Mail, MapPin, Clock, Check } from "lucide-react";
 import { trackPhoneClick, trackLeadSubmit } from "@/lib/tracking";
 import { DateChips } from "@/components/site/DateChips";
-import { dateTimeIssues, timesFor } from "@/lib/booking-rules";
+import { useServerFn } from "@tanstack/react-start";
+import { MIN_NOTICE_MINUTES, dateTimeIssues, timesFor } from "@/lib/booking-rules";
+import { CLOSED_FLOOR, type ClosedDate } from "@/lib/closed-dates";
+import { getClosedDates } from "@/lib/closed-dates.functions";
+import { BOOKABLE_SERVICES, QUOTE_SERVICES, isQuoteOnly, quoteOnlyReason } from "@/lib/services";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -38,25 +42,9 @@ const schema = z.object({
   // omits the key when unchecked; converted to booleans in the payload.
   marketingConsent: z.string().optional(),
   transactionalConsent: z.string().optional(),
-}).superRefine((data, ctx) => {
-  // Shared with the server route — identical date/time rules on both sides.
-  for (const issue of dateTimeIssues(data.date, data.time)) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [issue.path], message: issue.message });
-  }
 });
-
-const services = [
-  "Ceramic Coating",
-  "Paint Protection Film (PPF)",
-  "Vinyl Wrap",
-  "Full Detail",
-  "Interior Detail",
-  "Exterior Detail",
-  "Paint Correction",
-  "VIP Detail (Top Tier)",
-  "Window Tint",
-  "Not sure — recommend something",
-];
+// Date and time are checked in handleSubmit with the shared rules (the same
+// ones the server uses), and only for services that are booked into a slot.
 
 const conditions = ["Excellent", "Good", "Fair", "Heavy Use"];
 const hearAboutOptions = [
@@ -68,6 +56,29 @@ function Book() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const [service, setService] = useState("");
+  // Two-day and no-fixed-length services are a request for a quote: no date
+  // or time is asked for, because no slot could hold the job.
+  const quote = isQuoteOnly(service);
+  const [sentAs, setSentAs] = useState<"booking" | "quote">("booking");
+
+  // The shop's closed days (holidays). Until the list arrives, and if it can't
+  // be read, the built-in holidays apply, so a closed day is never offered.
+  const [closed, setClosed] = useState<ClosedDate[]>(CLOSED_FLOOR);
+  const loadClosed = useServerFn(getClosedDates);
+  useEffect(() => {
+    let live = true;
+    loadClosed().then(
+      (list) => {
+        if (live) setClosed(list);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // "now" exists only after hydration so server and first client render match
   // (both see an empty list). Refreshed every minute so slots age out.
@@ -79,13 +90,19 @@ function Book() {
   }, []);
 
   // Saturdays get the shorter list; Sundays none; today only slots 4+ hours out.
-  const availableTimes = now && date ? timesFor(date, now) : [];
+  const availableTimes = now && date ? timesFor(date, now, MIN_NOTICE_MINUTES, closed) : [];
 
   // Clear a selection that has aged out of the notice window.
   useEffect(() => {
     if (now && time && !availableTimes.includes(time)) setTime("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, date]);
+  }, [now, date, closed]);
+
+  // A day that turns out to be closed once the list arrives is unpicked.
+  useEffect(() => {
+    if (date && now && timesFor(date, now, MIN_NOTICE_MINUTES, closed).length === 0) setDate("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closed]);
 
   // Dismiss a field's validation error as soon as the visitor edits it.
   function clearError(field: string) {
@@ -100,7 +117,7 @@ function Book() {
   function handleDateChange(next: string) {
     clearError("date");
     setDate(next);
-    const nextTimes = next ? timesFor(next, new Date()) : [];
+    const nextTimes = next ? timesFor(next, new Date(), MIN_NOTICE_MINUTES, closed) : [];
     // Clear a selection that is invalid for the newly chosen day.
     if (time && !nextTimes.includes(time)) setTime("");
   }
@@ -123,12 +140,26 @@ function Book() {
     const fd = new FormData(form);
     const data = Object.fromEntries(fd.entries());
     const parsed = schema.safeParse(data);
+    const asQuote = isQuoteOnly(String(data["service"] ?? ""));
+    const errs: Record<string, string> = {};
     if (!parsed.success) {
-      const errs: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0] as string | undefined;
         if (key && !errs[key]) errs[key] = issue.message;
       }
+    }
+    if (!asQuote) {
+      for (const issue of dateTimeIssues(
+        String(data["date"] ?? ""),
+        String(data["time"] ?? ""),
+        new Date(),
+        MIN_NOTICE_MINUTES,
+        closed,
+      )) {
+        if (!errs[issue.path]) errs[issue.path] = issue.message;
+      }
+    }
+    if (!parsed.success || Object.keys(errs).length > 0) {
       setErrors(errs);
       // Scroll the first invalid field into view and focus it so the user
       // sees the validation message instead of perceiving a silent failure.
@@ -147,10 +178,14 @@ function Book() {
     }
     setStatus("submitting");
     try {
-      const res = await fetch("/api/public/send-booking-email", {
+      const { date: pickedDate, time: pickedTime, ...rest } = parsed.data;
+      const consents = { marketingConsent: parsed.data.marketingConsent === "on", transactionalConsent: parsed.data.transactionalConsent === "on" };
+      // A quote request holds no slot, so it goes to its own address and
+      // carries no date or time.
+      const res = await fetch(asQuote ? "/api/public/request-quote" : "/api/public/send-booking-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...parsed.data, marketingConsent: parsed.data.marketingConsent === "on", transactionalConsent: parsed.data.transactionalConsent === "on" }),
+        body: JSON.stringify(asQuote ? { ...rest, ...consents } : { ...rest, date: pickedDate, time: pickedTime, ...consents }),
       });
       const json = (await res.json().catch(() => ({}))) as { success?: boolean };
       if (!res.ok || !json.success) {
@@ -163,8 +198,10 @@ function Book() {
         });
       }
       trackLeadSubmit();
+      setSentAs(asQuote ? "quote" : "booking");
       setStatus("success");
       form.reset();
+      setService("");
       setDate("");
       setTime("");
     } catch {
@@ -192,10 +229,11 @@ function Book() {
               <div className="flex h-12 w-12 items-center justify-center bg-[var(--color-gold)] text-[var(--color-primary-foreground)]">
                 <Check />
               </div>
-              <h2 className="text-3xl">Request received.</h2>
+              <h2 className="text-3xl">{sentAs === "quote" ? "Quote request received." : "Request received."}</h2>
               <p className="text-muted-foreground max-w-md">
-                Thanks. We'll reach out within one business day to confirm
-                details and book your time.
+                {sentAs === "quote"
+                  ? "Thanks. No time has been booked yet. We'll reach out within one business day with a quote and agree the dates with you."
+                  : "Thanks. We'll reach out within one business day to confirm details and book your time."}
               </p>
               <button
                 onClick={() => setStatus("idle")}
@@ -221,7 +259,7 @@ function Book() {
               <input type="hidden" name="gclid" defaultValue="" />
               <div className="md:col-span-2">
                 <span className="eyebrow">Booking Request</span>
-                <h2 className="mt-4 text-3xl">Your appointment, locked in.</h2>
+                <h2 className="mt-4 text-3xl">{quote ? "Tell us about the job." : "Your appointment, locked in."}</h2>
               </div>
 
               <div>
@@ -254,17 +292,32 @@ function Book() {
               </div>
               <div>
                 <label className={labelClass} htmlFor="service">Service of interest</label>
-                <select id="service" name="service" defaultValue="" className={fieldClass} onChange={() => clearError("service")}>
+                <select id="service" name="service" value={service} className={fieldClass} onChange={(e) => { setService(e.target.value); clearError("service"); clearError("date"); clearError("time"); }}>
                   <option value="" disabled>Select a service</option>
-                  {services.map((s) => <option key={s} value={s}>{s}</option>)}
+                  <optgroup label="Book a time online">
+                    {BOOKABLE_SERVICES.map((s) => <option key={s.name} value={s.name}>{s.minutes ? `${s.name} · ${s.length}` : s.name}</option>)}
+                  </optgroup>
+                  <optgroup label="Request a quote · no time slot">
+                    {QUOTE_SERVICES.map((s) => <option key={s.name} value={s.name}>{`${s.name} · ${s.length}`}</option>)}
+                  </optgroup>
                 </select>
                 {errors.service && <p className="mt-1 text-xs text-destructive">{errors.service}</p>}
               </div>
+              <p className="text-xs leading-relaxed text-muted-foreground md:col-span-2">
+                Details, coatings and tint are done in a day, so you can pick a time below. Paint protection film, wraps and paint correction take longer, so for those you send a request and we agree the dates with you.
+              </p>
+              {quote && (
+                <div role="status" className="border border-[var(--color-gold)] p-5 md:col-span-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--color-gold)]">Request a quote · no time to pick</p>
+                  <p className="mt-2 text-sm leading-relaxed text-foreground">{quoteOnlyReason(service)}</p>
+                </div>
+              )}
+              {!quote && (<>
               <div className="md:col-span-2">
                 <span className={labelClass} id="date-label">Preferred date</span>
                 <input type="hidden" name="date" value={date} />
-                <DateChips value={date} onChange={handleDateChange} invalid={!!errors.date} />
-                <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">Closed Sundays · showing the next 3 weeks</p>
+                <DateChips value={date} onChange={handleDateChange} invalid={!!errors.date} closed={closed} />
+                <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">Closed Sundays and holidays · showing the next 3 weeks</p>
                 {errors.date && <p className="mt-1 text-xs text-destructive">{errors.date}</p>}
               </div>
               <div>
@@ -275,6 +328,7 @@ function Book() {
                 </select>
                 {errors.time && <p className="mt-1 text-xs text-destructive">{errors.time}</p>}
               </div>
+              </>)}
               <div className="md:col-span-2">
                 <label className={labelClass} htmlFor="hearAbout">How did you hear about us?</label>
                 <select id="hearAbout" name="hearAbout" defaultValue="" className={fieldClass}>
@@ -294,7 +348,7 @@ function Book() {
                     className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--color-gold)]"
                   />
                   <span className="flex flex-col gap-1">
-                    <span>Text me about my booking — confirmations, scheduling and updates.</span>
+                    <span>{quote ? "Text me about my request — quotes, scheduling and updates." : "Text me about my booking — confirmations, scheduling and updates."}</span>
                     <span className="text-[10px] leading-relaxed text-muted-foreground/80">Texts from Top Elite Auto (MAGNUM DETAILS LLC). Message frequency may vary. Message & data rates may apply. Reply STOP to unsubscribe or HELP for help.</span>
                   </span>
                 </label>
@@ -314,7 +368,7 @@ function Book() {
                   disabled={status === "submitting"}
                   className="inline-flex w-full items-center justify-center gap-3 bg-[var(--color-gold)] px-8 py-4 text-xs font-bold uppercase tracking-[0.25em] text-[var(--color-primary-foreground)] transition-all hover:bg-[var(--color-gold-soft)] disabled:opacity-60 md:w-auto"
                 >
-                  {status === "submitting" ? "Sending…" : "Send Request"}
+                  {status === "submitting" ? "Sending…" : quote ? "Request a Quote" : "Send Request"}
                 </button>
                 <p className="mt-4 max-w-xl text-xs leading-relaxed text-muted-foreground">
                   Both boxes are optional and you can book without either one. Top Elite Auto is a trade name of MAGNUM DETAILS LLC. See our <Link to="/privacy" className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground">Privacy Policy</Link> and <Link to="/terms" className="underline decoration-border underline-offset-4 transition-colors hover:text-foreground">Terms</Link>.

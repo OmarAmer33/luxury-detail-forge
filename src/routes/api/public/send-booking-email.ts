@@ -9,6 +9,7 @@ import {
   shopIso,
   slotMinutes,
 } from "@/lib/booking-rules";
+import { isClosedDate } from "@/lib/closed-dates";
 
 const schema = z
   .object({
@@ -163,6 +164,15 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         // Honeypot — silently succeed without sending
         if (d._hp_url_check && d._hp_url_check.length > 0) {
           return Response.json({ success: true });
+        }
+
+        // Closed days (holidays) come from the shop's editable list. Checked
+        // before anything is saved, so a closed day is never requested.
+        {
+          const { loadClosedDates } = await import("@/server/booking/closed-dates.server");
+          if (isClosedDate(d.date, await loadClosedDates())) {
+            return Response.json({ success: false, error: "Invalid submission" }, { status: 400 });
+          }
         }
 
         // Persistence is the point of no return; downstream work is best-effort.

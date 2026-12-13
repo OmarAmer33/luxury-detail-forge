@@ -632,3 +632,31 @@ describe("booking-received text to the customer (offline)", () => {
     expect(calls).not.toContain(SMS_URL);
   });
 });
+
+describe("closed days at the endpoint", () => {
+  test("a booking for Christmas Day is refused before anything is saved or sent", async () => {
+    setup();
+    const res = await post({
+      request: new Request(LIVE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, date: "2099-12-25" }),
+      }),
+    });
+    expect(res.status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+  test("the day before is still taken", async () => {
+    setup();
+    const res = await post({
+      request: new Request(LIVE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, date: "2099-12-24" }),
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+});

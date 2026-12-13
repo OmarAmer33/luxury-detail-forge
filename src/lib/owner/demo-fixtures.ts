@@ -202,6 +202,8 @@ export function makeDemoBookingProblems(now: number = Date.now()): BookingProble
       createdAt: new Date(now - 5 * 60 * MIN).toISOString(),
       missedDiary: true,
       missedEmail: false,
+      unknown: false,
+      quote: false,
     },
     {
       id: "demo-problem-2",
@@ -214,6 +216,8 @@ export function makeDemoBookingProblems(now: number = Date.now()): BookingProble
       createdAt: new Date(now - 2 * 24 * 60 * MIN).toISOString(),
       missedDiary: true,
       missedEmail: true,
+      unknown: false,
+      quote: false,
     },
   ];
 }
@@ -643,3 +647,52 @@ function fromThreads(
       }));
   });
 }
+
+// Shop settings for the demo: the same shape and wording the real tables hold.
+import type { ClosedDate } from "@/lib/closed-dates";
+import type { ServiceHold } from "./holds";
+import type { StatedPrice } from "./price-options";
+
+export const DEMO_HOLDS: ServiceHold[] = [
+  {
+    name: "Paintless Dent Removal",
+    matchWords: ["pdr", "dent", "dents", "paintless"],
+    reason: "Nobody to do this work right now. You're looking for a new person.",
+    onHold: true,
+    changedAt: "2026-12-13T15:00:00Z",
+  },
+];
+export const DEMO_CLOSED: ClosedDate[] = [
+  { date: "2026-12-25", everyYear: true, reason: "Christmas Day" },
+  { date: "2027-01-01", everyYear: true, reason: "New Year's Day" },
+];
+export const DEMO_STATED_PRICES: StatedPrice[] = [
+  {
+    label: "5-Year Ceramic Coating",
+    appliesTo: "ceramic",
+    size: null,
+    unitCents: 120000,
+    statedOn: "2026-12-13",
+  },
+  {
+    label: "2-Year Ceramic Coating",
+    appliesTo: "ceramic",
+    size: null,
+    unitCents: 95000,
+    statedOn: "2026-12-13",
+  },
+  {
+    label: "Powder Coat Rims",
+    appliesTo: "powder coat",
+    size: null,
+    unitCents: 16000,
+    statedOn: "2026-12-13",
+  },
+  {
+    label: "Vinyl Wrap",
+    appliesTo: "vinyl wrap",
+    size: "xl",
+    unitCents: 300000,
+    statedOn: "2026-12-13",
+  },
+];

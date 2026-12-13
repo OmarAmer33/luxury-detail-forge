@@ -54,6 +54,14 @@ import {
   type SavedDraft,
 } from "@/lib/owner/quote-drafts";
 import { formatAgo, timeOfDay } from "@/lib/owner/time";
+import { heldBy, holdLine, type ServiceHold } from "@/lib/owner/holds";
+import {
+  applyPriceOption,
+  priceOptions,
+  type PriceOption,
+  type StatedPrice,
+} from "@/lib/owner/price-options";
+import { isQuoteOnly } from "@/lib/services";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { BigButton, BottomSheet, Chip } from "./OwnerShell";
 import { CallButton } from "./CallButton";
@@ -118,7 +126,16 @@ export function QuotesView({
   onOpenIdUsed,
   onBucketDone,
   startedAt = null,
+  holds = [],
+  statedPrices = [],
+  onPutAway,
 }: {
+  /** Services he has put on hold: named on the line, and they block sending. */
+  holds?: ServiceHold[];
+  /** Prices he confirmed himself, offered as buttons on a matching line. */
+  statedPrices?: StatedPrice[];
+  /** Takes a website quote request off the list once he's done with it. Sends nothing. */
+  onPutAway?: (inquiry: Inquiry) => void;
   /** When the shop started using this app (ISO). Quotes accepted before it are
    *  history: listed, never shown as needing him. Null: not started. */
   startedAt?: string | null;
@@ -381,6 +398,23 @@ export function QuotesView({
                     <span className="block text-base text-section-dark-fg/70">
                       {q.vehicle ?? "Vehicle not given"}
                     </span>
+                    {q.source === "website" && (
+                      <span className="mt-1 block text-sm font-semibold">
+                        Asked for a quote on the website. No time is held in your calendar.
+                      </span>
+                    )}
+                    {q.source === "request" && isQuoteOnly(q.service) && (
+                      <span className="mt-1 block text-sm font-semibold">
+                        Booked into a 30-minute slot before the website changed. This job needs
+                        days: agree them with the customer.
+                      </span>
+                    )}
+                    {heldBy(q.service, holds) && (
+                      <span className="mt-1 flex items-start gap-2 text-sm font-bold">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        {holdLine(heldBy(q.service, holds)!)}
+                      </span>
+                    )}
                     {!q.email && (
                       <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
                         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file
@@ -568,6 +602,17 @@ export function QuotesView({
           draft={local[open.id] ?? null}
           onSaved={(d) => setLocal((cur) => ({ ...cur, [d.inquiryId]: d }))}
           saveDraft={saveDraft}
+          holds={holds}
+          statedPrices={statedPrices}
+          {...(onPutAway && open.source === "website"
+            ? {
+                onPutAway: () => {
+                  onPutAway(open);
+                  setOpen(null);
+                  if (openId) onOpenIdUsed?.();
+                },
+              }
+            : {})}
           onClose={() => {
             setOpen(null);
             if (openId) onOpenIdUsed?.();
@@ -623,7 +668,13 @@ function DraftSheet({
   draft,
   saveDraft,
   onSaved,
+  holds = [],
+  statedPrices = [],
+  onPutAway,
 }: {
+  holds?: ServiceHold[];
+  statedPrices?: StatedPrice[];
+  onPutAway?: () => void;
   inquiry: Inquiry;
   map: MapRow[];
   catalog: Record<string, CatalogProduct>;
@@ -695,7 +746,9 @@ function DraftSheet({
     setLines(buildDraftLines(inquiry.service, s, map, catalog));
   };
   const t = totals(lines);
-  const blockers = sendBlockers(lines, inquiry.email);
+  const blockers = sendBlockers(lines, inquiry.email, holds);
+  const askedHold = heldBy(inquiry.service, holds);
+  const [puttingAway, setPuttingAway] = useState(false);
 
   const openReview = () => {
     setReview(true);
@@ -755,6 +808,12 @@ function DraftSheet({
       )}
       <p className="text-base break-words">{inquiry.service}</p>
       <p className="text-base text-section-dark-fg/70">{inquiry.vehicle ?? "No vehicle given"}</p>
+      {askedHold && (
+        <p role="status" className="mt-3 rounded-xl border-2 border-border-dark p-3 text-base">
+          <span className="font-bold">{holdLine(askedHold)}</span> It can't go on a quote until you
+          switch it back on in Account.
+        </p>
+      )}
       {catalogNote && (
         <p role="status" className="mt-3 rounded-xl border-2 border-border-dark p-3 text-base">
           {catalogNote}, so no prices are filled in from your price list. You can type your own.
@@ -788,7 +847,13 @@ function DraftSheet({
           <h3 className="mt-5 text-sm font-bold text-section-dark-fg/70 uppercase">Lines</h3>
           <ul className="mt-2 space-y-3">
             {lines.map((l) => (
-              <LineEditor key={l.key} l={l} onChange={setLines} />
+              <LineEditor
+                key={l.key}
+                l={l}
+                onChange={setLines}
+                hold={heldBy(l.name, holds)}
+                options={priceOptions(l.name, size, statedPrices)}
+              />
             ))}
           </ul>
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -817,6 +882,30 @@ function DraftSheet({
           {blockers.length > 0 && <Blockers list={blockers} />}
         </>
       )}
+      {onPutAway &&
+        (puttingAway ? (
+          <div className="mt-6 flex flex-col gap-2 border-t border-border-dark pt-4">
+            <p className="text-base">
+              Take {inquiry.name}'s request off this list? Do this once you've dealt with it. The
+              customer is not told anything, and a draft you started is kept.
+            </p>
+            <BigButton variant="danger" onClick={onPutAway}>
+              Yes, take it off the list
+            </BigButton>
+            <BigButton variant="ghost" onClick={() => setPuttingAway(false)}>
+              Keep it on the list
+            </BigButton>
+          </div>
+        ) : (
+          <div className="mt-6 border-t border-border-dark pt-4">
+            <BigButton variant="ghost" onClick={() => setPuttingAway(true)}>
+              Done with this request
+            </BigButton>
+            <p className="mt-2 text-sm text-section-dark-fg/60">
+              Takes it off this list. Sends nothing to the customer.
+            </p>
+          </div>
+        ))}
     </BottomSheet>
   );
 }
@@ -824,11 +913,19 @@ function DraftSheet({
 function LineEditor({
   l,
   onChange,
+  hold = null,
+  options = [],
 }: {
   l: QuoteLine;
   onChange: (f: (ls: QuoteLine[]) => QuoteLine[]) => void;
+  /** Set when this line is a service he has put on hold. */
+  hold?: ServiceHold | null;
+  /** Prices of his own he can tap in instead of typing. */
+  options?: PriceOption[];
 }) {
   const [editing, setEditing] = useState(l.source !== "catalog");
+  // The price box keeps what he types; a tapped price remounts it with that figure.
+  const [filled, setFilled] = useState(0);
   return (
     <li className="rounded-xl border-2 border-border-dark p-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -842,6 +939,12 @@ function LineEditor({
           <Trash2 className="h-5 w-5" aria-hidden />
         </button>
       </div>
+      {hold && (
+        <p role="status" className="mt-1 flex items-start gap-2 text-sm font-bold">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>{holdLine(hold)} This quote can't be sent with this line on it.</span>
+        </p>
+      )}
       {l.unitCents === null && (
         <p className="mt-1 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> Price needed — this can't be
@@ -868,6 +971,7 @@ function LineEditor({
             Your price each ($)
           </label>
           <input
+            key={filled}
             id={`p-${l.key}`}
             inputMode="decimal"
             className={fieldClass}
@@ -875,6 +979,35 @@ function LineEditor({
             defaultValue={l.unitCents === null ? "" : (l.unitCents / 100).toFixed(2)}
             onChange={(e) => onChange((ls) => setPrice(ls, l.key, e.target.value))}
           />
+          {options.length > 0 && !hold && (
+            <div className="mt-3">
+              <p className="text-sm text-section-dark-fg/70">
+                Or tap one of your prices. It's only put in when you tap it.
+              </p>
+              <div className="mt-2 flex flex-col gap-2">
+                {options.map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    aria-pressed={l.unitCents === o.cents && l.name === o.lineName}
+                    onClick={() => {
+                      onChange((ls) => applyPriceOption(ls, l.key, o));
+                      setFilled((n) => n + 1);
+                    }}
+                    className={`grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-base font-semibold ${l.unitCents === o.cents && l.name === o.lineName ? "border-section-dark-fg" : "border-border-dark"}`}
+                  >
+                    <span className="min-w-0 break-words">
+                      {o.label}
+                      <span className="block text-sm font-normal text-section-dark-fg/60">
+                        From {o.from}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-lg font-bold">{formatCents(o.cents)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
       <div className="mt-2 flex items-center gap-3">

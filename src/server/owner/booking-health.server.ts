@@ -15,10 +15,12 @@ export async function listBookingProblems(
   const { data, error } = await supabase
     .from("booking_submissions")
     .select(
-      "id, created_at, name, phone, vehicle, service, preferred_date, preferred_time, crm_synced, email_sent",
+      "id, created_at, name, phone, vehicle, service, preferred_date, preferred_time, crm_synced, email_sent, delivery_recorded_at, kind",
     )
     .gte("created_at", new Date(now - BOOKING_PROBLEM_WINDOW_MS).toISOString())
-    .or("crm_synced.is.false,email_sent.is.false")
+    // A recorded "no", or a row with no outcome written at all (bookingProblems
+    // decides which blanks are faults: only ones from after outcomes began).
+    .or("crm_synced.is.false,email_sent.is.false,delivery_recorded_at.is.null")
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(`Booking check failed: ${error.message}`);

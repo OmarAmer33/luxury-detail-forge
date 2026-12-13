@@ -266,19 +266,24 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
-  // The two CRM secrets never mix. The website booking form's belongs to the
-  // booking endpoint alone; the owner app's is read in crm-token.server.ts alone.
+  // The two CRM secrets never mix. The website form's belongs to the form's two
+  // public endpoints alone (booking, and request-a-quote for work that can't be
+  // put in a slot); the owner app's is read in crm-token.server.ts alone.
   // tests/owner-crm-token.test.ts holds the same rule without ESLint.
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/routes/api/public/send-booking-email.ts",
+      "src/routes/api/public/request-quote.ts",
       "src/server/owner/crm-token.server.ts",
     ],
     rules: { "no-restricted-syntax": ["error", bookingSecret, dashboardSecret] },
   },
   {
-    files: ["src/routes/api/public/send-booking-email.ts"],
+    files: [
+      "src/routes/api/public/send-booking-email.ts",
+      "src/routes/api/public/request-quote.ts",
+    ],
     rules: { "no-restricted-syntax": ["error", dashboardSecret] },
   },
   {

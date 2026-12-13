@@ -2,6 +2,7 @@
 // Nothing here talks to Wave.
 import { CATALOG_SNAPSHOT } from "./quotes-catalog";
 import type { OwnerRequest } from "./types";
+import { heldBy, holdLine, type ServiceHold } from "./holds";
 
 export type VehicleSize = "car" | "suv" | "xl";
 export const SIZES: VehicleSize[] = ["car", "suv", "xl"];
@@ -190,9 +191,16 @@ export function totals(lines: QuoteLine[]) {
   return { subtotal, tax, total: subtotal + tax };
 }
 
-export function sendBlockers(lines: QuoteLine[], email: string | null): string[] {
+export function sendBlockers(
+  lines: QuoteLine[],
+  email: string | null,
+  holds: readonly ServiceHold[] = [],
+): string[] {
   const out: string[] = [];
   if (lines.length === 0) out.push("Add at least one line.");
+  // A service he has put on hold can't go out on a quote until he switches it back on.
+  for (const h of new Set(lines.map((l) => heldBy(l.name, holds))))
+    if (h) out.push(`${holdLine(h)} Take that line off, or switch it back on in Account.`);
   if (lines.some((l) => l.unitCents === null)) out.push("Every line needs a price.");
   if (lines.some((l) => l.taxId !== null && l.taxId !== STATE_TAX_ID))
     out.push("A line has a tax other than State Tax.");

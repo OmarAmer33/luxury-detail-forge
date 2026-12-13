@@ -3,6 +3,16 @@ import { useEffect, useState } from "react";
 import { AccountView } from "@/components/owner/AccountView";
 import { supabase } from "@/integrations/supabase/client";
 import { ownerPageHead } from "@/lib/owner/head";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ShopSettings } from "@/components/owner/ShopSettings";
+import { useOnline } from "@/lib/owner/use-online";
+import {
+  ownerAddClosedDay,
+  ownerRemoveClosedDay,
+  ownerSetServiceHold,
+  ownerShopSettings,
+} from "@/lib/owner/shop-settings.functions";
 
 export const Route = createFileRoute("/app/account")({
   head: () =>
@@ -21,6 +31,18 @@ function AccountPage() {
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
   }, []);
+  const online = useOnline();
+  const client = useQueryClient();
+  const load = useServerFn(ownerShopSettings);
+  const setHold = useServerFn(ownerSetServiceHold);
+  const addClosed = useServerFn(ownerAddClosedDay);
+  const removeClosed = useServerFn(ownerRemoveClosedDay);
+  const settings = useQuery({ queryKey: ["owner", "shop-settings"], queryFn: () => load() });
+  // One change at a time; the list is re-read after each so the screen shows what is stored.
+  const change = useMutation({
+    mutationFn: (run: () => Promise<unknown>) => run(),
+    onSettled: () => client.invalidateQueries({ queryKey: ["owner", "shop-settings"] }),
+  });
   const signOut = async () => {
     setBusy(true);
     setError(null);
@@ -41,6 +63,20 @@ function AccountPage() {
       onHelp={() => void navigate({ to: "/app/welcome", search: { next: "/app/account" } })}
       onInstall={() => void navigate({ to: "/app/install" })}
       onSent={() => void navigate({ to: "/app/sent" })}
-    />
+    >
+      <ShopSettings
+        holds={settings.data?.holds ?? []}
+        closed={settings.data?.closed ?? []}
+        status={
+          settings.status === "pending" ? "loading" : settings.status === "error" ? "failed" : "ok"
+        }
+        offline={!online}
+        busy={change.isPending}
+        failed={change.isError ? "That change didn't save. Nothing was changed. Try again." : null}
+        onSetHold={(name, onHold) => change.mutate(() => setHold({ data: { name, onHold } }))}
+        onAddClosed={(day) => change.mutate(() => addClosed({ data: day }))}
+        onRemoveClosed={(date) => change.mutate(() => removeClosed({ data: { date } }))}
+      />
+    </AccountView>
   );
 }

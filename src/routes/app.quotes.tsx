@@ -14,6 +14,12 @@ import { QuotesView } from "@/components/owner/QuotesView";
 import { isBucket, type Bucket } from "@/lib/owner/money";
 import { appStartQuery } from "@/lib/owner/app-start";
 import { ownerWaveBooks, ownerWaveCatalog } from "@/lib/owner/wave.functions";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ownerCloseQuoteRequest,
+  ownerQuoteRequests,
+  ownerShopSettings,
+} from "@/lib/owner/shop-settings.functions";
 
 const WAVE_DOWN = "Couldn't read Wave just now";
 
@@ -52,16 +58,43 @@ function QuotesPage() {
   const books = useQuery({ queryKey: ["owner", "wave-books"], queryFn: () => loadBooks() });
   const catalog = useQuery({ queryKey: ["owner", "wave-catalog"], queryFn: () => loadCatalog() });
   const start = useQuery(appStartQuery);
+  // Website requests for a quote (two-day jobs): no appointment exists for these.
+  const client = useQueryClient();
+  const loadQuoteRequests = useServerFn(ownerQuoteRequests);
+  const loadSettings = useServerFn(ownerShopSettings);
+  const closeRequest = useServerFn(ownerCloseQuoteRequest);
+  const quoteRequests = useQuery({
+    queryKey: ["owner", "quote-requests"],
+    queryFn: () => loadQuoteRequests(),
+  });
+  const settings = useQuery({
+    queryKey: ["owner", "shop-settings"],
+    queryFn: () => loadSettings(),
+  });
+  const putAway = useMutation({
+    mutationFn: (id: string) => closeRequest({ data: { id } }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["owner", "quote-requests"] }),
+  });
   if (
     start.status === "pending" ||
     requests.status === "pending" ||
+    quoteRequests.status === "pending" ||
+    settings.status === "pending" ||
     map.status === "pending" ||
     drafts.status === "pending" ||
     books.status === "pending" ||
     catalog.status === "pending"
   )
     return <p className="mt-10 text-center text-lg">Loading…</p>;
-  if (requests.status === "error" || map.status === "error" || drafts.status === "error")
+  // Without the on-hold list a held service could be quoted, and without the
+  // quote requests someone waiting would be on no screen: say so, show nothing.
+  if (
+    requests.status === "error" ||
+    map.status === "error" ||
+    drafts.status === "error" ||
+    quoteRequests.status === "error" ||
+    settings.status === "error"
+  )
     return (
       <p className="mt-10 text-center text-lg">Couldn't load quotes. Pull down to try again.</p>
     );
@@ -80,11 +113,17 @@ function QuotesPage() {
           search: (previous) => ({ ...previous, ...listSearchParams(next) }),
         })
       }
-      inquiries={requests.data.map(requestToInquiry)}
+      inquiries={[...quoteRequests.data, ...requests.data.map(requestToInquiry)]}
+      holds={settings.data.holds}
+      statedPrices={settings.data.prices}
+      onPutAway={(inquiry) => putAway.mutate(inquiry.id)}
       // Wave holds no car; show the one on the same customer's request when there is one.
       quotes={wave?.ok ? withVehiclesOnFile(wave.quotes, requests.data) : []}
       notes={[
         ...(wave?.ok ? wave.quoteNotes : []),
+        ...(putAway.isError
+          ? ["That request couldn't be taken off the list. It is still here. Try again."]
+          : []),
         ...(start.status === "error"
           ? [
               "Couldn't check the day you started using this app, so accepted quotes are in the list below instead of under Needs you. Pull down to try again.",

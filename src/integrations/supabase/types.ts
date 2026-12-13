@@ -28,6 +28,7 @@ export type Database = {
           gclid: string | null
           hear_about: string | null
           id: string
+          kind: string
           marketing_consent: boolean | null
           name: string
           notes: string | null
@@ -59,6 +60,7 @@ export type Database = {
           gclid?: string | null
           hear_about?: string | null
           id?: string
+          kind?: string
           marketing_consent?: boolean | null
           name: string
           notes?: string | null
@@ -89,6 +91,7 @@ export type Database = {
           gclid?: string | null
           hear_about?: string | null
           id?: string
+          kind?: string
           marketing_consent?: boolean | null
           name?: string
           notes?: string | null
@@ -105,6 +108,31 @@ export type Database = {
           status_updated_by?: string | null
           transactional_consent?: boolean | null
           vehicle?: string
+        }
+        Relationships: []
+      }
+      closed_dates: {
+        Row: {
+          closed_on: string
+          created_at: string
+          every_year: boolean
+          id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_on: string
+          created_at?: string
+          every_year?: boolean
+          id?: string
+          reason?: string
+        }
+        Update: {
+          closed_on?: string
+          created_at?: string
+          every_year?: boolean
+          id?: string
+          reason?: string
         }
         Relationships: []
       }
@@ -702,6 +730,62 @@ export type Database = {
           id?: string
           started_at?: string
           summary?: Json | null
+        }
+        Relationships: []
+      }
+      service_holds: {
+        Row: {
+          changed_at: string
+          match_words: string[]
+          name: string
+          on_hold: boolean
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          match_words: string[]
+          name: string
+          on_hold?: boolean
+          reason: string
+        }
+        Update: {
+          changed_at?: string
+          match_words?: string[]
+          name?: string
+          on_hold?: boolean
+          reason?: string
+        }
+        Relationships: []
+      }
+      stated_prices: {
+        Row: {
+          applies_to: string
+          id: string
+          label: string
+          note: string
+          size: string | null
+          stated_on: string
+          unit_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          applies_to: string
+          id?: string
+          label: string
+          note?: string
+          size?: string | null
+          stated_on: string
+          unit_cents: number
+        }
+        Update: {
+          applies_to?: string
+          id?: string
+          label?: string
+          note?: string
+          size?: string | null
+          stated_on?: string
+          unit_cents?: number
         }
         Relationships: []
       }

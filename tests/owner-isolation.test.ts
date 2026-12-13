@@ -3,7 +3,14 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
-const FORBIDDEN = [/send-booking-email/, /booking-rules/];
+// The website's request-a-quote endpoint writes real lead rows too, so the
+// owner app is kept away from it and from its server module in the same way.
+const FORBIDDEN = [
+  /send-booking-email/,
+  /booking-rules/,
+  /api\/public\/request-quote/,
+  /quote-request\.server/,
+];
 
 function ownerFiles(): string[] {
   const out: string[] = [];

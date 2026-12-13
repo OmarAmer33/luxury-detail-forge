@@ -14,6 +14,7 @@ import {
   type SavedDraft,
 } from "./quote-drafts";
 import { partitionStale } from "@/server/owner/drafts.server";
+import { toHolds } from "./holds";
 
 export const ownerQuoteMap = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -36,7 +37,14 @@ export const ownerPrepareQuoteSend = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    if (sendBlockers(data.lines, data.email).length) return { token: null, sendingEnabled: false };
+    // Services on hold are read here, not taken from the browser: no token is
+    // minted for a quote that carries one, and none if the list can't be read.
+    const held = await context.supabase
+      .from("service_holds")
+      .select("name, match_words, reason, on_hold, changed_at");
+    if (held.error) return { token: null, sendingEnabled: false };
+    if (sendBlockers(data.lines, data.email, toHolds(held.data ?? [])).length)
+      return { token: null, sendingEnabled: false };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const hash = await quoteHash(data.lines, data.email);
     const token = await mintSendToken(dbTokenStore(supabaseAdmin), context.userId, hash);

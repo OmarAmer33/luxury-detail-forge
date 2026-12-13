@@ -299,7 +299,9 @@ export function TodayView({
                     <p className="text-lg break-words">{p.service}</p>
                     <p className="text-base break-words text-section-dark-fg/70">{p.vehicle}</p>
                     <p className="text-base">
-                      Asked for {problemDate(p.date)} at {p.time}
+                      {p.quote
+                        ? "Asked for a quote. No time was picked."
+                        : `Asked for ${problemDate(p.date)} at ${p.time}`}
                     </p>
                     <p className="mt-1 text-base font-semibold">{bookingProblemDetail(p)}</p>
                     <p className="text-sm text-section-dark-fg/60">

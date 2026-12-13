@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { ServiceSeo } from "@/components/site/ServiceSeo";
 
 import img from "@/assets/window-tint.jpg";
+import { TINT_PRICES } from "@/lib/tint-prices";
 
 const faqs = [
   { q: "What's the difference between standard, carbon and ceramic film?", a: "Standard gives the look and privacy. Carbon adds better heat rejection and won't fade purple. Ceramic gives the most heat and UV rejection, zero signal interference and is the no-compromise pick." },
@@ -49,29 +50,7 @@ export const Route = createFileRoute("/window-tint")({
   component: WindowTint,
 });
 
-const pricingMatrix = [
-  {
-    service: "Full Vehicle Tint",
-    subtitle: "All windows, flat pricing regardless of size.",
-    standard: "$300",
-    carbon: "$375",
-    ceramic: "$500",
-  },
-  {
-    service: "Windshield Tint",
-    subtitle: "Front windshield only.",
-    standard: "$160",
-    carbon: "$190",
-    ceramic: "$250",
-  },
-  {
-    service: "Front Windows Only",
-    subtitle: "Two front side windows — for factory-tinted rears.",
-    standard: "$100",
-    carbon: "$150",
-    ceramic: "$250",
-  },
-];
+const pricingMatrix = TINT_PRICES;
 
 function WindowTint() {
   return (

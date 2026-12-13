@@ -1,13 +1,22 @@
 // Shared booking rules — imported by both the /book form and the booking API
 // route so client and server validation can never disagree. Browser-safe.
+import { CLOSED_FLOOR, closedOn, type ClosedDate } from "./closed-dates";
+import { BOOKABLE_SERVICES } from "./services";
 
 export const weekdayTimes = [
-  "9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
-  "12:00 PM", "12:30 PM", "1:00 PM", "1:30 PM", "2:00 PM", "2:30 PM",
+  "9:30 AM",
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "12:30 PM",
+  "1:00 PM",
+  "1:30 PM",
+  "2:00 PM",
+  "2:30 PM",
 ];
-export const saturdayTimes = [
-  "9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM",
-];
+export const saturdayTimes = ["9:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM"];
 
 export const SHOP_TZ = "America/New_York";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,14 +88,21 @@ export function minutesUntil(date: string, time: string, now: Date = new Date())
   return dayDiff(todayInShopTz(now), date) * 1440 + slotMinutes(time) - minutesNowInShopTz(now);
 }
 
-/** Slots for a date that are at least `noticeMin` away. Past dates and Sundays -> []. */
+/**
+ * Slots for a date that are at least `noticeMin` away. Past dates, Sundays and
+ * closed days -> []. `closed` is the shop's editable list of closed days; the
+ * picker (openDays) and the submit check (dateTimeIssues) both go through the
+ * same closedOn, so a day can never be hidden yet still accepted.
+ */
 export function timesFor(
   date: string,
   now: Date = new Date(),
   noticeMin: number = MIN_NOTICE_MINUTES,
+  closed: readonly ClosedDate[] = CLOSED_FLOOR,
 ): string[] {
   const day = weekdayOf(date);
   if (day <= 0) return [];
+  if (closedOn(date, closed)) return [];
   if (dayDiff(todayInShopTz(now), date) < 0) return [];
   return timesForDay(day).filter((t) => minutesUntil(date, t, now) >= noticeMin);
 }
@@ -95,20 +111,26 @@ export function timesFor(
  * Next `span` calendar days from today (shop tz), Sundays removed. A day is
  * dropped when no slot on it meets the minimum notice.
  */
-export function openDays(span = 21, now: Date = new Date()): string[] {
+export function openDays(
+  span = 21,
+  now: Date = new Date(),
+  closed: readonly ClosedDate[] = CLOSED_FLOOR,
+): string[] {
   const today = todayInShopTz(now);
   const out: string[] = [];
   for (let i = 0; i < span; i++) {
     const v = addDays(today, i);
-    if (timesFor(v, now).length > 0) out.push(v);
+    if (timesFor(v, now, MIN_NOTICE_MINUTES, closed).length > 0) out.push(v);
   }
   return out;
 }
 
 export const SUNDAY_MSG = "We're closed Sundays — please pick another day.";
 export const SATURDAY_MSG = "Saturdays we close at 1pm — please pick a morning slot.";
+export const CLOSED_DAY_MSG = "We're closed that day — please pick another day.";
 export const PAST_DATE_MSG = "That date has passed — please pick another day.";
-export const NOTICE_MSG = "That time is less than 4 hours away — please pick a later time or another day.";
+export const NOTICE_MSG =
+  "That time is less than 4 hours away — please pick a later time or another day.";
 
 type Issue = { path: "date" | "time"; message: string };
 
@@ -121,11 +143,13 @@ export function dateTimeIssues(
   time: string,
   now: Date = new Date(),
   noticeMin: number = MIN_NOTICE_MINUTES,
+  closed: readonly ClosedDate[] = CLOSED_FLOOR,
 ): Issue[] {
   if (!date) return [{ path: "date", message: "Pick a date" }];
   const day = weekdayOf(date);
   if (day === -1) return [{ path: "date", message: "Pick a date" }];
   if (day === 0) return [{ path: "date", message: SUNDAY_MSG }];
+  if (closedOn(date, closed)) return [{ path: "date", message: CLOSED_DAY_MSG }];
   if (dayDiff(todayInShopTz(now), date) < 0) return [{ path: "date", message: PAST_DATE_MSG }];
   if (!time) return [{ path: "time", message: "Pick a time" }];
   if (day === 6 && !saturdayTimes.includes(time)) return [{ path: "time", message: SATURDAY_MSG }];
@@ -136,18 +160,16 @@ export function dateTimeIssues(
 
 // ---- Appointment length ----------------------------------------------------
 /**
- * Published durations from the shop's pricing sheet. Only these four are known.
- * These feed the appointment TITLE only ("approx. 3 hrs"). They do NOT set the
- * calendar block length: the CRM calendar allows at most three duration
- * options and has one (30 min), so every appointment is created at
- * CALENDAR_BLOCK_MINUTES and the shop resizes it when confirming.
+ * How long each directly bookable service takes: the owner's own answers, kept
+ * in one list (services.ts). These feed the appointment TITLE only
+ * ("approx. 3 hrs"). They do NOT set the calendar block length: the CRM
+ * calendar allows at most three duration options and has one (30 min), so
+ * every appointment is created at CALENDAR_BLOCK_MINUTES and the shop sets the
+ * real length when confirming.
  */
-export const SERVICE_DURATION_MINUTES: Record<string, number> = {
-  "Full Detail": 180,
-  "Interior Detail": 90,
-  "Exterior Detail": 90,
-  "VIP Detail (Top Tier)": 240,
-};
+export const SERVICE_DURATION_MINUTES: Record<string, number> = Object.fromEntries(
+  BOOKABLE_SERVICES.flatMap((s) => (s.minutes ? [[s.name, s.minutes] as const] : [])),
+);
 /** Fallback for services with no published duration; titled "(duration TBD)". */
 export const DEFAULT_DURATION_MINUTES = 30;
 /** Every CRM appointment is this long, whatever the service (calendar's only option). */
@@ -186,9 +208,16 @@ function offsetAt(instantMs: number): string {
   // Fallback: compare the zone's wall clock with UTC for the same instant.
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
-      timeZone: SHOP_TZ, hourCycle: "h23", year: "numeric", month: "2-digit",
-      day: "2-digit", hour: "2-digit", minute: "2-digit",
-    }).formatToParts(new Date(instantMs)).map((x) => [x.type, x.value]),
+      timeZone: SHOP_TZ,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+      .formatToParts(new Date(instantMs))
+      .map((x) => [x.type, x.value]),
   );
   const wall = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
   const diff = Math.round((wall - Math.floor(instantMs / 60000) * 60000) / 60000);

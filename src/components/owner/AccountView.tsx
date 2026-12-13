@@ -11,7 +11,10 @@ export function AccountView({
   onHelp,
   onInstall,
   onSent,
+  children,
 }: {
+  /** Shop settings (services on hold, closed days), shown under the account buttons. */
+  children?: React.ReactNode;
   email: string | null;
   demo?: boolean;
   busy?: boolean;
@@ -26,7 +29,9 @@ export function AccountView({
       <header>
         <CircleUserRound className="h-10 w-10 text-star-gold" aria-hidden />
         <h1 className="mt-3 text-3xl font-bold">Account</h1>
-        <p className="mt-2 text-base text-section-dark-fg/70">Account, help and app information.</p>
+        <p className="mt-2 text-base text-section-dark-fg/70">
+          Account, shop settings, help and app information.
+        </p>
       </header>
       <section
         className="rounded-2xl border-2 border-border-dark p-4"
@@ -63,6 +68,7 @@ export function AccountView({
           </BigButton>
         )}
       </div>
+      {children}
       {error && (
         <p role="alert" className="text-base text-red-soft">
           {error}

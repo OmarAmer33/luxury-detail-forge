@@ -1,5 +1,6 @@
 // How long a confirmed job takes, and the real end time it gives the appointment.
 import { addDays, closingMinutes, nyInstant, nyWall } from "./time";
+import { LARGE_VEHICLE_EXTRA_MINUTES, findService } from "@/lib/services";
 
 export type DurationChoice =
   | { kind: "hours"; hours: number }
@@ -44,4 +45,21 @@ export function parseCustomHours(v: string): number | null {
   const n = Number(v.trim());
   if (!Number.isFinite(n) || n <= 0 || n > 72) return null;
   return Math.round(n * 2) / 2 || null;
+}
+
+/**
+ * What he told us this service usually takes, said above the length chips when
+ * he confirms. A reminder only: nothing is picked for him, because the real
+ * length is his call each time. Null when the service isn't one of the listed ones.
+ */
+export function usualLength(service: string): string | null {
+  const s = findService(service);
+  if (!s) return null;
+  if (s.minutes)
+    return `${s.name} usually takes ${s.length}. Huge SUV: add ${LARGE_VEHICLE_EXTRA_MINUTES / 60} hour.`;
+  if (s.kind === "quote")
+    return s.length === "2 days or more"
+      ? `${s.name} takes 2 days or more. Agree the days with the customer before confirming.`
+      : `${s.name} has no fixed length. Pick what this job needs.`;
+  return null;
 }

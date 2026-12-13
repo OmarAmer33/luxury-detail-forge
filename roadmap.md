@@ -53,9 +53,19 @@
 - [ ] Waits on Derrick: which Wave account card payments land in (left unset; the payment screen says so).
 - [ ] Waits on Omar: whether Money's "Gone quiet — chase" row should also lose its dollar figure.
 
-## Logged for later (not started)
+## Derrick's answers (13 Dec)
 
-- [ ] Waits on Omar's go-ahead: the website booking form's date picker closes Sundays but knows no holidays, so it offers 24, 25 and 26 December and will offer New Year's Day. Nobody should be able to request Christmas Day. Needs the list of closed days from Derrick; touches the live booking form, so it is its own change.
+- [x] Service lengths: ceramic 4h, tint 2h, the known four kept; huge-SUV extra hour said when confirming.
+- [x] Paintless Dent Removal on hold: named with its reason, blocks quotes, switched back on in Account.
+- [x] Booked vs quoted: PPF, vinyl wrap and paint correction are a quote request with no slot; the form says why.
+- [x] Closed days: editable list (Account), seeded 25 Dec and 1 Jan; the booking endpoint checks it.
+- [x] Booking outcomes: recording works since the 10 Dec publish; a later row with no outcome now shows as a problem.
+- [x] Confirmed prices and the website's tint prices offered as buttons in the quote builder.
+- [ ] Waits on Omar: publish. None of this is live until then (the closed-days list is already in the database, unused by the live form).
+- [ ] Waits on Derrick: is ceramic the same price for every size; is powder coat $160 per rim or per set; should "Not sure" still book a slot.
+- [ ] Waits on Omar: the home page still lists Paintless Dent Removal under "Also we do".
+- [ ] Waits on Omar: 3 old website requests for quote-only work (2 paint correction, 1 vinyl wrap) still sit unconfirmed in 30-minute slots that have passed.
+- [ ] Not built: a text to the shop's phone for a quote request (email and the app only), and the customer "we got your request" text for quote requests.
 
 ## Publishing (only on an explicit instruction)
 
