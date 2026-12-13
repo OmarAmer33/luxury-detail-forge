@@ -3,6 +3,7 @@
 // only when he taps Send. ESLint and tests/owner-inbox.test.ts forbid every
 // other import, so no webhook, scheduled job or automation can reach it.
 import { cleanReply } from "@/lib/owner/inbox";
+import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
 import { CONVERSATIONS_VERSION } from "./crm.server";
 import { repliesSendingEnabled } from "./reply-switch.server";
 
@@ -11,7 +12,10 @@ const BASE = "https://services.leadconnectorhq.com";
 
 export type ReplyResult =
   | { sent: true }
-  | { sent: false; reason: "disabled" | "empty" | "no_contact" | "no_access" | "failed" };
+  | {
+      sent: false;
+      reason: "disabled" | "empty" | "no_contact" | "no_access" | "held_back" | "failed";
+    };
 
 export async function sendReply(
   token: string,
@@ -49,12 +53,14 @@ export async function sendReply(
   }
   if (typeof contactId !== "string" || !contactId) return { sent: false, reason: "no_contact" };
   // Exactly one send attempt; never retried, so a text can never go twice.
-  const res = await fetch(`${BASE}/conversations/messages`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ type: "SMS", contactId, message }),
-    signal: AbortSignal.timeout(10000),
+  const pass = await clearSms({
+    kind: "inbox_reply",
+    contactId,
+    token,
+    ref: input.conversationId,
   });
+  if (isRefused(pass)) return { sent: false, reason: "held_back" };
+  const res = await postSms(pass, { message, timeoutMs: 10000 });
   if (!res.ok) {
     console.error(`[owner][inbox] send -> ${res.status}: ${await res.text().catch(() => "")}`);
     return { sent: false, reason: refused(res.status) ? "no_access" : "failed" };

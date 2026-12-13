@@ -511,6 +511,38 @@ function DemoPage() {
                 quotes={empty ? [] : quotes}
                 startedAt={demoStart}
                 bookingProblems={day === "trouble" ? bookingProblems : []}
+                {...(day === "trouble"
+                  ? {
+                      sendList: {
+                        on: true,
+                        phones: 1,
+                        emails: 1,
+                        unreadable: 0,
+                        refusals: [
+                          {
+                            id: "demo-held-1",
+                            kind: "customer_text:confirmed",
+                            channel: "sms" as const,
+                            destination: "(555) 010-4471",
+                            reason: "not_listed",
+                            firstAt: new Date(checkedAt - 20 * 60_000).toISOString(),
+                            lastAt: new Date(checkedAt - 20 * 60_000).toISOString(),
+                            times: 1,
+                          },
+                          {
+                            id: "demo-held-2",
+                            kind: "booking_shop_email",
+                            channel: "email" as const,
+                            destination: "shop@example.com",
+                            reason: "not_listed",
+                            firstAt: new Date(checkedAt - 3 * 3_600_000).toISOString(),
+                            lastAt: new Date(checkedAt - 45 * 60_000).toISOString(),
+                            times: 2,
+                          },
+                        ],
+                      },
+                    }
+                  : {})}
                 fetchedAt={checkedAt}
                 status="success"
                 offline={!online}

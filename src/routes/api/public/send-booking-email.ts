@@ -566,22 +566,23 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
   <p style="margin:0;white-space:pre-wrap;font-size:14px;">${escapeHtml(d.notes || "—")}</p>
 </body></html>`;
 
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            signal: AbortSignal.timeout(4000),
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
-            },
-            body: JSON.stringify({
+          // Leaves through the send gate, like every text and email.
+          const { isRefused, sendEmail } = await import("@/server/outbound/send-gate.server");
+          const res = await sendEmail({
+            kind: "booking_shop_email",
+            apiKey,
+            timeoutMs: 4000,
+            ref: bookingId,
+            payload: {
               from: "Top Elite Auto <bookings@mail.topeliteauto.com>",
               to: ["topeliteauto01@gmail.com"],
               reply_to: d.email,
               subject,
               text: textBody,
               html: htmlBody,
-            }),
+            },
           });
+          if (isRefused(res)) throw new Error(`held back: ${res.reason}`);
 
           if (!res.ok) {
             const errorBody = await res.text();

@@ -16,8 +16,10 @@ export const Route = createFileRoute("/api/public/health")({
           const { waveHealthState } = await import("@/lib/owner/wave-health");
           const row = await readWaveHealth();
           const state = waveHealthState(row, Date.now());
+          // Whether the send allow-list is set on this server: on or off, never its contents.
+          const { sendListState } = await import("@/server/outbound/send-refusals.server");
           return Response.json(
-            { wave: { state, ...(row ?? {}) } },
+            { wave: { state, ...(row ?? {}) }, sendList: sendListState().on ? "on" : "off" },
             { status: state === "ok" ? 200 : 503, headers },
           );
         } catch (err) {

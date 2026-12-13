@@ -360,18 +360,13 @@ test("only four files may reach the customer text module", () => {
     )
     .map((f) => f.slice(ROOT.length + 1));
   expect(runners).toEqual(["src/server/schedule/scheduled-run.server.ts"]);
-  // And no other file posts a message to a customer's conversation.
+  // And no file posts a message to a conversation except the send gate, which
+  // every text now leaves through (tests/send-allowlist.test.ts).
   const posters = sourceFiles(join(ROOT, "src"))
     .filter((f) => readFileSync(f, "utf8").includes("/conversations/messages"))
     .map((f) => f.slice(ROOT.length + 1))
     .sort();
-  expect(posters).toEqual([
-    "src/server/booking/owner-sms.server.ts",
-    "src/server/messaging/customer-sms.server.ts",
-    // Texts to the owner himself, never to a customer (tests/owner-nudges.test.tsx).
-    "src/server/nudges/owner-nudge-send.server.ts",
-    "src/server/owner/inbox-send.server.ts",
-  ]);
+  expect(posters).toEqual(["src/server/outbound/send-gate.server.ts"]);
   const eslint = readFileSync(join(ROOT, "eslint.config.js"), "utf8");
   expect(eslint).toContain("**/customer-sms.server");
 });

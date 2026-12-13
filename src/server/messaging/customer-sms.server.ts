@@ -9,9 +9,8 @@
 // cannot be recorded is not sent.
 import { bodyProblem, type MessageKind } from "@/lib/messaging/customer-messages";
 import { hasTextConsent, lastTen, type ConsentRow } from "@/lib/messaging/consent";
+import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
 
-const BASE = "https://services.leadconnectorhq.com";
-const CONVERSATIONS_VERSION = "2021-04-15";
 /** The shop's messaging number every customer text is sent from. */
 export const CUSTOMER_SMS_FROM = "+19083410202";
 export const CUSTOMER_SMS_TIMEOUT_MS = 4000;
@@ -30,6 +29,7 @@ export type TextOutcome =
         | "no_contact"
         | "no_consent"
         | "bad_body"
+        | "held_back"
         | "already_sent"
         | "already_tried"
         | "not_recorded"
@@ -116,6 +116,16 @@ export async function sendCustomerText(req: TextRequest, store?: TextStore): Pro
         : req.consent === true;
     if (!consent) return { sent: false, reason: "no_consent" };
 
+    // The send gate, before anything is recorded: a refusal is not a try, so
+    // the same text can still go once the list allows it.
+    const pass = await clearSms({
+      kind: `customer_text:${req.kind}`,
+      contactId: req.contactId,
+      token: req.token,
+      ref: req.dedupeKey,
+    });
+    if (isRefused(pass)) return { sent: false, reason: "held_back" };
+
     const claimed = await db.claim({
       kind: req.kind,
       dedupe_key: req.dedupeKey,
@@ -134,21 +144,10 @@ export async function sendCustomerText(req: TextRequest, store?: TextStore): Pro
     // Exactly one attempt.
     let failure: string | null = null;
     try {
-      const res = await fetch(`${BASE}/conversations/messages`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${req.token}`,
-          Version: CONVERSATIONS_VERSION,
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "SMS",
-          contactId: req.contactId,
-          fromNumber: CUSTOMER_SMS_FROM,
-          message: req.body,
-        }),
-        signal: AbortSignal.timeout(CUSTOMER_SMS_TIMEOUT_MS),
+      const res = await postSms(pass, {
+        fromNumber: CUSTOMER_SMS_FROM,
+        message: req.body,
+        timeoutMs: CUSTOMER_SMS_TIMEOUT_MS,
       });
       if (!res.ok) {
         failure = `rejected (${res.status})`;

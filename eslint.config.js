@@ -18,6 +18,16 @@ const dashboardSecret = {
     "Read the owner app's CRM secret only through dashboardToken() in crm-token.server.ts; the booking form never uses it.",
 };
 
+// Texts and emails leave through src/server/outbound/send-gate.server.ts and
+// nowhere else, so the send allow-list cannot be skipped. The provider
+// addresses (and Wave's own "send" mutations) may not appear in any other file.
+const PROVIDER_SEND = "conversations\\/messages|api\\.resend\\.com|\\b(estimate|invoice)Send\\b";
+const providerSend = {
+  selector: `Literal[value=/${PROVIDER_SEND}/], TemplateElement[value.raw=/${PROVIDER_SEND}/]`,
+  message:
+    "Only src/server/outbound/send-gate.server.ts may call a message provider. Send through clearSms/postSms or sendEmail there (see AGENTS.md).",
+};
+
 export default tseslint.config(
   { ignores: ["dist", ".output", ".vinxi", ".oj-cache"] },
   {
@@ -277,17 +287,22 @@ export default tseslint.config(
       "src/routes/api/public/request-quote.ts",
       "src/server/owner/crm-token.server.ts",
     ],
-    rules: { "no-restricted-syntax": ["error", bookingSecret, dashboardSecret] },
+    rules: { "no-restricted-syntax": ["error", bookingSecret, dashboardSecret, providerSend] },
   },
   {
     files: [
       "src/routes/api/public/send-booking-email.ts",
       "src/routes/api/public/request-quote.ts",
     ],
-    rules: { "no-restricted-syntax": ["error", dashboardSecret] },
+    rules: { "no-restricted-syntax": ["error", dashboardSecret, providerSend] },
   },
   {
     files: ["src/server/owner/crm-token.server.ts"],
-    rules: { "no-restricted-syntax": ["error", bookingSecret] },
+    rules: { "no-restricted-syntax": ["error", bookingSecret, providerSend] },
+  },
+  {
+    // The send gate itself: the one file that may name a message provider.
+    files: ["src/server/outbound/send-gate.server.ts"],
+    rules: { "no-restricted-syntax": ["error", bookingSecret, dashboardSecret] },
   },
 );

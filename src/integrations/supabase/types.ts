@@ -733,6 +733,43 @@ export type Database = {
         }
         Relationships: []
       }
+      send_refusals: {
+        Row: {
+          channel: string
+          destination: string
+          first_at: string
+          id: string
+          kind: string
+          last_at: string
+          reason: string
+          ref: string
+          times: number
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          destination: string
+          first_at?: string
+          id?: string
+          kind: string
+          last_at?: string
+          reason: string
+          ref?: string
+          times?: number
+        }
+        Update: {
+          channel?: string
+          destination?: string
+          first_at?: string
+          id?: string
+          kind?: string
+          last_at?: string
+          reason?: string
+          ref?: string
+          times?: number
+        }
+        Relationships: []
+      }
       service_holds: {
         Row: {
           changed_at: string
@@ -945,6 +982,16 @@ export type Database = {
     Functions: {
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_support_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      note_send_refusal: {
+        Args: {
+          p_channel: string
+          p_destination: string
+          p_kind: string
+          p_reason: string
+          p_ref: string
+        }
+        Returns: undefined
+      }
       owner_app_started_at: {
         Args: Record<PropertyKey, never>
         Returns: string

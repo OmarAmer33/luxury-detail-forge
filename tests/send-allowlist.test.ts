@@ -1,0 +1,652 @@
+// The send allow-list (SEND_ALLOWLIST). Offline: nothing here reaches a
+// provider. Three things are held:
+//   1. the rule: set = only listed destinations; unset = exactly as before
+//   2. a refusal is recorded, never silent
+//   3. the fence: nothing can reach a message provider except through
+//      src/server/outbound/send-gate.server.ts
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+mock.module("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: unknown) => options,
+}));
+// A stand-in database: every write is noted, nothing is stored.
+const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
+function table(): unknown {
+  const p: unknown = new Proxy(() => undefined, {
+    get(_t, prop) {
+      if (prop === "then") return (ok: (v: unknown) => unknown) => ok({ data: [], error: null });
+      return () => p;
+    },
+  });
+  return p;
+}
+mock.module("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    from: () => table(),
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      rpcs.push({ fn, args });
+      return { abortSignal: async () => ({ error: null }) };
+    },
+  },
+}));
+
+import {
+  emailAllowed,
+  parseAllowlist,
+  phoneAllowed,
+  sendListLine,
+} from "../src/lib/messaging/send-allowlist";
+import { bodyProblem } from "../src/lib/messaging/customer-messages";
+import {
+  clearEmail,
+  clearSms,
+  isRefused,
+  postSms,
+  sendEmail,
+  type GateEnv,
+  type RefusalRecord,
+  type SmsPass,
+} from "../src/server/outbound/send-gate.server";
+import { sendOwnerBookingSms } from "../src/server/booking/owner-sms.server";
+// eslint-disable-next-line no-restricted-imports -- the gate's own test of every send path
+import { sendCustomerText } from "../src/server/messaging/customer-sms.server";
+import { sendOwnerNudge } from "../src/server/nudges/owner-nudge-send.server";
+// eslint-disable-next-line no-restricted-imports -- the gate's own test of every send path
+import { sendReply } from "../src/server/owner/inbox-send.server";
+// eslint-disable-next-line no-restricted-imports -- the gate's own test of every send path
+import { sendQuote } from "../src/server/owner/quote-send.server";
+import { handleQuoteRequest } from "../src/server/booking/quote-request.server";
+import type { Nudge } from "../src/lib/owner/nudges";
+
+const SMS_URL = "https://services.leadconnectorhq.com/conversations/messages";
+const EMAIL_URL = "https://api.resend.com/emails";
+const LIVE = "topeliteauto.com";
+const realFetch = globalThis.fetch;
+const env = { ...process.env };
+
+/** A provider stand-in. The contact record carries `phone`; everything else answers ok. */
+function fakeProviders(phone: string | null = "+12015550100") {
+  const calls: { url: string; method: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({
+      url,
+      method: init?.method ?? "GET",
+      body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {},
+    });
+    if (init?.method !== "POST" && /\/contacts\/[^/]+$/.test(url))
+      return Response.json({ contact: { phone } });
+    if (/\/conversations\/[^/]+$/.test(url)) return Response.json({ contactId: "contact-1" });
+    if (url.endsWith("/contacts/upsert")) return Response.json({ contact: { id: "c1" } });
+    return Response.json({ id: "ok" });
+  }) as typeof fetch;
+  return {
+    calls,
+    texts: () => calls.filter((c) => c.url === SMS_URL),
+    emails: () => calls.filter((c) => c.url === EMAIL_URL),
+    lookups: () => calls.filter((c) => c.method === "GET" && /\/contacts\/[^/]+$/.test(c.url)),
+  };
+}
+/** The gate with its list, lookup and record all given, so nothing real is touched. */
+function gate(allowlist: string | undefined, phone: string | null = "+12015550100") {
+  const recorded: RefusalRecord[] = [];
+  let lookups = 0;
+  const e: GateEnv = {
+    allowlist,
+    lookup: async () => {
+      lookups += 1;
+      return phone;
+    },
+    record: async (r) => {
+      recorded.push(r);
+    },
+  };
+  return { e, recorded, lookups: () => lookups };
+}
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  process.env = { ...env };
+  rpcs.length = 0;
+});
+
+describe("reading the list", () => {
+  test("unset, empty or only commas and spaces is no list at all", () => {
+    for (const raw of [undefined, null, "", "   ", " , ,, "])
+      expect(parseAllowlist(raw)).toBeNull();
+  });
+  test("phones and emails are told apart; an entry that is neither allows nobody", () => {
+    const list = parseAllowlist(" (201) 555-0100 , Omar@Example.com ,12345, ")!;
+    expect([...list.phones]).toEqual(["2015550100"]);
+    expect([...list.emails]).toEqual(["omar@example.com"]);
+    expect(list.unreadable).toBe(1);
+    // A list that is set but unreadable is still a list: it lets nothing through.
+    const junk = parseAllowlist("12345")!;
+    expect(phoneAllowed(junk, "12345")).toBe(false);
+  });
+  test("a number matches on its last ten digits, whatever the formatting", () => {
+    const list = parseAllowlist("+1 (201) 555-0100")!;
+    for (const n of [
+      "2015550100",
+      "201-555-0100",
+      "(201) 555 0100",
+      "+12015550100",
+      "1.201.555.0100",
+    ])
+      expect(phoneAllowed(list, n)).toBe(true);
+    for (const n of ["2015550101", "5550100", "", null, undefined])
+      expect(phoneAllowed(list, n)).toBe(false);
+  });
+  test("an email matches trimmed and whatever its case", () => {
+    const list = parseAllowlist("Shop@TopEliteAuto.com")!;
+    for (const a of ["shop@topeliteauto.com", "SHOP@TOPELITEAUTO.COM", "  Shop@topeliteauto.com "])
+      expect(emailAllowed(list, a)).toBe(true);
+    expect(emailAllowed(list, "other@topeliteauto.com")).toBe(false);
+    expect(emailAllowed(list, "")).toBe(false);
+  });
+});
+
+describe("texts through the gate", () => {
+  const req = { kind: "test", contactId: "contact-1", token: "t", ref: "r1" };
+
+  test("list set, number on it: sends", async () => {
+    const p = fakeProviders();
+    const g = gate("201-555-0100");
+    const pass = await clearSms(req, g.e);
+    expect(isRefused(pass)).toBe(false);
+    await postSms(pass as SmsPass, { message: "hi", fromNumber: "+19083410202", timeoutMs: 1000 });
+    expect(p.texts()).toHaveLength(1);
+    expect(p.texts()[0]!.body).toEqual({
+      type: "SMS",
+      contactId: "contact-1",
+      fromNumber: "+19083410202",
+      message: "hi",
+    });
+    expect(g.recorded).toEqual([]);
+  });
+
+  test("list set, number off it: refused before the provider, and recorded", async () => {
+    const p = fakeProviders();
+    const g = gate("9085550000", "+12015550100");
+    const out = await clearSms(req, g.e);
+    expect(out).toEqual({ refused: true, reason: "not_listed", destination: "+12015550100" });
+    expect(p.calls).toHaveLength(0);
+    expect(g.recorded).toEqual([
+      {
+        kind: "test",
+        channel: "sms",
+        destination: "+12015550100",
+        reason: "not_listed",
+        ref: "r1",
+      },
+    ]);
+  });
+
+  test("list unset: sends, with no lookup and no record, exactly as before", async () => {
+    for (const raw of [undefined, "", "  "]) {
+      const p = fakeProviders();
+      const g = gate(raw);
+      const pass = await clearSms(req, g.e);
+      await postSms(pass as SmsPass, { message: "hi", timeoutMs: 1000 });
+      expect(g.lookups()).toBe(0);
+      expect(g.recorded).toEqual([]);
+      expect(p.calls).toHaveLength(1);
+      expect(p.calls[0]!.url).toBe(SMS_URL);
+      // No fromNumber given, none sent: the reply path's body is unchanged.
+      expect(p.calls[0]!.body).toEqual({ type: "SMS", contactId: "contact-1", message: "hi" });
+    }
+  });
+
+  test("the list entry and the contact's number in different formats still match", async () => {
+    fakeProviders();
+    const g = gate("+1 (201) 555-0100", "201.555.0100");
+    expect(isRefused(await clearSms(req, g.e))).toBe(false);
+  });
+
+  test("a number that can't be read is refused and recorded, never assumed", async () => {
+    const p = fakeProviders();
+    const none = gate("2015550100", null);
+    expect(await clearSms(req, none.e)).toMatchObject({ refused: true, reason: "no_number" });
+    const broken = gate("2015550100");
+    broken.e.lookup = async () => {
+      throw new Error("403");
+    };
+    expect(await clearSms(req, broken.e)).toMatchObject({ refused: true, reason: "unchecked" });
+    expect(none.recorded[0]).toMatchObject({ destination: "contact contact-1" });
+    expect(broken.recorded[0]).toMatchObject({ reason: "unchecked" });
+    expect(p.calls).toHaveLength(0);
+  });
+
+  test("a text cannot be posted without being cleared, and a clearance works once", async () => {
+    const p = fakeProviders();
+    const forged: SmsPass = { contactId: "contact-1", token: "t" };
+    expect(postSms(forged, { message: "hi", timeoutMs: 1000 })).rejects.toThrow("not cleared");
+    const pass = (await clearSms(req, gate(undefined).e)) as SmsPass;
+    await postSms(pass, { message: "hi", timeoutMs: 1000 });
+    expect(postSms(pass, { message: "hi", timeoutMs: 1000 })).rejects.toThrow("not cleared");
+    expect(p.texts()).toHaveLength(1);
+  });
+});
+
+describe("emails through the gate", () => {
+  const payload = {
+    from: "Top Elite Auto <bookings@mail.topeliteauto.com>",
+    to: ["topeliteauto01@gmail.com"],
+    subject: "s",
+    text: "t",
+    html: "<p>t</p>",
+  };
+  const req = { kind: "test_email", apiKey: "k", payload, timeoutMs: 1000, ref: "b1" };
+
+  test("list set, address on it in a different case: sends", async () => {
+    const p = fakeProviders();
+    const g = gate("TopEliteAuto01@Gmail.com");
+    const res = await sendEmail(req, g.e);
+    expect(isRefused(res)).toBe(false);
+    expect(p.emails()).toHaveLength(1);
+    expect(p.emails()[0]!.body).toEqual(payload);
+    expect(g.recorded).toEqual([]);
+  });
+
+  test("list set, address off it: refused before the provider, and recorded", async () => {
+    const p = fakeProviders();
+    const g = gate("someone@example.com, 2015550100");
+    expect(await sendEmail(req, g.e)).toEqual({
+      refused: true,
+      reason: "not_listed",
+      destination: "topeliteauto01@gmail.com",
+    });
+    expect(p.calls).toHaveLength(0);
+    expect(g.recorded).toEqual([
+      {
+        kind: "test_email",
+        channel: "email",
+        destination: "topeliteauto01@gmail.com",
+        reason: "not_listed",
+        ref: "b1",
+      },
+    ]);
+  });
+
+  test("list unset: sends, nothing recorded", async () => {
+    const p = fakeProviders();
+    const g = gate(undefined);
+    expect(isRefused(await sendEmail(req, g.e))).toBe(false);
+    expect(p.emails()).toHaveLength(1);
+    expect(g.recorded).toEqual([]);
+  });
+
+  test("one address off the list holds the whole email back, copies included", async () => {
+    const p = fakeProviders();
+    const g = gate("topeliteauto01@gmail.com");
+    const out = await sendEmail(
+      { ...req, payload: { ...payload, cc: ["stranger@example.com"] } },
+      g.e,
+    );
+    expect(out).toMatchObject({ refused: true, destination: "stranger@example.com" });
+    expect(p.calls).toHaveLength(0);
+    expect(await clearEmail({ kind: "quote", to: ["topeliteauto01@gmail.com"] }, g.e)).toEqual({
+      refused: false,
+    });
+  });
+});
+
+// The real send paths, with the list read from the environment as it is on a
+// server, and the refusal written the real way.
+describe("every send path obeys the list", () => {
+  const body = "Top Elite Auto: your Full Detail is booked. Questions? Call (908) 293-3934.";
+  const nudge = {
+    itemKey: "request:a1",
+    rule: "request_waiting",
+    dedupeKey: "request:a1:1",
+    about: "Jane",
+    body: "A request is waiting.",
+    rank: 1,
+    at: 0,
+  } as unknown as Nudge;
+  const store = () => {
+    const log: string[] = [];
+    return {
+      log,
+      s: {
+        consentRows: async () => [],
+        claim: async () => {
+          log.push("claim");
+          return "claimed" as const;
+        },
+        finish: async () => {
+          log.push("finish");
+        },
+      },
+    };
+  };
+  const text = {
+    kind: "confirmed" as const,
+    dedupeKey: "confirmed:a1",
+    contactId: "contact-1",
+    recipientName: "Jane Smith",
+    recipientPhone: "(201) 555-0100",
+    body,
+    consent: true as const,
+    flag: "true",
+    host: LIVE,
+    token: "t",
+  };
+  const quoteReq = {
+    name: "Offline Test",
+    phone: "2025550100",
+    email: "offline@example.com",
+    vehicle: "2024 Test Truck",
+    condition: "Good",
+    service: "Vinyl Wrap",
+    hearAbout: "",
+    notes: "",
+    gclid: "",
+    marketingConsent: false,
+    transactionalConsent: true,
+  };
+  const quoteDeps = (outcomes: Record<string, unknown>[]) => ({
+    fetch: ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a)) as typeof fetch,
+    crmToken: "offline",
+    emailKey: "offline",
+    newId: () => "00000000-0000-4000-8000-000000000001",
+    now: () => new Date("2026-12-14T15:00:00Z"),
+    save: async () => true,
+    record: async (_id: string, o: Record<string, unknown>) => {
+      outcomes.push(o);
+      return true;
+    },
+  });
+
+  test("the body used here is one the text module accepts", () =>
+    expect(bodyProblem(body)).toBeNull());
+
+  test("list set and nobody on it: every path is held back, recorded, and no provider is called", async () => {
+    process.env["SEND_ALLOWLIST"] = "9085550000, tester@example.com";
+    const p = fakeProviders("+12015550100");
+
+    expect(
+      await sendOwnerBookingSms(
+        {
+          name: "Jane",
+          vehicle: "BMW",
+          service: "Full Detail",
+          date: "2026-12-14",
+          time: "10:00 AM",
+        },
+        { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+      ),
+    ).toEqual({ sent: false, failure: "held back: not_listed" });
+
+    const c = store();
+    expect(await sendCustomerText(text, c.s)).toEqual({ sent: false, reason: "held_back" });
+    // Nothing was written about the text: a refusal is not a try.
+    expect(c.log).toEqual([]);
+
+    const claims: unknown[] = [];
+    expect(
+      await sendOwnerNudge(
+        nudge,
+        { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+        {
+          claim: async (row) => {
+            claims.push(row);
+            return "claimed";
+          },
+          finish: async () => undefined,
+        },
+      ),
+    ).toEqual({ sent: false, reason: "held_back" });
+    expect(claims).toEqual([]);
+
+    expect(
+      await sendReply("t", {
+        conversationId: "conv-1",
+        message: "On my way",
+        flag: "true",
+        host: LIVE,
+      }),
+    ).toEqual({ sent: false, reason: "held_back" });
+
+    const outcomes: Record<string, unknown>[] = [];
+    const q = await handleQuoteRequest(quoteReq, quoteDeps(outcomes) as never);
+    expect(q).toMatchObject({ saved: true, emailSent: false });
+    expect(outcomes[0]).toMatchObject({
+      email_sent: false,
+      email_failure: "email held back: not_listed",
+    });
+
+    let used = 0;
+    expect(
+      await sendQuote({
+        store: {
+          consume: async () => {
+            used += 1;
+            return true;
+          },
+        } as never,
+        ownerId: "o",
+        token: "tok",
+        lines: [],
+        email: "customer@example.com",
+        flag: "true",
+        host: LIVE,
+      }),
+    ).toMatchObject({ sent: false });
+    // (An empty quote is blocked before the gate; the gate's own check is in the fence below.)
+    expect(used).toBe(0);
+
+    // Not one text and not one email reached a provider.
+    expect(p.texts()).toEqual([]);
+    expect(p.emails()).toEqual([]);
+    // Every refusal was written down, with who it was for and why.
+    const noted = rpcs.filter((r) => r.fn === "note_send_refusal").map((r) => r.args);
+    expect(noted.map((n) => n["p_kind"])).toEqual([
+      "owner_booking_text",
+      "customer_text:confirmed",
+      "owner_nudge",
+      "inbox_reply",
+      "quote_request_shop_email",
+    ]);
+    for (const n of noted) expect(n["p_reason"]).toBe("not_listed");
+    expect(noted[0]!["p_destination"]).toBe("+12015550100");
+    expect(noted[4]!["p_destination"]).toBe("topeliteauto01@gmail.com");
+  });
+
+  test("list set and the destinations on it: every path sends, nothing is recorded", async () => {
+    process.env["SEND_ALLOWLIST"] = "(201) 555-0100, TOPELITEAUTO01@gmail.com";
+    const p = fakeProviders("+12015550100");
+    expect(
+      await sendOwnerBookingSms(
+        {
+          name: "Jane",
+          vehicle: "BMW",
+          service: "Full Detail",
+          date: "2026-12-14",
+          time: "10:00 AM",
+        },
+        { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+      ),
+    ).toEqual({ sent: true, failure: null });
+    expect(await sendCustomerText(text, store().s)).toEqual({ sent: true, body });
+    expect(
+      await sendOwnerNudge(
+        nudge,
+        { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+        { claim: async () => "claimed", finish: async () => undefined },
+      ),
+    ).toEqual({ sent: true });
+    expect(
+      await sendReply("t", {
+        conversationId: "conv-1",
+        message: "On my way",
+        flag: "true",
+        host: LIVE,
+      }),
+    ).toEqual({ sent: true });
+    expect(await handleQuoteRequest(quoteReq, quoteDeps([]) as never)).toMatchObject({
+      emailSent: true,
+    });
+    expect(p.texts()).toHaveLength(4);
+    expect(p.emails()).toHaveLength(1);
+    expect(rpcs).toEqual([]);
+  });
+
+  test("list unset: every path sends as before, with no extra lookup and nothing recorded", async () => {
+    delete process.env["SEND_ALLOWLIST"];
+    const p = fakeProviders();
+    await sendOwnerBookingSms(
+      {
+        name: "Jane",
+        vehicle: "BMW",
+        service: "Full Detail",
+        date: "2026-12-14",
+        time: "10:00 AM",
+      },
+      { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+    );
+    await sendCustomerText(text, store().s);
+    await sendOwnerNudge(
+      nudge,
+      { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" },
+      { claim: async () => "claimed", finish: async () => undefined },
+    );
+    await sendReply("t", {
+      conversationId: "conv-1",
+      message: "On my way",
+      flag: "true",
+      host: LIVE,
+    });
+    await handleQuoteRequest(quoteReq, quoteDeps([]) as never);
+    expect(p.texts()).toHaveLength(4);
+    expect(p.emails()).toHaveLength(1);
+    expect(p.lookups()).toEqual([]);
+    expect(rpcs).toEqual([]);
+  });
+});
+
+describe("what the shop app says", () => {
+  const refusal = {
+    id: "1",
+    kind: "inbox_reply",
+    channel: "sms" as const,
+    destination: "+12015550100",
+    reason: "not_listed",
+    firstAt: "",
+    lastAt: "",
+    times: 1,
+  };
+  test("off with nothing held back: nothing is said", () => {
+    expect(
+      sendListLine({ on: false, phones: 0, emails: 0, unreadable: 0, refusals: [] }),
+    ).toBeNull();
+    expect(sendListLine(undefined)).toBeNull();
+  });
+  test("on: it says so, and how many were held back", () => {
+    expect(sendListLine({ on: true, phones: 1, emails: 1, unreadable: 0, refusals: [] })).toBe(
+      "Test list is on: messages only go to 2 approved numbers and addresses.",
+    );
+    expect(
+      sendListLine({ on: true, phones: 1, emails: 0, unreadable: 0, refusals: [refusal] }),
+    ).toContain("1 message was held back");
+    expect(sendListLine({ on: true, phones: 0, emails: 0, unreadable: 2, refusals: [] })).toContain(
+      "no message can go out",
+    );
+  });
+  test("off again but something was held back: still shown", () => {
+    expect(
+      sendListLine({
+        on: false,
+        phones: 0,
+        emails: 0,
+        unreadable: 0,
+        refusals: [refusal, refusal],
+      }),
+    ).toContain("2 messages were held back");
+  });
+});
+
+// The fence. A send path added later that talks to a provider itself fails
+// here (and in ESLint) instead of quietly reaching a customer.
+describe("nothing reaches a message provider except through the gate", () => {
+  const ROOT = join(import.meta.dir, "..");
+  const GATE = "src/server/outbound/send-gate.server.ts";
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(ts|tsx|js|mjs)$/.test(name)) files.push(path);
+    }
+  };
+  walk(join(ROOT, "src"));
+  walk(join(ROOT, "public"));
+  const rel = (f: string) => f.slice(ROOT.length + 1);
+  const holding = (re: RegExp) =>
+    files
+      .filter((f) => re.test(readFileSync(f, "utf8")))
+      .map(rel)
+      .sort();
+
+  test("the text and email provider addresses appear in the gate and nowhere else", () => {
+    expect(holding(/conversations\/messages/)).toEqual([GATE]);
+    expect(holding(/api\.resend\.com|resend\.emails|from ["']resend["']/)).toEqual([GATE]);
+    // No other message provider has crept in.
+    expect(holding(/twilio|sendgrid|mailgun|postmark|api\.mailchannels|smtp:\/\//i)).toEqual([]);
+  });
+
+  test("Wave's own send mutations are not used anywhere yet; when they are, it is in the gate", () => {
+    expect(holding(/\b(estimate|invoice)Send\b/).filter((f) => f !== GATE)).toEqual([]);
+  });
+
+  test("exactly these files send through the gate; a new one must be added here on purpose", () => {
+    const users = files
+      .filter((f) => rel(f) !== GATE)
+      .filter((f) => /send-gate\.server/.test(readFileSync(f, "utf8")))
+      .map(rel)
+      .sort();
+    expect(users).toEqual([
+      "src/routes/api/public/send-booking-email.ts",
+      "src/server/booking/owner-sms.server.ts",
+      "src/server/booking/quote-request.server.ts",
+      "src/server/messaging/customer-sms.server.ts",
+      "src/server/nudges/owner-nudge-send.server.ts",
+      "src/server/owner/inbox-send.server.ts",
+      "src/server/owner/quote-send.server.ts",
+    ]);
+  });
+
+  test("the quote send module checks the list before it uses up the token", () => {
+    const s = readFileSync(join(ROOT, "src/server/owner/quote-send.server.ts"), "utf8");
+    expect(s.indexOf("clearEmail(")).toBeGreaterThan(-1);
+    expect(s.indexOf("clearEmail(")).toBeLessThan(s.indexOf("consumeSendToken("));
+  });
+
+  test("the list is read only by the gate and its read-only status file", () => {
+    expect(holding(/SEND_ALLOWLIST/)).toEqual([
+      "src/lib/messaging/send-allowlist.ts", // comment only: the rules are pure
+      GATE,
+      "src/server/outbound/send-refusals.server.ts",
+    ]);
+    const status = readFileSync(join(ROOT, "src/server/outbound/send-refusals.server.ts"), "utf8");
+    expect(status).not.toMatch(/send-gate\.server|fetch\(/);
+  });
+
+  test("the sign-in email is the one message that does not use the gate, and only one file sends it", () => {
+    // It goes only to addresses on the owner allow-list, through the sign-in
+    // system. Holding it back would lock the owner out of his own app.
+    expect(holding(/signInWithOtp/)).toEqual(["src/server/owner/login.server.ts"]);
+  });
+
+  test("ESLint holds the same fence in every block that sets the rule", () => {
+    const eslint = readFileSync(join(ROOT, "eslint.config.js"), "utf8");
+    const blocks = eslint.match(/"no-restricted-syntax": \[[^\]]*\]/g) ?? [];
+    expect(blocks.length).toBeGreaterThanOrEqual(4);
+    const without = blocks.filter((b) => !b.includes("providerSend"));
+    // Only the gate's own block goes without it.
+    expect(without).toHaveLength(1);
+    expect(eslint).toContain('files: ["src/server/outbound/send-gate.server.ts"]');
+  });
+});

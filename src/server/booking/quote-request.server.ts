@@ -131,6 +131,7 @@ async function syncContact(
 async function emailShop(
   d: QuoteRequest,
   deps: QuoteRequestDeps,
+  ref: string,
 ): Promise<{ ok: boolean; failure: string | null }> {
   if (!deps.emailKey) return { ok: false, failure: "Email service not configured" };
   const rows: [string, string][] = [
@@ -145,11 +146,14 @@ async function emailShop(
   const intro =
     "A quote request from the topeliteauto.com form. No time is held in the calendar: agree the dates with the customer.";
   try {
-    const res = await deps.fetch("https://api.resend.com/emails", {
-      method: "POST",
-      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${deps.emailKey}` },
-      body: JSON.stringify({
+    const { isRefused, sendEmail } = await import("@/server/outbound/send-gate.server");
+    const res = await sendEmail({
+      kind: "quote_request_shop_email",
+      apiKey: deps.emailKey,
+      fetch: deps.fetch,
+      timeoutMs: CALL_TIMEOUT_MS,
+      ref,
+      payload: {
         from: "Top Elite Auto <bookings@mail.topeliteauto.com>",
         to: ["topeliteauto01@gmail.com"],
         reply_to: d.email,
@@ -177,8 +181,9 @@ async function emailShop(
   <h3 style="margin:24px 0 8px;font-size:14px;">Notes</h3>
   <p style="margin:0;white-space:pre-wrap;font-size:14px;">${escapeHtml(d.notes || "—")}</p>
 </body></html>`,
-      }),
+      },
     });
+    if (isRefused(res)) return { ok: false, failure: `email held back: ${res.reason}` };
     if (!res.ok) return { ok: false, failure: `email rejected (${res.status})` };
     return { ok: true, failure: null };
   } catch (err) {
@@ -222,7 +227,7 @@ export async function handleQuoteRequest(
     });
   if (!saved) return { saved: false };
 
-  const [crm, email] = await Promise.all([syncContact(d, deps), emailShop(d, deps)]);
+  const [crm, email] = await Promise.all([syncContact(d, deps), emailShop(d, deps, id)]);
   const outcome: QuoteOutcome = {
     crm_synced: crm.ok,
     crm_failure: crm.failure,

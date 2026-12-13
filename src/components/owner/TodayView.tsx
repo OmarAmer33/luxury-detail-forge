@@ -38,6 +38,8 @@ import { BigButton } from "./OwnerShell";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
 import { calledAs } from "@/lib/owner/names";
+import { SendListNotice } from "./SendListNotice";
+import type { SendListStatus } from "@/lib/messaging/send-allowlist";
 import { quietLine } from "@/lib/owner/today-work";
 import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
@@ -80,6 +82,7 @@ export function TodayView({
   gaps = [],
   bookingProblems = [],
   bookingCheckFailed = false,
+  sendList,
   watch,
   unsaved = [],
   notices,
@@ -109,6 +112,8 @@ export function TodayView({
   /** Saved website bookings from the last 7 days that did not fully come through. */
   bookingProblems?: BookingProblem[];
   bookingCheckFailed?: boolean;
+  /** Whether the test list is on, and the messages it held back. */
+  sendList?: SendListStatus;
   /** Whether the scheduled check is alive. Says nothing while it is healthy or switched off. */
   watch?: WatchStatus;
   /** Payments he took that aren't in Wave, or may not be. */
@@ -267,6 +272,7 @@ export function TodayView({
             )}
           </section>
         )}
+        {sendList && <SendListNotice status={sendList} now={now} />}
         {problemLine && (
           <section
             aria-label="Bookings that didn't come through"

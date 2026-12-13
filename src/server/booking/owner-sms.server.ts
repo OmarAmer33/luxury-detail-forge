@@ -1,8 +1,9 @@
 // The text that tells the shop a booking has landed. It goes to the shop's own
 // phone, never to a customer, and is used only by the booking endpoint after
 // the booking is saved. It never throws: every outcome is returned as a result.
-const BASE = "https://services.leadconnectorhq.com";
-const CONVERSATIONS_VERSION = "2021-04-15";
+// The text itself leaves through the send gate (send-gate.server.ts).
+import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
+
 /** The shop's messaging number the text is sent from. */
 export const OWNER_SMS_FROM = "+19083410202";
 export const OWNER_SMS_TIMEOUT_MS = 4000;
@@ -67,21 +68,16 @@ export async function sendOwnerBookingSms(
     if (!cfg.token) return { sent: false, failure: "messaging token not configured" };
     if (!cfg.contactId) return { sent: false, failure: "shop contact not configured" };
     // Exactly one attempt; never retried, so the shop never gets it twice.
-    const res = await fetch(`${BASE}/conversations/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Version: CONVERSATIONS_VERSION,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        type: "SMS",
-        contactId: cfg.contactId,
-        fromNumber: OWNER_SMS_FROM,
-        message: ownerSmsBody(d),
-      }),
-      signal: AbortSignal.timeout(OWNER_SMS_TIMEOUT_MS),
+    const pass = await clearSms({
+      kind: "owner_booking_text",
+      contactId: cfg.contactId,
+      token: cfg.token,
+    });
+    if (isRefused(pass)) return { sent: false, failure: `held back: ${pass.reason}` };
+    const res = await postSms(pass, {
+      fromNumber: OWNER_SMS_FROM,
+      message: ownerSmsBody(d),
+      timeoutMs: OWNER_SMS_TIMEOUT_MS,
     });
     if (!res.ok) {
       console.error("[booking][owner-sms-failed]", res.status, await res.text().catch(() => ""));

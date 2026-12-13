@@ -1,0 +1,9 @@
+# src/server/outbound
+
+- send-gate.server.ts is the only file that may name a message provider (the CRM's message endpoint, the email service, Wave's send mutations). A new send path calls clearSms + postSms or sendEmail here; it never fetches a provider itself. Add the new caller to the list in tests/send-allowlist.test.ts on purpose.
+- SEND_ALLOWLIST (comma-separated phones and emails) is set outside the repo. Empty or unset: the gate adds nothing, not even a lookup. Set: a destination not on it is refused before the provider is called. Phones match on the last ten digits, emails trimmed and case-insensitive. One address off the list refuses the whole email.
+- A text goes to a contact record and the provider picks the number, so with a list set the gate reads the contact's real number with the caller's own token and checks that. A number it cannot read is refused ("unchecked"), never assumed. The website form's token cannot read contacts, so its two texts are refused while a list is set unless that token is given contact-read access; never borrow the owner app's token for it.
+- A refusal is never silent: it is written to send_refusals (note_send_refusal, one row per kind + destination + ref, counted) and shown on Today (SendListNotice) through ownerSendList. Callers return "held_back" / "held back: reason" so the booking row and the screen also say so.
+- Clear before anything is recorded about a send (customer_messages, owner_nudges, the quote token): a refusal is not a try, so the same message can still go once the list allows it.
+- send-refusals.server.ts is the read side and must never import the gate. /api/public/health says only whether a list is on, never what is on it.
+- The sign-in email (login.server.ts) does not use the gate: it goes only to owner_allowlist addresses, and holding it back would lock the owner out.

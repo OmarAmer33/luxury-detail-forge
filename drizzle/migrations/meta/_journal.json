@@ -134,6 +134,13 @@
       "when": 1797182278595,
       "tag": "0018_wave_health",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797183891892,
+      "tag": "0019_send_refusals",
+      "breakpoints": true
     }
   ]
 }

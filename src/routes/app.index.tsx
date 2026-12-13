@@ -17,6 +17,7 @@ import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner
 import { nyWall } from "@/lib/owner/time";
 import { ownerListConversations } from "@/lib/owner/inbox.functions";
 import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
+import { ownerSendList } from "@/lib/owner/send-list.functions";
 import { ownerQuoteRequests } from "@/lib/owner/shop-settings.functions";
 import { ownerWatchStatus } from "@/lib/owner/watch.functions";
 import { todayGaps, type TodayWorkItem } from "@/lib/owner/today-work";
@@ -73,6 +74,12 @@ function TodayPage() {
   const problems = useQuery({
     queryKey: ["owner", "booking-problems"],
     queryFn: () => loadProblems(),
+    enabled: online && search.view !== "calendar",
+  });
+  const loadSendList = useServerFn(ownerSendList);
+  const sendList = useQuery({
+    queryKey: ["owner", "send-list"],
+    queryFn: () => loadSendList(),
     enabled: online && search.view !== "calendar",
   });
   const loadWatch = useServerFn(ownerWatchStatus);
@@ -190,6 +197,7 @@ function TodayPage() {
           inquiries={quoteRequests.data ?? []}
           bookingProblems={problems.data ?? []}
           bookingCheckFailed={problems.status === "error"}
+          {...(sendList.data ? { sendList: sendList.data } : {})}
           {...(watch.data ? { watch: watch.data } : {})}
           unsaved={jobsAttention.data?.unsaved ?? []}
           {...(jobsAttention.data ? { notices: jobsAttention.data.notices } : {})}
@@ -213,6 +221,7 @@ function TodayPage() {
               books.refetch(),
               start.refetch(),
               problems.refetch(),
+              sendList.refetch(),
               watch.refetch(),
               jobsAttention.refetch(),
             ])

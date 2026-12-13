@@ -6,10 +6,9 @@
 // text that cannot be recorded is not sent, and the same text never goes twice.
 // One attempt, never retried, never throws.
 import type { Nudge } from "@/lib/owner/nudges";
+import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
 import { ownerNudgesEnabled } from "./nudge-switch.server";
 
-const BASE = "https://services.leadconnectorhq.com";
-const CONVERSATIONS_VERSION = "2021-04-15";
 /** The shop's messaging number the text is sent from. */
 export const NUDGE_SMS_FROM = "+19083410202";
 export const NUDGE_SMS_TIMEOUT_MS = 4000;
@@ -32,7 +31,13 @@ export type NudgeOutcome =
   | { sent: true }
   | {
       sent: false;
-      reason: "disabled" | "not_configured" | "already_recorded" | "not_recorded" | "failed";
+      reason:
+        | "disabled"
+        | "not_configured"
+        | "held_back"
+        | "already_recorded"
+        | "not_recorded"
+        | "failed";
     };
 
 export async function sendOwnerNudge(
@@ -44,6 +49,14 @@ export async function sendOwnerNudge(
     // Checked first, before any database or network call.
     if (!ownerNudgesEnabled(cfg.flag, cfg.host)) return { sent: false, reason: "disabled" };
     if (!cfg.token || !cfg.contactId) return { sent: false, reason: "not_configured" };
+    // The send gate, before anything is recorded: a refusal is not a try.
+    const pass = await clearSms({
+      kind: "owner_nudge",
+      contactId: cfg.contactId,
+      token: cfg.token,
+      ref: n.dedupeKey,
+    });
+    if (isRefused(pass)) return { sent: false, reason: "held_back" };
     const claimed = await records.claim({
       item_key: n.itemKey,
       rule: n.rule,
@@ -58,21 +71,10 @@ export async function sendOwnerNudge(
     // Exactly one attempt.
     let failure: string | null = null;
     try {
-      const res = await fetch(`${BASE}/conversations/messages`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${cfg.token}`,
-          Version: CONVERSATIONS_VERSION,
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "SMS",
-          contactId: cfg.contactId,
-          fromNumber: NUDGE_SMS_FROM,
-          message: n.body,
-        }),
-        signal: AbortSignal.timeout(NUDGE_SMS_TIMEOUT_MS),
+      const res = await postSms(pass, {
+        fromNumber: NUDGE_SMS_FROM,
+        message: n.body,
+        timeoutMs: NUDGE_SMS_TIMEOUT_MS,
       });
       if (!res.ok) {
         failure = `rejected (${res.status})`;
