@@ -228,18 +228,84 @@ const samePerson = (a: Who, b: Who) => {
   return ea !== "" && ea === (b.email ?? "").trim().toLowerCase();
 };
 
+/** Words that say nothing about which car it is. */
+const VEHICLE_NOISE = new Set(
+  (
+    "on file the a an my our and with car vehicle auto suv truck sedan coupe van " +
+    "black white silver gray grey red blue green gold tan brown beige orange yellow purple " +
+    "maroon burgundy navy pearl metallic matte dark light color colour"
+  ).split(" "),
+);
+const NO_VEHICLE = /^(unknown|not (given|sure|known)|none|n ?a|tbd|vehicle not given|no vehicle)?$/;
+
+/** Customers type cars freely: lower case, no punctuation, no colours or filler, year kept apart. */
+function vehicleParts(text: string | null | undefined): { year: string | null; words: string[] } {
+  const tokens = (text ?? "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (NO_VEHICLE.test(tokens.join(" "))) return { year: null, words: [] };
+  const year = tokens.find((t) => /^(19|20)\d{2}$/.test(t)) ?? null;
+  return { year, words: tokens.filter((t) => t !== year && !VEHICLE_NOISE.has(t)) };
+}
+
+/** One slip of the finger in a longer word ("Hona" is too short to trust; "Camery" is not). */
+function oneEditApart(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 5 || b.length < 5 || /\d/.test(a + b) || Math.abs(a.length - b.length) > 1)
+    return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i += 1;
+  return short.length === long.length
+    ? short.slice(i + 1) === long.slice(i + 1)
+    : short.slice(i) === long.slice(i + 1);
+}
+
+/**
+ * Are these the same car? "unknown" when either side names none. "same" only
+ * when the years (if both give one) agree and one description sits inside the
+ * other, read as words in any order or run together ("CX-5" and "cx5").
+ * Anything else is "different": when in doubt it is not the same car.
+ */
+export function sameVehicle(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): "same" | "different" | "unknown" {
+  const x = vehicleParts(a);
+  const y = vehicleParts(b);
+  if (!x.words.length || !y.words.length) return "unknown";
+  if (x.year && y.year && x.year !== y.year) return "different";
+  const [few, many] = x.words.length <= y.words.length ? [x.words, y.words] : [y.words, x.words];
+  if (few.every((w) => many.some((m) => oneEditApart(w, m)))) return "same";
+  const xs = x.words.join("");
+  const ys = y.words.join("");
+  return xs.includes(ys) || ys.includes(xs) ? "same" : "different";
+}
+
 /**
  * The open job a new booking or accepted quote belongs to: the same customer
  * (last ten digits of the phone, then email), not finished, and still missing
- * the link being added. Only when exactly one fits; two candidates means a new
- * job rather than a guess.
+ * the link being added. When the job and the incoming request both name a car
+ * and the cars differ, it is not that job: money must never land on the wrong
+ * car, and a spare job is visible where that is silent. A side with no car
+ * named matches as before. Only when exactly one fits; two candidates means a
+ * new job rather than a guess.
  */
 export function jobToAttach(
   jobs: Job[],
   who: Who,
   missing: "appointmentId" | "estimateId",
+  vehicle: string | null,
 ): Job | null {
-  const fits = jobs.filter((j) => j.status !== "done" && !j[missing] && samePerson(j, who));
+  const fits = jobs.filter(
+    (j) =>
+      j.status !== "done" &&
+      !j[missing] &&
+      samePerson(j, who) &&
+      sameVehicle(j.vehicle, vehicle) !== "different",
+  );
   return fits.length === 1 ? (fits[0] ?? null) : null;
 }
 
@@ -265,21 +331,167 @@ export function mayTextAboutJob(
 
 // ---- What Today says ---------------------------------------------------------------
 
+/**
+ * A row is written as "saving" before Wave is asked, and moved on when Wave
+ * answers. If the app is cut off in between, it stays "saving" for ever. One
+ * save can take at most about two minutes (six Wave calls capped at 15 seconds
+ * each, plus the app's own records), and a second attempt is refused for the
+ * first minute. Five minutes is more than twice the longest real save, so a
+ * row still "saving" after it is not in flight: it was interrupted.
+ */
+export const SAVING_STUCK_MS = 5 * 60_000;
+export function stuckSaving(e: { writeState: string; takenAt: string }, now: number): boolean {
+  const at = Date.parse(e.takenAt);
+  return e.writeState === "saving" && Number.isFinite(at) && now - at > SAVING_STUCK_MS;
+}
+/** Shown on a row that never finished saving. */
+export const STUCK_NOTE =
+  "This didn't finish saving. It's recorded on this job, but the app doesn't know whether it reached Wave. Tap Check again. Don't enter it again.";
+
 export type UnsavedPayment = {
   eventId: string;
   jobId: string;
   name: string;
   amountCents: number;
-  state: "not_saved" | "unsure";
+  /** stuck: left "saving" long after any save could still be running. */
+  state: "not_saved" | "unsure" | "stuck";
+  /** A payment he took back that Wave has not let go of. */
+  removal?: boolean;
 };
 
 export function unsavedLine(items: UnsavedPayment[]): string | null {
   if (!items.length) return null;
   const n = items.length;
+  if (items.every((i) => i.removal))
+    return items.every((i) => i.state === "not_saved")
+      ? `${n} ${n === 1 ? "payment you took back is" : "payments you took back are"} still in Wave.`
+      : `${n} ${n === 1 ? "payment you took back" : "payments you took back"} may still be in Wave. Open ${n === 1 ? "it" : "them"} and tap Check again.`;
   const unsure = items.filter((i) => i.state === "unsure").length;
   if (unsure === n)
     return `${n} ${n === 1 ? "payment" : "payments"} may not have saved to Wave. The app is checking.`;
+  if (items.every((i) => i.state !== "not_saved"))
+    return `${n} ${n === 1 ? "payment" : "payments"} may not have saved to Wave. Open ${n === 1 ? "it" : "them"} and tap Check again.`;
   return `${n} ${n === 1 ? "payment you took isn't" : "payments you took aren't"} saved in Wave.`;
+}
+
+/** Which rows Today lists: not saved, not sure, or stuck. In-flight and reversed ones never. */
+export function unsavedFrom(
+  rows: {
+    id: string;
+    jobId: string | null;
+    name: string;
+    amountCents: number;
+    writeState: string;
+    takenAt: string;
+    reverses: string | null;
+  }[],
+  reversed: Set<string | null>,
+  now: number,
+): UnsavedPayment[] {
+  const out: UnsavedPayment[] = [];
+  for (const r of rows) {
+    if (!r.jobId || reversed.has(r.id)) continue;
+    const state =
+      r.writeState === "not_saved" || r.writeState === "unsure"
+        ? r.writeState
+        : stuckSaving(r, now)
+          ? "stuck"
+          : null;
+    if (!state) continue;
+    out.push({
+      eventId: r.id,
+      jobId: r.jobId,
+      name: r.name,
+      amountCents: r.amountCents,
+      state,
+      ...(r.reverses ? { removal: true } : {}),
+    });
+  }
+  return out;
+}
+
+// ---- Taking a payment back out of Wave ------------------------------------------
+
+/**
+ * What became of removing a taken-back payment from Wave. none: it never
+ * reached Wave, so there was nothing to remove. removed: Wave no longer has it.
+ * Anything else: the correction is recorded here, and Wave still has, or may
+ * still have, the payment.
+ */
+export type WaveRemoval =
+  | { state: "none" }
+  | { state: "removed" }
+  | { state: "off" }
+  | { state: "not_saved" | "unsure"; reason: string };
+
+/** What the one Wave removal answered. */
+export type RemovalOutcome =
+  | { state: "off" }
+  | { state: "saved" }
+  | { state: "not_saved" | "unsure"; reason: string };
+
+/** Said when the app holds no Wave id for a payment Wave has: it cannot remove what it cannot name. */
+export const NO_WAVE_ID =
+  "The app doesn't have Wave's id for this payment, so it can't take it out. Delete it in Wave yourself";
+
+/**
+ * Takes a taken-back payment out of Wave, or says truthfully that it did not.
+ * It only ever asks Wave to REMOVE the original payment, never to record one,
+ * and only when Wave is known to hold it. A reversal already settled is never
+ * sent again. `patch` is what to write on the reversal row, or null to leave it.
+ * Safe to run again on a reversal that failed: that is how it is retried.
+ */
+export async function settleReversal(
+  reversal: { writeState: WriteState },
+  original: { writeState: WriteState; waveId: string | null },
+  remove: (wavePaymentId: string) => Promise<RemovalOutcome>,
+): Promise<{
+  wave: WaveRemoval;
+  patch: { write_state: WriteState; failure: string | null } | null;
+}> {
+  // Nothing reached Wave, so there is nothing to take back out of it.
+  if (original.writeState !== "saved")
+    return {
+      wave: { state: "none" },
+      patch: reversal.writeState === "saved" ? null : { write_state: "saved", failure: null },
+    };
+  if (reversal.writeState === "saved") return { wave: { state: "removed" }, patch: null };
+  if (!original.waveId)
+    return {
+      wave: { state: "not_saved", reason: NO_WAVE_ID },
+      patch: { write_state: "not_saved", failure: NO_WAVE_ID },
+    };
+  const out = await remove(original.waveId);
+  if (out.state === "saved")
+    return { wave: { state: "removed" }, patch: { write_state: "saved", failure: null } };
+  if (out.state === "off")
+    return { wave: { state: "off" }, patch: { write_state: "not_saved", failure: WRITES_OFF } };
+  return { wave: out, patch: { write_state: out.state, failure: out.reason } };
+}
+
+/** Said after "Take back" when Wave did not let go of the payment. Null when there is nothing to say. */
+export function removalNote(wave: WaveRemoval): string | null {
+  if (wave.state === "none" || wave.state === "removed") return null;
+  if (wave.state === "off")
+    return "It's taken back on this job, but Wave still has the payment: saving to Wave isn't switched on yet. Retry from the taken-back line once it is.";
+  if (wave.state === "not_saved")
+    return `It's taken back on this job, but Wave still has the payment: ${wave.reason}. Tap Retry on the taken-back line.`;
+  return `It's taken back on this job, but the app can't tell whether Wave let go of the payment: ${wave.reason}. Tap Check again on the taken-back line.`;
+}
+
+/** The state line on a taken-back row: only "saved" means Wave has let go. */
+export function reversalLine(writeState: WriteState, stuck = false): string {
+  if (writeState === "saved" || writeState === "received") return "Entered wrong, taken back";
+  if (writeState === "not_saved") return "Taken back here, but Wave still has this payment";
+  if (writeState === "unsure" || stuck) return "Taken back here · not sure Wave let go of it";
+  return "Taken back here · taking it out of Wave…";
+}
+
+/** The note under a taken-back row that Wave has not let go of. */
+export function reversalFailureLine(failure: string | null): string | null {
+  return failure === WRITES_OFF
+    ? "Saving to Wave isn't switched on yet, so Wave still has this payment."
+    : failure;
 }
 
 /** Stored on a payment recorded while saving to Wave was off. */

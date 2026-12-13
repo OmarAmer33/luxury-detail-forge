@@ -147,10 +147,10 @@ test("the consent read never touches the marketing box", () => {
 });
 
 test("what the app tells him before he taps", () => {
-  expect(textStateFor("2015550100", false, rows)).toBe("off");
-  expect(textStateFor("2015550100", true, rows)).toBe("ready");
-  expect(textStateFor("2015550111", true, rows)).toBe("no_consent");
-  expect(textStateFor(null, true, rows)).toBe("no_phone");
+  expect(textStateFor("2015550100", false, rows, null)).toBe("off");
+  expect(textStateFor("2015550100", true, rows, null)).toBe("ready");
+  expect(textStateFor("2015550111", true, rows, null)).toBe("no_consent");
+  expect(textStateFor(null, true, rows, null)).toBe("no_phone");
 });
 
 // ---- The lock ---------------------------------------------------------------

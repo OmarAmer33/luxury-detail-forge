@@ -20,8 +20,14 @@ import {
   ledgerOf,
   nextStatus,
   parseAmount,
+  removalNote,
+  reversalFailureLine,
+  reversalLine,
   reversalOf,
+  stuckSaving,
+  STUCK_NOTE,
   type CollectionSettings,
+  type WaveRemoval,
   type Job,
   type JobStatus,
   type MoneyEvent,
@@ -39,7 +45,8 @@ export type JobActions = {
     method: PayMethod;
   }): Promise<MoneyEvent>;
   retry(eventId: string): Promise<MoneyEvent>;
-  undo(eventId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** ok: the correction is recorded. `wave` says whether Wave let go of the payment. */
+  undo(eventId: string): Promise<{ ok: true; wave: WaveRemoval } | { ok: false; reason: string }>;
   setStatus(
     status: JobStatus,
   ): Promise<{ ok: boolean; text: { sent: boolean; reason?: string } | null }>;
@@ -66,6 +73,8 @@ function stepNote(next: JobStatus, job: Job, texts: JobTexts, reviewUrl: string 
   if (texts.state === "no_phone") return `No text goes out ${what}: there's no mobile number.`;
   if (texts.state === "no_consent")
     return `No text goes out ${what}: this customer didn't ask for texts.`;
+  if (texts.state === "held")
+    return `No text goes out ${what}: this customer's number isn't on the test list.`;
   const body =
     next === "ready"
       ? readyMessage({ name: job.name, vehicle: job.vehicle })
@@ -73,14 +82,18 @@ function stepNote(next: JobStatus, job: Job, texts: JobTexts, reviewUrl: string 
   return `Texts the customer: “${body}”`;
 }
 
-function StateLine({ e }: { e: MoneyEvent }) {
-  if (e.reverses)
+function StateLine({ e, stuck = false }: { e: MoneyEvent; stuck?: boolean }) {
+  if (e.reverses) {
+    const settled = e.writeState === "saved";
     return (
-      <span className="text-base text-section-dark-fg/70">
-        Entered wrong, taken back
-        {e.writeState === "saved" ? "" : ` · ${WRITE_STATE_LABEL[e.writeState]}`}
+      <span
+        className={`text-base ${settled ? "text-section-dark-fg/70" : "font-bold text-red"}`}
+        data-reversal-state={e.writeState}
+      >
+        {reversalLine(e.writeState, stuck)}
       </span>
     );
+  }
   const tone =
     e.writeState === "not_saved"
       ? "text-red"
@@ -98,7 +111,8 @@ function StateLine({ e }: { e: MoneyEvent }) {
       className={`flex items-center gap-1.5 text-base font-bold ${tone}`}
       data-write-state={e.writeState}
     >
-      <Icon className="h-5 w-5 shrink-0" aria-hidden /> {WRITE_STATE_LABEL[e.writeState]}
+      <Icon className="h-5 w-5 shrink-0" aria-hidden />{" "}
+      {stuck ? "Didn't finish saving" : WRITE_STATE_LABEL[e.writeState]}
     </span>
   );
 }
@@ -117,6 +131,7 @@ export function JobView({
   actions,
   onBack,
   onOpenCustomer,
+  now: nowProp,
 }: {
   job: Job;
   events: MoneyEvent[];
@@ -134,7 +149,10 @@ export function JobView({
   actions: JobActions;
   onBack: () => void;
   onOpenCustomer?: (c: CustomerRef) => void;
+  /** The clock a stuck save is measured against. Left out, it is now. */
+  now?: number;
 }) {
+  const now = nowProp ?? Date.now();
   const [paying, setPaying] = useState(false);
   const [status, setStatus] = useState(job.status);
   useEffect(() => setStatus(job.status), [job.status]);
@@ -317,10 +335,11 @@ export function JobView({
           <ul className="mt-2 space-y-3">
             {events.map((e) => {
               const undone = reversedIds.has(e.id);
+              // Interrupted mid-save: not in flight any more, and nothing will move it on.
+              const stuck = !undone && stuckSaving(e, now);
+              // A taken-back row counts too: Wave may still hold the payment.
               const needsHim =
-                !undone &&
-                !e.reverses &&
-                (e.writeState === "not_saved" || e.writeState === "unsure");
+                !undone && (e.writeState === "not_saved" || e.writeState === "unsure" || stuck);
               return (
                 <li
                   key={e.id}
@@ -343,11 +362,24 @@ export function JobView({
                         Entered wrong, taken back
                       </span>
                     ) : (
-                      <StateLine e={e} />
+                      <StateLine e={e} stuck={stuck} />
                     )}
                   </div>
-                  {needsHim && e.failure && (
-                    <p className="mt-1 text-base break-words">{failureLine(e.failure, writesOn)}</p>
+                  {stuck ? (
+                    <p className="mt-1 text-base break-words" data-stuck-saving>
+                      {e.reverses
+                        ? "This didn't finish. It's taken back on this job, but the app doesn't know whether Wave let go of the payment. Tap Check again."
+                        : STUCK_NOTE}
+                    </p>
+                  ) : (
+                    needsHim &&
+                    e.failure && (
+                      <p className="mt-1 text-base break-words">
+                        {e.reverses
+                          ? reversalFailureLine(e.failure)
+                          : failureLine(e.failure, writesOn)}
+                      </p>
+                    )
                   )}
                   {needsHim && (
                     <button
@@ -358,9 +390,11 @@ export function JobView({
                     >
                       {rowBusy === e.id
                         ? "Checking…"
-                        : e.writeState === "unsure"
+                        : e.writeState === "unsure" || stuck
                           ? "Check again"
-                          : "Retry saving to Wave"}
+                          : e.reverses
+                            ? "Retry taking it out of Wave"
+                            : "Retry saving to Wave"}
                     </button>
                   )}
                   {rowNote?.id === e.id && (
@@ -588,6 +622,23 @@ function UndoSheet({
 }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** Recorded here, but Wave did not let go: said plainly, never passed off as done. */
+  const [stillInWave, setStillInWave] = useState<string | null>(null);
+  if (stillInWave)
+    return (
+      <BottomSheet open title="Still in Wave" onClose={onClose}>
+        <p role="alert" className="text-lg font-semibold" data-removal-note>
+          {stillInWave}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className={`${big} mt-4 border-2 border-border-dark`}
+        >
+          OK
+        </button>
+      </BottomSheet>
+    );
   return (
     <BottomSheet open title="Entered wrong?" onClose={onClose}>
       <p className="text-lg">
@@ -609,8 +660,12 @@ function UndoSheet({
           setNote(null);
           try {
             const out = await undo(e.id);
-            if (out.ok) onClose();
-            else setNote(out.reason);
+            if (!out.ok) setNote(out.reason);
+            else {
+              const left = removalNote(out.wave);
+              if (left) setStillInWave(left);
+              else onClose();
+            }
           } catch {
             setNote("Couldn't reach the app. Check your signal and try again.");
           } finally {

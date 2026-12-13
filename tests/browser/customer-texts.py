@@ -111,7 +111,7 @@ async def main():
             await expect(page.get_by_text(re.compile(r"didn't (reach your CRM|fully come through)"))).to_be_visible()
             await expect(page.get_by_text("Already confirmed in your CRM").first).to_be_visible()
             await expect(page.get_by_text(re.compile("in your diary", re.I))).to_have_count(0)
-            await page.get_by_role("button", name="See which").click()
+            await page.get_by_role("region", name="Bookings that didn't come through").get_by_role("button", name="See which").click()
             await expect(page.get_by_text(re.compile("in your CRM")).first).to_be_visible()
             await no_sideways(page, "today")
             print("ok 7: Today names the CRM and no system is called a diary")

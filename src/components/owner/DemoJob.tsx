@@ -113,7 +113,10 @@ export function DemoJob({
             waveId: null,
             reverses: e.id,
           });
-          return { ok: true };
+          return {
+            ok: true,
+            wave: e.writeState === "saved" ? { state: "removed" } : { state: "none" },
+          };
         },
         setStatus: async (next) => {
           await wait(200);

@@ -1,9 +1,11 @@
 // Jobs and their money ledger in our own records. Nothing in this file talks
 // to Wave or to a customer: it reads and writes only this app's tables, after
 // the caller has already been checked.
+import { goLiveLineMs } from "@/lib/owner/go-live";
 import {
   jobToAttach,
   mayCreateJob,
+  unsavedFrom,
   type CollectionSettings,
   type Job,
   type JobStatus,
@@ -75,11 +77,14 @@ export async function loadSettings(): Promise<CollectionSettings> {
   };
 }
 
-/** When the shop started using the app, or null. Unreadable counts as not started. */
+/**
+ * The go-live line: the start of the day (shop time) the shop started using the
+ * app, or null. Unreadable counts as not started.
+ */
 export async function startedAtMs(): Promise<number | null> {
   const db = await admin();
   const { data, error } = await db.rpc("owner_app_started_at").abortSignal(cap());
-  return !error && data ? Date.parse(data) : null;
+  return error ? null : goLiveLineMs(data);
 }
 
 export async function jobRow(id: string): Promise<JobRow | null> {
@@ -171,6 +176,7 @@ export async function ensureJob(input: {
     open.map(toJob),
     input.who,
     input.link.by === "appointment" ? "appointmentId" : "estimateId",
+    input.vehicle,
   );
   let job: JobRow | null = null;
   if (match) {
@@ -217,13 +223,18 @@ export async function ensureJob(input: {
   return job;
 }
 
-/** Payments he took that Wave does not hold, or may not. Reversed ones are left out. */
-export async function listUnsaved(): Promise<UnsavedPayment[]> {
+/**
+ * Payments he took that Wave does not hold, or may not, and ones left "saving"
+ * long after any save could still be running (stuckSaving): an interrupted save
+ * is real money and must not be invisible. Rows still in flight are left out.
+ * Reversed ones are left out.
+ */
+export async function listUnsaved(now = Date.now()): Promise<UnsavedPayment[]> {
   const db = await admin();
   const { data, error } = await db
     .from("job_money_events")
-    .select("id,job_id,amount_cents,write_state,reverses,jobs(customer_name)")
-    .in("write_state", ["not_saved", "unsure"])
+    .select("id,job_id,amount_cents,write_state,reverses,taken_at,jobs(customer_name)")
+    .in("write_state", ["not_saved", "unsure", "saving"])
     .order("taken_at", { ascending: true })
     .limit(100)
     .abortSignal(cap());
@@ -233,15 +244,19 @@ export async function listUnsaved(): Promise<UnsavedPayment[]> {
     ? await db.from("job_money_events").select("reverses").in("reverses", ids).abortSignal(cap())
     : { data: [] };
   const reversed = new Set((undone ?? []).map((r) => r.reverses));
-  return data
-    .filter((r) => r.job_id && !reversed.has(r.id))
-    .map((r) => ({
-      eventId: r.id,
-      jobId: r.job_id as string,
+  return unsavedFrom(
+    data.map((r) => ({
+      id: r.id,
+      jobId: r.job_id,
       name: (r.jobs as { customer_name: string } | null)?.customer_name ?? "A customer",
       amountCents: r.amount_cents,
-      state: r.write_state as UnsavedPayment["state"],
-    }));
+      writeState: r.write_state,
+      takenAt: r.taken_at,
+      reverses: r.reverses,
+    })),
+    reversed,
+    now,
+  );
 }
 
 /** What is known about Wave's payment notices. Reads nothing while they are not switched on. */

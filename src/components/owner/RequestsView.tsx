@@ -49,9 +49,10 @@ export const QUOTE_CAPTION = "Opens the quote builder. Nothing is sent until you
 
 /** Under each action button: does tapping it text the customer? */
 export function textCaption(r: OwnerRequest): string {
-  return r.textState === "ready"
-    ? `${calledAs(r.name)} gets a text.`
-    : "No customer message is sent.";
+  if (r.textState === "ready") return `${calledAs(r.name)} gets a text.`;
+  if (r.textState === "held")
+    return `No text goes to ${calledAs(r.name)}: their number isn't on the test list.`;
+  return "No customer message is sent.";
 }
 
 /** True when a text was due to go with this action and didn't. */
@@ -439,7 +440,9 @@ function TextNote({
       ? `${first} didn't tick the box for booking texts. Call if they need to know.`
       : r.textState === "no_phone"
         ? "There's no mobile number on file."
-        : "Texting customers is switched off.";
+        : r.textState === "held"
+          ? `${first}'s number isn't on the test list, so the text is held back. Call if they need to know.`
+          : "Texting customers is switched off.";
   return (
     <div className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
       <p>
@@ -448,7 +451,9 @@ function TextNote({
       {r.textState !== "no_consent" && r.textState !== "no_phone" && body && (
         <details className="mt-2">
           <summary className="min-h-10 cursor-pointer py-2 font-semibold">
-            See the text they'd get once it's on
+            {r.textState === "held"
+              ? "See the text they'd get if their number were on the list"
+              : "See the text they'd get once it's on"}
           </summary>
           <p className="mt-1 whitespace-pre-wrap break-words">{body}</p>
         </details>
@@ -750,7 +755,9 @@ function DeclineSheet({
       ? `${first} didn't tick the box for booking texts, so call instead.`
       : r.textState === "no_phone"
         ? "There's no mobile number on file."
-        : "Texting customers is switched off, so call instead.";
+        : r.textState === "held"
+          ? `${first}'s number isn't on the test list, so no text can go. Call instead.`
+          : "Texting customers is switched off, so call instead.";
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
       <p className="mb-3 text-base text-section-dark-fg/70">

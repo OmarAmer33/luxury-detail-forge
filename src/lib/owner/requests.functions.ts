@@ -47,7 +47,10 @@ async function withTextState<T extends OwnerRequest>(requests: T[]): Promise<T[]
     // If consent can't be read, nobody is treated as having agreed.
     rows = await loadConsentRows().catch(() => []);
   }
-  return requests.map((r) => ({ ...r, textState: textStateFor(r.phone, enabled, rows) }));
+  // Per customer: a number the test list would hold back is never promised a text.
+  const { sendListForPreview } = await import("@/server/outbound/send-refusals.server");
+  const list = enabled ? sendListForPreview() : null;
+  return requests.map((r) => ({ ...r, textState: textStateFor(r.phone, enabled, rows, list) }));
 }
 
 /**

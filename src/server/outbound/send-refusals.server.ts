@@ -5,6 +5,12 @@ import { parseAllowlist, type SendListStatus } from "@/lib/messaging/send-allowl
 
 export const REFUSALS_SHOWN_DAYS = 14;
 
+/**
+ * The test list as the send gate reads it, for saying beforehand whether one
+ * number would be held. Server-only; never sent to a browser.
+ */
+export const sendListForPreview = () => parseAllowlist(process.env["SEND_ALLOWLIST"]);
+
 export function sendListState(): Omit<SendListStatus, "refusals"> {
   const list = parseAllowlist(process.env["SEND_ALLOWLIST"]);
   return {

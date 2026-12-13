@@ -259,22 +259,25 @@ describe("jobs", () => {
       phone: "+1 908-555-0142",
     });
     expect(
-      jobToAttach([fromQuote], { phone: "9085550142", email: null }, "appointmentId")?.id,
+      jobToAttach([fromQuote], { phone: "9085550142", email: null }, "appointmentId", null)?.id,
     ).toBe("q");
     const fromRequest = job({ id: "r", phone: null });
     expect(
-      jobToAttach([fromRequest], { phone: null, email: "BEN@example.com " }, "estimateId")?.id,
+      jobToAttach([fromRequest], { phone: null, email: "BEN@example.com " }, "estimateId", null)
+        ?.id,
     ).toBe("r");
   });
   test("it never guesses: two candidates, a finished job or a different person means a new job", () => {
     const a = job({ id: "a", appointmentId: null });
     const b = job({ id: "b", appointmentId: null });
     const who = { phone: "9085550142", email: null };
-    expect(jobToAttach([a, b], who, "appointmentId")).toBeNull();
-    expect(jobToAttach([{ ...a, status: "done" }], who, "appointmentId")).toBeNull();
-    expect(jobToAttach([job({ id: "has" })], who, "appointmentId")).toBeNull();
-    expect(jobToAttach([a], { phone: "9085550199", email: null }, "appointmentId")).toBeNull();
-    expect(jobToAttach([a], { phone: "555", email: "" }, "appointmentId")).toBeNull();
+    expect(jobToAttach([a, b], who, "appointmentId", null)).toBeNull();
+    expect(jobToAttach([{ ...a, status: "done" }], who, "appointmentId", null)).toBeNull();
+    expect(jobToAttach([job({ id: "has" })], who, "appointmentId", null)).toBeNull();
+    expect(
+      jobToAttach([a], { phone: "9085550199", email: null }, "appointmentId", null),
+    ).toBeNull();
+    expect(jobToAttach([a], { phone: "555", email: "" }, "appointmentId", null)).toBeNull();
   });
   test("a job only moves forward through the day", () => {
     expect(JOB_STATUSES).toEqual(["booked", "in_bay", "drying", "ready", "done"]);
@@ -1346,7 +1349,7 @@ describe("the job screen", () => {
   const noop = {
     takePayment: async () => ev("x", 1),
     retry: async () => ev("x", 1),
-    undo: async () => ({ ok: true as const }),
+    undo: async () => ({ ok: true as const, wave: { state: "none" as const } }),
     setStatus: async () => ({ ok: true, text: null }),
     addPhoto: async () => undefined,
   };

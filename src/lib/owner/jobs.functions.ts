@@ -31,11 +31,13 @@ import {
   mayMoveTo,
   mayTextAboutJob,
   reversalOf,
+  settleReversal,
   wasUndone,
   type Job,
   type JobTextKind,
   type MoneyEvent,
   type PayMethod,
+  type WaveRemoval,
 } from "./jobs";
 import { waveCents } from "./wave-map";
 
@@ -75,7 +77,8 @@ async function textState(phone: string | null): Promise<{ on: boolean; state: Te
     const { loadConsentRows } = await import("@/server/messaging/consent.server");
     rows = await loadConsentRows().catch(() => []);
   }
-  return { on, state: textStateFor(phone, on, rows) };
+  const { sendListForPreview } = await import("@/server/outbound/send-refusals.server");
+  return { on, state: textStateFor(phone, on, rows, on ? sendListForPreview() : null) };
 }
 
 export const ownerJob = createServerFn({ method: "GET" })
@@ -171,6 +174,51 @@ export const ownerJobsAttention = createServerFn({ method: "GET" })
 
 type Saved = { event: MoneyEvent };
 
+/**
+ * Settles one taken-back row with Wave: removes the original payment if Wave
+ * holds it and the removal has not already gone through. Run again on a row
+ * that failed, it tries the removal again; it never records a payment.
+ */
+async function pushReversal(
+  ownerId: string,
+  reversalId: string,
+): Promise<{ event: MoneyEvent; wave: WaveRemoval }> {
+  const db = await admin();
+  const { data: row, error } = await db
+    .from("job_money_events")
+    .select("*")
+    .eq("id", reversalId)
+    .maybeSingle();
+  if (error || !row?.job_id || !row.reverses) throw new Error("Payment not found");
+  const { data: original, error: originalError } = await db
+    .from("job_money_events")
+    .select("*")
+    .eq("id", row.reverses)
+    .maybeSingle();
+  if (originalError || !original) throw new Error("Payment not found");
+  const jobId = row.job_id;
+  const { wave, patch } = await settleReversal(toEvent(row), toEvent(original), async (id) => {
+    const env = { flag: process.env["WAVE_WRITES_ENABLED"], host: hostName() };
+    const { removeJobPayment } = await import("@/server/owner/wave-write.server");
+    const out = await removeJobPayment(env, {
+      ownerId,
+      jobId,
+      reversalId: row.id,
+      wavePaymentId: id,
+    });
+    return out.state === "saved" ? { state: "saved" } : out;
+  });
+  if (!patch) return { event: toEvent(row), wave };
+  const { data: after, error: saveError } = await db
+    .from("job_money_events")
+    .update(patch)
+    .eq("id", row.id)
+    .select("*")
+    .maybeSingle();
+  if (saveError || !after) throw new Error("Couldn't record what happened to the payment");
+  return { event: toEvent(after), wave };
+}
+
 /** Sends one recorded payment to Wave and writes down exactly what happened. */
 async function pushPayment(ownerId: string, eventId: string): Promise<Saved> {
   const db = await admin();
@@ -204,8 +252,11 @@ async function pushPayment(ownerId: string, eventId: string): Promise<Saved> {
     if (res.error || !res.data) throw new Error("Couldn't record what happened to the payment");
     return { event: toEvent(res.data) };
   };
-  if (row.write_state === "saved" || row.source !== "app" || row.reverses)
-    return { event: toEvent(row) };
+  if (row.source !== "app") return { event: toEvent(row) };
+  // A taken-back row: retrying it asks Wave to REMOVE the original payment again.
+  // It is never sent on as a payment.
+  if (row.reverses) return { event: (await pushReversal(ownerId, row.id)).event };
+  if (row.write_state === "saved") return { event: toEvent(row) };
   // A payment he took back must never be sent on. If that can't be read,
   // nothing is sent: an unreadable answer is not "it wasn't undone".
   const undoneRead = await db
@@ -328,11 +379,9 @@ export const ownerReversePayment = createServerFn({ method: "POST" })
         ok: false as const,
         reason: "The app doesn't yet know whether this one saved to Wave. Check again first.",
       };
-    const id = already?.id ?? data.reversalId;
     if (!already && reversal) {
-      const inWave = original.writeState === "saved" && !!original.waveId;
       const { error } = await db.from("job_money_events").insert({
-        id,
+        id: data.reversalId,
         job_id: row.job_id,
         amount_cents: reversal.amountCents,
         method: reversal.method,
@@ -342,28 +391,21 @@ export const ownerReversePayment = createServerFn({ method: "POST" })
         event_key: `reversal:${original.id}`,
         reverses: original.id,
         // Nothing reached Wave, so there is nothing to take back out of it.
-        write_state: inWave ? "saving" : "saved",
+        write_state: original.writeState === "saved" ? "saving" : "saved",
       });
       if (error && error.code !== "23505") throw new Error("Couldn't record the correction");
     }
-    if (original.writeState === "saved" && original.waveId) {
-      const env = { flag: process.env["WAVE_WRITES_ENABLED"], host: hostName() };
-      const { removeJobPayment } = await import("@/server/owner/wave-write.server");
-      const out = await removeJobPayment(env, {
-        ownerId: context.userId,
-        jobId: row.job_id,
-        reversalId: id,
-        wavePaymentId: original.waveId,
-      });
-      const patch =
-        out.state === "saved"
-          ? { write_state: "saved", failure: null }
-          : out.state === "off"
-            ? { write_state: "not_saved", failure: WRITES_OFF }
-            : { write_state: out.state, failure: out.reason };
-      await db.from("job_money_events").update(patch).eq("id", id);
-    }
-    return { ok: true as const };
+    // Read back rather than trust the id: another tap may have written the row first.
+    const { data: written } = await db
+      .from("job_money_events")
+      .select("id")
+      .eq("reverses", original.id)
+      .maybeSingle();
+    if (!written) throw new Error("Couldn't record the correction");
+    // The correction is recorded. Whether Wave let go of the payment is a
+    // separate fact, and the screen is told which.
+    const { wave } = await pushReversal(context.userId, written.id);
+    return { ok: true as const, wave };
   });
 
 /** One text about a job, through the single customer-text path. Never throws. */

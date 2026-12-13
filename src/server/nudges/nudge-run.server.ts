@@ -1,6 +1,7 @@
 // Works out which texts the owner is owed and sends each once. Called only by
 // the scheduled run. With owner texts switched off it returns before reading a
 // single appointment, message, quote or database row.
+import { goLiveLineMs } from "@/lib/owner/go-live";
 import { itemKey } from "@/lib/owner/attention";
 import { unansweredSince, type Conversation } from "@/lib/owner/inbox";
 import { listConversations } from "@/server/owner/inbox.server";
@@ -112,7 +113,7 @@ async function defaultStore(): Promise<NudgeStore> {
         appOpenedAt: last ? Date.parse(last) : null,
         sent: sent.data.map((r) => ({ itemKey: r.item_key, rule: r.rule })),
         // Unreadable counts as not started: old accepted quotes are never chased.
-        startedAt: !start.error && start.data ? Date.parse(start.data) : null,
+        startedAt: start.error ? null : goLiveLineMs(start.data),
       };
     },
     async claim(row) {

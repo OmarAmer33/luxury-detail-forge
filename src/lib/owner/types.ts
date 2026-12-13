@@ -26,7 +26,7 @@ export type OwnerRequest = {
    * "ready" only when texting is switched on and they ticked the booking box.
    * Missing means off.
    */
-  textState?: "ready" | "off" | "no_consent" | "no_phone";
+  textState?: "ready" | "off" | "no_consent" | "no_phone" | "held";
   /** Set only when this request's time is already taken by another appointment. */
   clashesWith?: ClashParty[];
 };
