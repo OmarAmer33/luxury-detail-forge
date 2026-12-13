@@ -996,6 +996,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      scheduled_run_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
