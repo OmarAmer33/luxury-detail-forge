@@ -11,6 +11,7 @@ import {
   type WaveProduct,
 } from "@/lib/owner/wave-map";
 import type { CatalogProduct } from "@/lib/owner/quotes";
+import type { WaveFailDetail } from "./wave-health.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/waveapps/graphql/public";
 /** Business:5bf99373-ec14-47e3-aad1-cca868ccb05d — pinned so a different login can never be shown as his. */
@@ -28,7 +29,11 @@ export const WAVE_REASONS: Record<WaveFailure, string> = {
   unreachable: "Couldn't read Wave just now",
 };
 export class WaveError extends Error {
-  constructor(public kind: WaveFailure) {
+  constructor(
+    public kind: WaveFailure,
+    /** What actually went wrong, for the health record. Never shown to the owner. */
+    public detail?: WaveFailDetail,
+  ) {
     super(kind);
   }
 }
@@ -56,7 +61,12 @@ export async function waveRead<T>(
   deps: WaveDeps = depsFromEnv(),
 ): Promise<T> {
   assertReadOnly(document);
-  if (!deps.lovableKey || !deps.connectionKey) throw new WaveError("not_linked");
+  if (!deps.lovableKey || !deps.connectionKey)
+    throw new WaveError("not_linked", {
+      stage: "config",
+      status: null,
+      message: `not set here: ${[!deps.lovableKey && "LOVABLE_API_KEY", !deps.connectionKey && "WAVEAPPS_API_KEY"].filter(Boolean).join(", ")}`,
+    });
   let res: Response;
   try {
     res = await deps.fetch(GATEWAY, {
@@ -69,13 +79,20 @@ export async function waveRead<T>(
       body: JSON.stringify({ query: document, variables }),
       signal: AbortSignal.timeout(WAVE_TIMEOUT_MS),
     });
-  } catch {
-    throw new WaveError("unreachable");
+  } catch (err) {
+    // The request never got an answer: a timeout, a network fault or a bad header value.
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error(`Wave read failed [no answer]: ${message}`);
+    throw new WaveError("unreachable", { stage: "connect", status: null, message });
   }
-  if (res.status === 401 || res.status === 403) throw new WaveError("no_access");
   if (!res.ok) {
-    console.error(`Wave read failed [${res.status}]: ${(await res.text()).slice(0, 500)}`);
-    throw new WaveError("unreachable");
+    const message = (await res.text().catch(() => "")).slice(0, 500);
+    console.error(`Wave read failed [${res.status}]: ${message}`);
+    throw new WaveError(res.status === 401 || res.status === 403 ? "no_access" : "unreachable", {
+      stage: "http",
+      status: res.status,
+      message,
+    });
   }
   const body = (await res.json().catch(() => null)) as {
     data?: T;
@@ -83,9 +100,11 @@ export async function waveRead<T>(
   } | null;
   if (!body || body.errors?.length || !body.data) {
     const codes = (body?.errors ?? []).map((e) => e.extensions?.code ?? "");
-    console.error(`Wave read failed: ${JSON.stringify(body?.errors ?? "no body").slice(0, 500)}`);
+    const message = JSON.stringify(body?.errors ?? "no readable body").slice(0, 500);
+    console.error(`Wave read failed: ${message}`);
     throw new WaveError(
-      codes.some((c) => /UNAUTH|FORBIDDEN/i.test(c)) ? "no_access" : "unreachable",
+      codes.some((c) => /UNAUTH|FORBIDDEN/i.test(String(c))) ? "no_access" : "unreachable",
+      { stage: "graphql", status: res.status, message },
     );
   }
   return body.data;
@@ -109,30 +128,108 @@ async function readAll<T>(key: string, field: string, deps?: WaveDeps): Promise<
       deps,
     );
     if (!data.business || data.business.name !== WAVE_BUSINESS_NAME)
-      throw new WaveError("wrong_business");
+      throw new WaveError("wrong_business", {
+        stage: "business",
+        status: null,
+        message: data.business ? "a different business answered" : "no business returned",
+      });
     return data.business[key] as Paged<T>;
   };
   const first = await page(1);
   // More pages than this would be a different business; refuse rather than show part of it.
-  if (first.pageInfo.totalPages > MAX_PAGES) throw new WaveError("unreachable");
+  if (first.pageInfo.totalPages > MAX_PAGES)
+    throw new WaveError("unreachable", {
+      stage: "pages",
+      status: null,
+      message: `${key}: ${first.pageInfo.totalPages} pages`,
+    });
   const rest = await Promise.all(
     Array.from({ length: Math.max(0, first.pageInfo.totalPages - 1) }, (_, i) => page(i + 2)),
   );
   return [first, ...rest].flatMap((p) => p.edges.map((e) => e.node));
 }
 
+/**
+ * Runs a real read and leaves its outcome in the health record, with the
+ * actual failure. A read given its own deps (a test) is not noted.
+ */
+async function noted<T>(
+  source: string,
+  deps: WaveDeps | undefined,
+  run: () => Promise<T>,
+  host?: string | null,
+): Promise<T> {
+  if (deps) return run();
+  const { recordWaveRead, notesWaveHealth, requestHost } = await import("./wave-health.server");
+  // A preview's read says nothing about the live site, so it is not noted.
+  if (!notesWaveHealth(host ?? (await requestHost()))) return run();
+  const began = Date.now();
+  try {
+    const out = await run();
+    await recordWaveRead(source, { ok: true, ms: Date.now() - began });
+    return out;
+  } catch (error) {
+    const detail: WaveFailDetail =
+      error instanceof WaveError && error.detail
+        ? error.detail
+        : {
+            stage: "other",
+            status: null,
+            message: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+          };
+    console.error(`Wave read failed [${source}] at ${detail.stage}: ${detail.message}`);
+    await recordWaveRead(source, { ok: false, ms: Date.now() - began, detail });
+    throw error;
+  }
+}
+
 /** His estimates and the payments recorded in Wave. Reads only. */
 export async function loadWaveBooks(deps?: WaveDeps): Promise<WaveBooks> {
-  const [estimates, invoices] = await Promise.all([
-    readAll<WaveEstimate>("estimates", ESTIMATES, deps),
-    readAll<WaveInvoice>("invoices", INVOICES, deps),
-  ]);
-  return booksFromWave(estimates, invoices);
+  return noted("books", deps, async () => {
+    const [estimates, invoices] = await Promise.all([
+      readAll<WaveEstimate>("estimates", ESTIMATES, deps),
+      readAll<WaveInvoice>("invoices", INVOICES, deps),
+    ]);
+    return booksFromWave(estimates, invoices);
+  });
 }
 
 /** His price list as it is in Wave right now. Reads only. */
 export async function loadWaveCatalog(deps?: WaveDeps): Promise<Record<string, CatalogProduct>> {
-  return catalogFromWave(await readAll<WaveProduct>("products", PRODUCTS, deps));
+  return noted("catalog", deps, async () =>
+    catalogFromWave(await readAll<WaveProduct>("products", PRODUCTS, deps)),
+  );
+}
+
+/** The smallest read that proves Wave still answers for his business. Noted either way. */
+export async function probeWave(
+  source: string,
+  deps?: WaveDeps,
+  host?: string | null,
+): Promise<boolean> {
+  try {
+    await noted(
+      source,
+      deps,
+      async () => {
+        const data = await waveRead<{ business: { name: string } | null }>(
+          "query($id:ID!){ business(id:$id){ name } }",
+          { id: WAVE_BUSINESS_ID },
+          deps,
+        );
+        if (data.business?.name !== WAVE_BUSINESS_NAME)
+          throw new WaveError("wrong_business", {
+            stage: "business",
+            status: null,
+            message: data.business ? "a different business answered" : "no business returned",
+          });
+      },
+      host,
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const waveReason = (error: unknown): string =>

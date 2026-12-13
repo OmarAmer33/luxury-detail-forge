@@ -92,9 +92,13 @@ test("right secret, both switches off: the run is logged and nothing else happen
     reminders: { ran: false, reason: "switched off" },
     nudges: { ran: false, reason: "switched off" },
     notices: { on: false },
+    // The one thing a run always does on the live site: ask Wave if it still answers.
+    wave: { checked: true, ok: false },
   });
-  expect(calls).toHaveLength(0);
-  // Only the run log is written to.
+  expect(calls.map((c) => c.url)).toEqual([
+    "https://connector-gateway.lovable.dev/waveapps/graphql/public",
+  ]);
+  // Only the run log is written to (the Wave record is an upsert of our own row).
   expect(new Set(writes.map((w) => w.table))).toEqual(new Set(["scheduled_runs"]));
 });
 
@@ -112,6 +116,8 @@ test("both switches on but not the live site: still off, nothing read", async ()
     const res = await (await call(`${host}/api/public/scheduled-run`, SECRET)).json();
     expect(res.reminders).toEqual({ ran: false, reason: "switched off" });
     expect(res.nudges).toEqual({ ran: false, reason: "switched off" });
+    // A preview's read of Wave proves nothing about the live site, so none is made.
+    expect(res.wave).toEqual({ checked: false });
   }
   expect(calls).toHaveLength(0);
 });
@@ -126,7 +132,14 @@ test("switched on, on the live site, with nothing waiting: reads only, and the a
   const res = await (await call(URL_LIVE, SECRET)).json();
   expect(res.reminders).toEqual({ ran: true, due: 0, sent: 0 });
   expect(res.nudges).toMatchObject({ ran: true, due: 0, sent: 0, failed: 0, held: 0 });
-  expect(Object.keys(res).sort()).toEqual(["logged", "missedMinutes", "notices", "nudges", "reminders"]);
+  expect(Object.keys(res).sort()).toEqual([
+    "logged",
+    "missedMinutes",
+    "notices",
+    "nudges",
+    "reminders",
+    "wave",
+  ]);
   // Nothing was posted anywhere: no text left.
   expect(calls.filter((c) => c.url.includes("/conversations/messages"))).toHaveLength(0);
   expect(

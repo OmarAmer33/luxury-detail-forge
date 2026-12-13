@@ -5,7 +5,23 @@ import { loadWaveBooks, loadWaveCatalog, waveReason } from "@/server/owner/wave.
 import type { WaveBooks } from "./wave-map";
 import type { CatalogProduct } from "./quotes";
 
-export type OwnerBooks = ({ ok: true } & WaveBooks) | { ok: false; reason: string };
+export type OwnerBooks =
+  | ({ ok: true } & WaveBooks)
+  /** `since` says how long Wave has been unreadable, when the record knows. */
+  | { ok: false; reason: string; since?: string };
+
+/** How long it has been failing, from the stored record. Never fails the caller. */
+async function failingSince(): Promise<{ since?: string }> {
+  try {
+    const { readWaveHealth } = await import("@/server/owner/wave-health.server");
+    const { waveSinceLine } = await import("./wave-health");
+    const row = await readWaveHealth();
+    const line = row ? waveSinceLine(row) : "";
+    return line ? { since: line } : {};
+  } catch {
+    return {};
+  }
+}
 export type OwnerCatalog =
   | { ok: true; products: Record<string, CatalogProduct> }
   | { ok: false; reason: string };
@@ -18,7 +34,7 @@ export const ownerWaveBooks = createServerFn({ method: "GET" })
     try {
       return { ok: true, ...(await loadWaveBooks()) };
     } catch (error) {
-      return { ok: false, reason: waveReason(error) };
+      return { ok: false, reason: waveReason(error), ...(await failingSince()) };
     }
   });
 

@@ -142,6 +142,8 @@ export function todayGaps(src: {
   wave: SourceState;
   /** Why Wave could not be read, in his words. */
   waveReason?: string;
+  /** How long Wave has been unreadable, as one sentence. */
+  waveSince?: string;
   /** The day he started using the app; accepted quotes depend on it. */
   start: SourceState;
 }): string[] {
@@ -164,7 +166,7 @@ export function todayGaps(src: {
     );
   else if (src.wave === "failed")
     out.push(
-      `${src.waveReason ?? "Couldn't read Wave just now"}, so accepted quotes and quotes to chase aren't shown or counted here.`,
+      `${src.waveReason ?? "Couldn't read Wave just now"}, so accepted quotes and quotes to chase aren't shown or counted here.${src.waveSince ? ` ${src.waveSince}` : ""}`,
     );
   else if (src.start === "failed")
     out.push(

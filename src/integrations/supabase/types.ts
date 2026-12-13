@@ -789,6 +789,46 @@ export type Database = {
         }
         Relationships: []
       }
+      wave_health: {
+        Row: {
+          checked_at: string
+          failing_since: string | null
+          fails_in_a_row: number
+          id: string
+          last_message: string | null
+          last_ms: number | null
+          last_ok_at: string | null
+          last_source: string | null
+          last_stage: string | null
+          last_status: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          failing_since?: string | null
+          fails_in_a_row?: number
+          id?: string
+          last_message?: string | null
+          last_ms?: number | null
+          last_ok_at?: string | null
+          last_source?: string | null
+          last_stage?: string | null
+          last_status?: number | null
+        }
+        Update: {
+          checked_at?: string
+          failing_since?: string | null
+          fails_in_a_row?: number
+          id?: string
+          last_message?: string | null
+          last_ms?: number | null
+          last_ok_at?: string | null
+          last_source?: string | null
+          last_stage?: string | null
+          last_status?: number | null
+        }
+        Relationships: []
+      }
       wave_notice_refusals: {
         Row: {
           at: string

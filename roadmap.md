@@ -67,6 +67,14 @@
 - [ ] Waits on Omar: 3 old website requests for quote-only work (2 paint correction, 1 vinyl wrap) still sit unconfirmed in 30-minute slots that have passed.
 - [ ] Not built: a text to the shop's phone for a quote request (email and the app only), and the customer "we got your request" text for quote requests.
 
+## Wave on the live site, 13 Dec
+
+- [x] Wave reads now keep their real failure and a health record; /api/public/health reports it; Today says how long Wave has been unreadable.
+- [ ] Waits on Omar: publish, then read /api/public/health on topeliteauto.com after opening Money once. That is the first time the live failure's real cause will exist anywhere; the version live now discards it.
+- [ ] Waits on Omar: nothing runs the scheduled check (scheduled_runs has never had a row; SCHEDULED_RUN_SECRET is not set). Until it runs, Wave health is only refreshed when someone opens the app. Needs the secret, a publish, and a timer; how often is his call.
+- [ ] Waits on Omar: Wave payment notices can only be registered by hand in Wave's developer portal (no API for it). Before that: set WAVE_NOTICE_SECRET, publish, and only then add the address, or every delivery is refused and Wave suspends after 10.
+- [ ] Waits on Derrick/Omar: Wave refused to archive "PDR (Paintless Dent Removal)" $200 (on 2 invoices) and "Pin Stripe Removal (real paint))" $0 (on 1 invoice). Both still active.
+
 ## Publishing (only on an explicit instruction)
 
 1. Confirm every secret the owner app needs is set in project settings: GHL_DASHBOARD_TOKEN (the owner app's own; never the booking form's). Send switches stay off unless told otherwise.

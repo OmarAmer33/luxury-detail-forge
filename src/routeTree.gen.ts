@@ -35,6 +35,7 @@ import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
 import { Route as BlogChoosingCarWrapFinishesRouteImport } from './routes/blog.choosing-car-wrap-finishes'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicRequestQuoteRouteImport } from './routes/api/public/request-quote'
 import { Route as ApiPublicScheduledRunRouteImport } from './routes/api/public/scheduled-run'
 import { Route as ApiPublicSendBookingEmailRouteImport } from './routes/api/public/send-booking-email'
@@ -174,6 +175,11 @@ const BlogChoosingCarWrapFinishesRoute =
     path: '/blog/choosing-car-wrap-finishes',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRequestQuoteRoute = ApiPublicRequestQuoteRouteImport.update({
   id: '/api/public/request-quote',
   path: '/api/public/request-quote',
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/request-quote': typeof ApiPublicRequestQuoteRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/app/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app': typeof AppIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/request-quote': typeof ApiPublicRequestQuoteRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
@@ -308,6 +316,7 @@ export interface FileRoutesById {
   '/app_/login': typeof AppLoginRoute
   '/blog/choosing-car-wrap-finishes': typeof BlogChoosingCarWrapFinishesRoute
   '/app/': typeof AppIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/request-quote': typeof ApiPublicRequestQuoteRoute
   '/api/public/scheduled-run': typeof ApiPublicScheduledRunRoute
   '/api/public/send-booking-email': typeof ApiPublicSendBookingEmailRoute
@@ -345,6 +354,7 @@ export interface FileRouteTypes {
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
+    | '/api/public/health'
     | '/api/public/request-quote'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/app/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app'
+    | '/api/public/health'
     | '/api/public/request-quote'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
@@ -414,6 +425,7 @@ export interface FileRouteTypes {
     | '/app_/login'
     | '/blog/choosing-car-wrap-finishes'
     | '/app/'
+    | '/api/public/health'
     | '/api/public/request-quote'
     | '/api/public/scheduled-run'
     | '/api/public/send-booking-email'
@@ -441,6 +453,7 @@ export interface RootRouteChildren {
   AppDemoRoute: typeof AppDemoRoute
   AppLoginRoute: typeof AppLoginRoute
   BlogChoosingCarWrapFinishesRoute: typeof BlogChoosingCarWrapFinishesRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicRequestQuoteRoute: typeof ApiPublicRequestQuoteRoute
   ApiPublicScheduledRunRoute: typeof ApiPublicScheduledRunRoute
   ApiPublicSendBookingEmailRoute: typeof ApiPublicSendBookingEmailRoute
@@ -632,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogChoosingCarWrapFinishesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/request-quote': {
       id: '/api/public/request-quote'
       path: '/api/public/request-quote'
@@ -732,6 +752,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppDemoRoute: AppDemoRoute,
   AppLoginRoute: AppLoginRoute,
   BlogChoosingCarWrapFinishesRoute: BlogChoosingCarWrapFinishesRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicRequestQuoteRoute: ApiPublicRequestQuoteRoute,
   ApiPublicScheduledRunRoute: ApiPublicScheduledRunRoute,
   ApiPublicSendBookingEmailRoute: ApiPublicSendBookingEmailRoute,

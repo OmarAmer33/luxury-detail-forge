@@ -181,6 +181,9 @@ function TodayPage() {
                     : inbox.data.access,
             wave: books.status === "pending" ? "loading" : books.data?.ok ? "ok" : "failed",
             ...(books.data && !books.data.ok ? { waveReason: books.data.reason } : {}),
+            ...(books.data && !books.data.ok && books.data.since
+              ? { waveSince: books.data.since }
+              : {}),
             start:
               start.status === "pending" ? "loading" : start.status === "error" ? "failed" : "ok",
           })}

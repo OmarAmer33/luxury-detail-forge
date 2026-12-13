@@ -6,6 +6,7 @@ import { missedGapMinutes } from "@/lib/owner/watch";
 import { runReminders, type ReminderRun } from "@/server/messaging/reminders.server";
 import { runNudges, type NudgeRun } from "@/server/nudges/nudge-run.server";
 import { watchNotices, type NoticeWatch } from "@/server/wave/notice-watch.server";
+import { checkWaveHealth, type WaveCheck } from "@/server/owner/wave-health.server";
 
 const DAY = 86_400_000;
 /** Wave is read at most this often: accepted quotes are a daily matter. */
@@ -37,6 +38,8 @@ export type ScheduledResult = {
   nudges: NudgeRun | { error: true };
   /** Whether Wave's payment notices are still arriving. Off until they are switched on. */
   notices: NoticeWatch | { error: true };
+  /** Whether Wave still answers. Checked about hourly so a dead link is noticed with nobody signed in. */
+  wave: WaveCheck | { error: true };
 };
 
 async function defaultLog(): Promise<RunLog> {
@@ -100,6 +103,7 @@ export async function runScheduled(
     reminders?: typeof runReminders;
     nudges?: typeof runNudges;
     notices?: typeof watchNotices;
+    wave?: typeof checkWaveHealth;
   } = {},
 ): Promise<ScheduledResult> {
   let log: RunLog | null = null;
@@ -160,9 +164,17 @@ export async function runScheduled(
     notices = { error: true };
   }
 
+  let wave: ScheduledResult["wave"];
+  try {
+    wave = await (deps.wave ?? checkWaveHealth)(now, env.host);
+  } catch (err) {
+    console.error("[scheduled-run][wave-check-failed]", err);
+    wave = { error: true };
+  }
+
   if (log && id) {
-    await log.finish(id, { reminders, nudges, notices }).catch(() => undefined);
+    await log.finish(id, { reminders, nudges, notices, wave }).catch(() => undefined);
     await log.prune(new Date(now - KEEP_RUNS_MS).toISOString()).catch(() => undefined);
   }
-  return { logged: id !== null, missedMinutes, reminders, nudges, notices };
+  return { logged: id !== null, missedMinutes, reminders, nudges, notices, wave };
 }
