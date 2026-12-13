@@ -50,7 +50,10 @@ export type WaveDeps = {
   connectionKey: string | undefined;
 };
 const depsFromEnv = (): WaveDeps => ({
-  fetch: globalThis.fetch,
+  // Bound on purpose. The live server (Cloudflare Workers) refuses a fetch
+  // called as a property of another object ("Illegal invocation"); Node and
+  // Bun do not check, so only the live site failed. tests/fetch-binding.test.ts.
+  fetch: globalThis.fetch.bind(globalThis),
   lovableKey: process.env["LOVABLE_API_KEY"],
   connectionKey: process.env["WAVEAPPS_API_KEY"],
 });

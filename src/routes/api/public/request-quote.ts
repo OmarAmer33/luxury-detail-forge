@@ -41,7 +41,9 @@ export const Route = createFileRoute("/api/public/request-quote")({
         const { handleQuoteRequest } = await import("@/server/booking/quote-request.server");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const result = await handleQuoteRequest(d, {
-          fetch: globalThis.fetch,
+          // Bound: the live server refuses a fetch called as `deps.fetch(...)`
+          // unless its receiver is the global scope (tests/fetch-binding.test.ts).
+          fetch: globalThis.fetch.bind(globalThis),
           crmToken: process.env["GHL_PRIVATE_INTEGRATION_TOKEN"],
           emailKey: process.env["RESEND_API_KEY"],
           newId: () => crypto.randomUUID(),
