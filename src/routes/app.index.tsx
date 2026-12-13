@@ -195,7 +195,8 @@ function TodayPage() {
               start.status === "pending" ? "loading" : start.status === "error" ? "failed" : "ok",
           })}
           inquiries={quoteRequests.data ?? []}
-          bookingProblems={problems.data ?? []}
+          bookingProblems={problems.data?.problems ?? []}
+          bookingHolds={problems.data?.holds ?? []}
           bookingCheckFailed={problems.status === "error"}
           {...(sendList.data ? { sendList: sendList.data } : {})}
           {...(watch.data ? { watch: watch.data } : {})}

@@ -21,7 +21,6 @@ import { sendBlockers, STATE_TAX_ID, type QuoteLine } from "../src/lib/owner/quo
 import { applyPriceOption, priceOptions, type StatedPrice } from "../src/lib/owner/price-options";
 import { usualLength } from "../src/lib/owner/durations";
 import {
-  OUTCOMES_RECORDED_SINCE,
   bookingProblemLine,
   bookingProblems,
   type BookingOutcomeRow,
@@ -339,6 +338,8 @@ describe("prices he confirmed", () => {
 
 describe("booking outcomes", () => {
   const now = Date.parse("2026-12-14T15:00:00Z");
+  // When outcomes began being written: the save time of the oldest row that has one.
+  const SINCE = Date.parse("2026-12-10T23:06:49Z");
   const row = (over: Partial<BookingOutcomeRow>): BookingOutcomeRow => ({
     id: "b1",
     created_at: "2026-12-14T12:00:00Z",
@@ -355,7 +356,7 @@ describe("booking outcomes", () => {
     ...over,
   });
   test("a booking saved since outcomes began, with nothing recorded, is shown as a problem", () => {
-    const problems = bookingProblems([row({})], now);
+    const problems = bookingProblems([row({})], now, SINCE);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatchObject({ unknown: true, missedDiary: false, missedEmail: false });
     expect(bookingProblemLine(problems)).toBe(
@@ -363,7 +364,7 @@ describe("booking outcomes", () => {
     );
   });
   test("one still inside its few minutes of grace is not yet a problem", () => {
-    expect(bookingProblems([row({ created_at: "2026-12-14T14:58:00Z" })], now)).toEqual([]);
+    expect(bookingProblems([row({ created_at: "2026-12-14T14:58:00Z" })], now, SINCE)).toEqual([]);
   });
   test("a recorded success is not a problem; a recorded failure still is", () => {
     const ok = row({
@@ -371,16 +372,22 @@ describe("booking outcomes", () => {
       email_sent: true,
       delivery_recorded_at: "2026-12-14T12:00:05Z",
     });
-    expect(bookingProblems([ok], now)).toEqual([]);
+    expect(bookingProblems([ok], now, SINCE)).toEqual([]);
     const bad = row({
       crm_synced: false,
       email_sent: true,
       delivery_recorded_at: "2026-12-14T12:00:05Z",
     });
-    expect(bookingProblems([bad], now)[0]).toMatchObject({ missedDiary: true, unknown: false });
+    expect(bookingProblems([bad], now, SINCE)[0]).toMatchObject({
+      missedDiary: true,
+      unknown: false,
+    });
   });
   test("rows from before outcomes were recorded are never called failures", () => {
-    const old = row({ created_at: new Date(OUTCOMES_RECORDED_SINCE - 60_000).toISOString() });
-    expect(bookingProblems([old], OUTCOMES_RECORDED_SINCE + 3_600_000)).toEqual([]);
+    const old = row({ created_at: new Date(SINCE - 60_000).toISOString() });
+    expect(bookingProblems([old], SINCE + 3_600_000, SINCE)).toEqual([]);
+    // The same blank row saved after it is a fault, so the line is where the data puts it.
+    const later = row({ created_at: new Date(SINCE + 60_000).toISOString() });
+    expect(bookingProblems([later], SINCE + 3_600_000, SINCE)).toHaveLength(1);
   });
 });

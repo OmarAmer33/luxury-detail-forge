@@ -18,3 +18,6 @@
 - Prices he confirmed (stated_prices) and the website's tint table (src/lib/tint-prices.ts, shared with the tint page) are offered as buttons on a matching line (price-options.ts) and are never filled in for him: one service can carry several prices, so the line stays "Price needed" until he taps or types.
 - Service lengths come from src/lib/services.ts. usualLength is a reminder above the length chips, never a pre-selected length.
 - Website quote requests are inquiries read from booking_submissions (kind "quote", status "new"); they have no appointment, so Quotes and Today both list them, and "Done with this request" sets status "closed" (row kept, nothing sent).
+- A message left unsent on purpose (held back by the send list, or switched off) is never worded, counted or styled as a failure: booking-health.ts gives each message a SendState, bookingProblems takes only real faults and bookingHolds the choices, shown in a separate plain section on Today (tests/owner-booking-honesty.test.tsx).
+- Outcome recording began at the oldest booking row that has an outcome, read from the data on every check (never a typed date).
+- booking_submissions is granted to the owner login column by column: a column an owner read selects or filters on needs a GRANT SELECT in the same migration, or the whole read is refused and the screen shows nothing.

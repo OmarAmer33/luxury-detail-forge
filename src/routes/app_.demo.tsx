@@ -71,6 +71,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoPayments,
     makeDemoCalendar,
     makeDemoSentActivity,
+    makeDemoBookingHolds,
     makeDemoBookingProblems,
     DEMO_HOLDS,
     DEMO_CLOSED,
@@ -90,6 +91,7 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     calendar: makeDemoCalendar(checkedAt),
     sentActivity: makeDemoSentActivity(checkedAt),
     bookingProblems: makeDemoBookingProblems(checkedAt),
+    bookingHolds: makeDemoBookingHolds(checkedAt),
     holds: DEMO_HOLDS,
     closedDays: DEMO_CLOSED,
     statedPrices: DEMO_STATED_PRICES,
@@ -165,6 +167,7 @@ function DemoPage() {
     calendar,
     sentActivity,
     bookingProblems,
+    bookingHolds,
     holds: demoHolds,
     closedDays: demoClosed,
     statedPrices,
@@ -511,6 +514,7 @@ function DemoPage() {
                 quotes={empty ? [] : quotes}
                 startedAt={demoStart}
                 bookingProblems={day === "trouble" ? bookingProblems : []}
+                bookingHolds={day === "trouble" ? bookingHolds : []}
                 {...(day === "trouble"
                   ? {
                       sendList: {

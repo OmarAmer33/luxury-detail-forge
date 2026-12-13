@@ -20,6 +20,8 @@ export type Database = {
           created_at: string
           crm_failure: string | null
           crm_synced: boolean | null
+          customer_text_failure: string | null
+          customer_text_sent: boolean | null
           delivery_recorded_at: string | null
           email: string
           email_failure: string | null
@@ -52,6 +54,8 @@ export type Database = {
           created_at?: string
           crm_failure?: string | null
           crm_synced?: boolean | null
+          customer_text_failure?: string | null
+          customer_text_sent?: boolean | null
           delivery_recorded_at?: string | null
           email: string
           email_failure?: string | null
@@ -83,6 +87,8 @@ export type Database = {
           created_at?: string
           crm_failure?: string | null
           crm_synced?: boolean | null
+          customer_text_failure?: string | null
+          customer_text_sent?: boolean | null
           delivery_recorded_at?: string | null
           email?: string
           email_failure?: string | null

@@ -43,12 +43,54 @@ import type { SendListStatus } from "@/lib/messaging/send-allowlist";
 import { quietLine } from "@/lib/owner/today-work";
 import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
+  bookingHoldLine,
   bookingProblemDetail,
   bookingProblemLine,
   type BookingProblem,
 } from "@/lib/owner/booking-health";
 
 const fmtTime = (iso: string) => timeOfDay(Date.parse(iso));
+
+/**
+ * One website booking and what became of its messages. `detail` is the fault,
+ * when there is one; what was left unsent on purpose is always said separately
+ * and in its own words, so a choice never reads as a failure.
+ */
+function BookingOutcomeCard({
+  p,
+  now,
+  detail,
+}: {
+  p: BookingProblem;
+  now: number;
+  detail?: string;
+}) {
+  return (
+    <li
+      {...(detail ? { "data-booking-problem": p.id } : { "data-booking-hold": p.id })}
+      className="min-w-0 border-t border-border-dark pt-3"
+    >
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <p className="min-w-0 text-xl font-bold break-words">{p.name}</p>
+        <CallButton name={p.name} phone={p.phone} />
+      </div>
+      <p className="text-lg break-words">{p.service}</p>
+      <p className="text-base break-words text-section-dark-fg/70">{p.vehicle}</p>
+      <p className="text-base">
+        {p.quote
+          ? "Asked for a quote. No time was picked."
+          : `Asked for ${problemDate(p.date)} at ${p.time}`}
+      </p>
+      {detail && <p className="mt-1 text-base font-semibold">{detail}</p>}
+      {p.notes.map((note) => (
+        <p key={note} className="mt-1 text-base" data-on-purpose>
+          {note}
+        </p>
+      ))}
+      <p className="text-sm text-section-dark-fg/60">Came in {formatAgo(p.createdAt, now)}</p>
+    </li>
+  );
+}
 
 /** "2026-12-11" -> "Fri, Dec 11", built from the parts so the day never shifts. */
 function problemDate(s: string): string {
@@ -81,6 +123,7 @@ export function TodayView({
   startedAt = null,
   gaps = [],
   bookingProblems = [],
+  bookingHolds = [],
   bookingCheckFailed = false,
   sendList,
   watch,
@@ -111,6 +154,8 @@ export function TodayView({
   gaps?: string[];
   /** Saved website bookings from the last 7 days that did not fully come through. */
   bookingProblems?: BookingProblem[];
+  /** Website bookings where a message was left unsent on purpose. Shown apart, never as a fault. */
+  bookingHolds?: BookingProblem[];
   bookingCheckFailed?: boolean;
   /** Whether the test list is on, and the messages it held back. */
   sendList?: SendListStatus;
@@ -142,6 +187,8 @@ export function TodayView({
   const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const problemLine = bookingProblemLine(bookingProblems);
+  const [showHolds, setShowHolds] = useState(false);
+  const holdLine = bookingHoldLine(bookingHolds);
   const watchProblem = watchLine(watch, now);
   const noticeProblem = noticeLine(notices, now);
   const unsavedProblem = unsavedLine(unsaved);
@@ -293,27 +340,32 @@ export function TodayView({
             {showProblems && (
               <ul className="mt-3 flex flex-col gap-3">
                 {bookingProblems.map((p) => (
-                  <li
-                    key={p.id}
-                    data-booking-problem={p.id}
-                    className="min-w-0 border-t border-border-dark pt-3"
-                  >
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                      <p className="min-w-0 text-xl font-bold break-words">{p.name}</p>
-                      <CallButton name={p.name} phone={p.phone} />
-                    </div>
-                    <p className="text-lg break-words">{p.service}</p>
-                    <p className="text-base break-words text-section-dark-fg/70">{p.vehicle}</p>
-                    <p className="text-base">
-                      {p.quote
-                        ? "Asked for a quote. No time was picked."
-                        : `Asked for ${problemDate(p.date)} at ${p.time}`}
-                    </p>
-                    <p className="mt-1 text-base font-semibold">{bookingProblemDetail(p)}</p>
-                    <p className="text-sm text-section-dark-fg/60">
-                      Came in {formatAgo(p.createdAt, now)}
-                    </p>
-                  </li>
+                  <BookingOutcomeCard key={p.id} p={p} now={now} detail={bookingProblemDetail(p)} />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        {holdLine && (
+          <section
+            aria-label="Messages not sent on purpose"
+            className="rounded-2xl border-2 border-border-dark p-4"
+          >
+            <p className="text-lg font-semibold" data-booking-hold-line>
+              {holdLine}
+            </p>
+            <button
+              type="button"
+              aria-expanded={showHolds}
+              onClick={() => setShowHolds((v) => !v)}
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+            >
+              {showHolds ? "Hide them" : "See which"}
+            </button>
+            {showHolds && (
+              <ul className="mt-3 flex flex-col gap-3">
+                {bookingHolds.map((p) => (
+                  <BookingOutcomeCard key={p.id} p={p} now={now} />
                 ))}
               </ul>
             )}

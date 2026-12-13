@@ -52,6 +52,7 @@ test("only a recorded failure counts; a blank outcome and a clean booking do not
       row({ id: "no-email", email_sent: false }),
     ],
     NOW,
+    null,
   );
   expect(out.map((p) => p.id).sort()).toEqual(["no-diary", "no-email"]);
 });
@@ -65,6 +66,7 @@ test("a failure older than seven days is not shown", () => {
       row({ id: "recent", crm_synced: false, created_at: six }),
     ],
     NOW,
+    null,
   );
   expect(out.map((p) => p.id)).toEqual(["recent"]);
 });
@@ -74,17 +76,19 @@ test("the line says what it means, counts honestly, and names the CRM he knows b
   const diary = bookingProblems(
     [row({ id: "a", crm_synced: false }), row({ id: "b", crm_synced: false })],
     NOW,
+    null,
   );
   expect(bookingProblemLine(diary)).toBe(
     "2 website bookings in the last 7 days didn't reach your CRM",
   );
-  const email = bookingProblems([row({ email_sent: false })], NOW);
+  const email = bookingProblems([row({ email_sent: false })], NOW, null);
   expect(bookingProblemLine(email)).toBe(
     "1 website booking in the last 7 days wasn't emailed to the shop",
   );
   const mixed = bookingProblems(
     [row({ id: "a", crm_synced: false }), row({ id: "b", email_sent: false })],
     NOW,
+    null,
   );
   expect(bookingProblemLine(mixed)).toBe(
     "2 website bookings in the last 7 days didn't fully come through",

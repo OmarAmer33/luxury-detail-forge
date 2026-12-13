@@ -492,7 +492,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         // and on the live site; only for customers who ticked the booking-texts
         // box. Started here so it runs alongside the email; it has its own caps,
         // its own error handling, never rejects, and cannot change the response.
-        const customerText: Promise<{ sent: boolean }> = (async () => {
+        const customerText: Promise<{ sent: boolean; reason?: string }> = (async () => {
           const { sendCustomerText } = await import("@/server/messaging/customer-sms.server");
           const { customerMessage, whenFromForm } =
             await import("@/lib/messaging/customer-messages");
@@ -525,7 +525,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
           });
         })().catch((err) => {
           console.error("[booking][customer-text-failed]", err);
-          return { sent: false };
+          return { sent: false, reason: "failed" };
         });
 
         try {
@@ -612,7 +612,8 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         // email time to finish, and its own cap bounds any remaining wait.
         const sms = await ownerSms;
         const derrickSmsSent = sms.sent;
-        const customerTextSent = (await customerText).sent;
+        const customerTextOutcome = await customerText;
+        const customerTextSent = customerTextOutcome.sent;
 
         // Record what actually happened on the booking row. Best-effort: a
         // failure here is logged and the row simply stays "not recorded".
@@ -627,6 +628,12 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
               email_failure: emailFailure,
               owner_sms_sent: derrickSmsSent,
               owner_sms_failure: sms.failure,
+              // Why the customer's text did not go, so "switched off", "no consent"
+              // and "held back" are never mistaken for a failure later.
+              customer_text_sent: customerTextSent,
+              customer_text_failure: customerTextSent
+                ? null
+                : (customerTextOutcome.reason ?? "failed"),
               slot_conflict: slotConflict,
               delivery_recorded_at: new Date().toISOString(),
             })

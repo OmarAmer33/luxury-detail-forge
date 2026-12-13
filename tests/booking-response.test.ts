@@ -656,6 +656,42 @@ describe("booking-received text to the customer (offline)", () => {
     expect(calls).not.toContain(SMS_URL);
   });
 
+  test("the booking row records why the customer text did not go, so a choice is never mistaken for a failure", async () => {
+    setup();
+    await run(consenting, LIVE);
+    expect(updates[0]?.row).toMatchObject({
+      customer_text_sent: false,
+      customer_text_failure: "disabled",
+    });
+
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    await run({ ...payload, marketingConsent: true }, LIVE);
+    expect(updates[0]?.row).toMatchObject({
+      customer_text_sent: false,
+      customer_text_failure: "no_consent",
+    });
+
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    smsMode = "reject";
+    await run(consenting, LIVE);
+    expect(updates[0]?.row).toMatchObject({
+      customer_text_sent: false,
+      customer_text_failure: "failed",
+    });
+  });
+
+  test("a customer text that went is recorded as sent, with no reason", async () => {
+    setup();
+    process.env.CUSTOMER_TEXTS_ENABLED = "true";
+    await run(consenting, LIVE);
+    expect(updates[0]?.row).toMatchObject({
+      customer_text_sent: true,
+      customer_text_failure: null,
+    });
+  });
+
   test("no CRM contact (CRM down): no text, booking still succeeds", async () => {
     setup();
     process.env.CUSTOMER_TEXTS_ENABLED = "true";

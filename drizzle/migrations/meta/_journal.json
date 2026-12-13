@@ -141,6 +141,13 @@
       "when": 1797183891892,
       "tag": "0019_send_refusals",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797204885644,
+      "tag": "0020_booking_outcome_reasons_readable_customer_text_outcome",
+      "breakpoints": true
     }
   ]
 }
