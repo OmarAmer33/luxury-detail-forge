@@ -296,3 +296,13 @@ export function failureLine(failure: string | null, writesOn: boolean): string |
     return "Saving to Wave is switched on now. Tap Retry to save this payment.";
   return failure;
 }
+
+/**
+ * Whether a payment has been taken back, from the read that looks for its
+ * reversal. A read that failed throws rather than answering "no": retrying
+ * would otherwise send a payment to Wave that he may already have undone.
+ */
+export function wasUndone(read: { data: unknown; error: unknown }): boolean {
+  if (read.error) throw new Error("Couldn't check whether this payment was undone. Try again.");
+  return read.data != null;
+}

@@ -31,6 +31,7 @@ import {
   mayMoveTo,
   mayTextAboutJob,
   reversalOf,
+  wasUndone,
   type Job,
   type JobTextKind,
   type MoneyEvent,
@@ -205,12 +206,14 @@ async function pushPayment(ownerId: string, eventId: string): Promise<Saved> {
   };
   if (row.write_state === "saved" || row.source !== "app" || row.reverses)
     return { event: toEvent(row) };
-  const { data: undone } = await db
+  // A payment he took back must never be sent on. If that can't be read,
+  // nothing is sent: an unreadable answer is not "it wasn't undone".
+  const undoneRead = await db
     .from("job_money_events")
     .select("id")
     .eq("reverses", eventId)
     .maybeSingle();
-  if (undone) return { event: toEvent(row) };
+  if (wasUndone(undoneRead)) return { event: toEvent(row) };
 
   const env = { flag: process.env["WAVE_WRITES_ENABLED"], host: hostName() };
   if (!waveWritesEnabled(env.flag, env.host))

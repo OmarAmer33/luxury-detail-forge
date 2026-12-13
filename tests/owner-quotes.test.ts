@@ -328,7 +328,10 @@ test("no owner code can write to Wave except the one locked payment module, and 
     const writer = relative(ROOT, f) === WAVE_WRITER;
     expect({
       f,
-      quote: /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|estimateDeposit/.test(s),
+      quote:
+        /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|estimateDeposit/.test(
+          s,
+        ),
       mutates: !writer && /\bmutation\s*[{(A-Za-z]/.test(s),
       names: !reader && !writer && /waveapps/.test(s),
     }).toEqual({ f, quote: false, mutates: false, names: false });

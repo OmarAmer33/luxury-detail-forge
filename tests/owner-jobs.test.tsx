@@ -24,6 +24,7 @@ import {
   type CollectionSettings,
   type Job,
   type MoneyEvent,
+  wasUndone,
 } from "../src/lib/owner/jobs";
 import {
   NOTICE_MAX_AGE_MS,
@@ -1472,5 +1473,23 @@ describe("the job screen", () => {
     expect(unsavedLine([{ ...one, state: "unsure" }])).toBe(
       "1 payment may not have saved to Wave. The app is checking.",
     );
+  });
+});
+
+describe("retrying a payment that may have been undone", () => {
+  test("an undone payment is never sent on, and a payment with no reversal may be", () => {
+    expect(wasUndone({ data: { id: "rev-1" }, error: null })).toBe(true);
+    expect(wasUndone({ data: null, error: null })).toBe(false);
+  });
+  test("a failed read stops the retry instead of counting as not undone", () => {
+    expect(() => wasUndone({ data: null, error: { message: "timeout" } })).toThrow(
+      "Couldn't check whether this payment was undone",
+    );
+  });
+  test("the retry asks before it reaches any Wave write", () => {
+    const fn = readFileSync(join(ROOT, "src/lib/owner/jobs.functions.ts"), "utf8");
+    const asked = fn.indexOf("if (wasUndone(undoneRead)) return");
+    expect(asked).toBeGreaterThan(-1);
+    expect(asked).toBeLessThan(fn.indexOf("ensureJobInvoice, saveJobPayment"));
   });
 });

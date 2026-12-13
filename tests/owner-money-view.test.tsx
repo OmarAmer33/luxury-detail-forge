@@ -13,7 +13,9 @@ const render = (bookedCount: number | null, wave: boolean) =>
   renderToStaticMarkup(
     <MoneyView
       summary={moneySummary(
-        wave ? { wave: { quotes: [], payments: [] }, bookedCount, startedAt: STARTED } : { wave: null, bookedCount, startedAt: STARTED },
+        wave
+          ? { wave: { quotes: [], payments: [] }, bookedCount, startedAt: STARTED }
+          : { wave: null, bookedCount, startedAt: STARTED },
         NOW,
       )}
       onBucket={() => {}}
