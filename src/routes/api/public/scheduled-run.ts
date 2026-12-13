@@ -1,25 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // The one scheduled run: customer reminders and the texts that chase the owner
-// about things he has not seen. Meant to be called every 15 minutes; nothing
-// schedules it yet. It answers only a caller that knows SCHEDULED_RUN_SECRET,
+// about things he has not seen. A database timer calls it every 15 minutes.
+// It answers only a caller that sends the right secret (run-secret.server.ts:
+// SCHEDULED_RUN_SECRET if set, otherwise the one kept in the database),
 // returns counts and never customer data, and each job inside it does nothing
 // while its own switch is off or the host is not the live site.
-function sameSecret(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 export const Route = createFileRoute("/api/public/scheduled-run")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env["SCHEDULED_RUN_SECRET"];
-        const given = request.headers.get("x-run-secret") ?? "";
-        if (!secret || secret.length < 16 || !sameSecret(given, secret))
-          return Response.json({ error: "Not allowed" }, { status: 401 });
+        const { checkRunSecret } = await import("@/server/schedule/run-secret.server");
+        const allowed = await checkRunSecret(
+          request.headers.get("x-run-secret") ?? "",
+          process.env["SCHEDULED_RUN_SECRET"],
+        );
+        // Our own fault, not the caller's: said differently so a timer that
+        // stops working can be told apart from one with the wrong secret.
+        if (allowed === "unreadable") return Response.json({ error: "Not ready" }, { status: 503 });
+        if (allowed !== "ok") return Response.json({ error: "Not allowed" }, { status: 401 });
         let host: string | null = null;
         try {
           host = new URL(request.url).hostname;

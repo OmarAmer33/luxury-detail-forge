@@ -36,6 +36,7 @@ import {
   emailAllowed,
   parseAllowlist,
   phoneAllowed,
+  refusalWords,
   sendListLine,
 } from "../src/lib/messaging/send-allowlist";
 import { bodyProblem } from "../src/lib/messaging/customer-messages";
@@ -217,6 +218,81 @@ describe("texts through the gate", () => {
     expect(none.recorded[0]).toMatchObject({ destination: "contact contact-1" });
     expect(broken.recorded[0]).toMatchObject({ reason: "unchecked" });
     expect(p.calls).toHaveLength(0);
+  });
+
+  test("a number the caller already holds is checked as given, with no lookup at all", async () => {
+    const p = fakeProviders();
+    // The lookup would fail, as it does for the website form. It is never tried.
+    const g = gate("+1 (201) 555-0100");
+    g.e.lookup = async () => {
+      throw new Error("401");
+    };
+    const pass = await clearSms({ ...req, knownNumber: "201.555.0100" }, g.e);
+    expect(isRefused(pass)).toBe(false);
+    await postSms(pass as SmsPass, { message: "hi", timeoutMs: 1000 });
+    expect(p.texts()).toHaveLength(1);
+    expect(p.lookups()).toEqual([]);
+    expect(g.recorded).toEqual([]);
+
+    // Known and off the list: refused for being off the list, the number itself recorded.
+    expect(await clearSms({ ...req, knownNumber: "(908) 555-0000" }, g.e)).toMatchObject({
+      refused: true,
+      reason: "not_listed",
+      destination: "(908) 555-0000",
+    });
+    expect(g.recorded).toEqual([
+      {
+        kind: "test",
+        channel: "sms",
+        destination: "(908) 555-0000",
+        reason: "not_listed",
+        ref: "r1",
+      },
+    ]);
+    expect(p.texts()).toHaveLength(1);
+  });
+
+  test("no number handed over, or a blank one: the lookup is still used, and a failed one is still 'couldn't be looked up'", async () => {
+    const p = fakeProviders();
+    for (const knownNumber of [undefined, null, "", "   "]) {
+      const ok = gate("2015550100", "+12015550100");
+      expect(isRefused(await clearSms({ ...req, knownNumber }, ok.e))).toBe(false);
+      expect(ok.lookups()).toBe(1);
+      const broken = gate("2015550100");
+      broken.e.lookup = async () => {
+        throw new Error("401");
+      };
+      expect(await clearSms({ ...req, knownNumber }, broken.e)).toMatchObject({
+        refused: true,
+        reason: "unchecked",
+      });
+      expect(broken.recorded).toEqual([
+        {
+          kind: "test",
+          channel: "sms",
+          destination: "contact contact-1",
+          reason: "unchecked",
+          ref: "r1",
+        },
+      ]);
+    }
+    expect(p.calls).toHaveLength(0);
+  });
+
+  test("'not on the test list' and 'couldn't be looked up' stay two different records and two different sentences", async () => {
+    fakeProviders();
+    const g = gate("2015550100");
+    g.e.lookup = async () => {
+      throw new Error("401");
+    };
+    await clearSms({ ...req, knownNumber: "9085550000" }, g.e);
+    await clearSms(req, g.e);
+    expect(g.recorded.map((r) => r.reason)).toEqual(["not_listed", "unchecked"]);
+    expect(g.recorded.map((r) => r.destination)).toEqual(["9085550000", "contact contact-1"]);
+    const [listed, unchecked] = g.recorded.map((r) => refusalWords(r.reason));
+    expect(listed).toBe("Not on the test list");
+    expect(unchecked).toContain("couldn't be looked up");
+    expect(unchecked).not.toBe(listed);
   });
 
   test("a text cannot be posted without being cleared, and a clearance works once", async () => {
@@ -494,6 +570,81 @@ describe("every send path obeys the list", () => {
     expect(rpcs).toEqual([]);
   });
 
+  // The website form's access cannot read a contact. Its texts must not depend on that.
+  const noContactReads = () => {
+    const p = fakeProviders();
+    const answer = globalThis.fetch;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method !== "POST" && /\/contacts\/[^/]+$/.test(String(input))) {
+        p.calls.push({ url: String(input), method: "GET", body: {} });
+        return new Response("no", { status: 401 });
+      }
+      return answer(input, init);
+    }) as typeof fetch;
+    return p;
+  };
+  const booking = {
+    name: "Jane",
+    vehicle: "BMW",
+    service: "Full Detail",
+    date: "2026-12-14",
+    time: "10:00 AM",
+  };
+  const shop = { flag: "true", host: LIVE, token: "t", contactId: "contact-shop" };
+
+  test("the form's two texts, numbers known: checked against the list with no lookup, whatever the access can read", async () => {
+    process.env["SEND_ALLOWLIST"] = "(201) 555-0100, 908-555-0199";
+    const p = noContactReads();
+    expect(await sendOwnerBookingSms(booking, { ...shop, number: "+19085550199" })).toEqual({
+      sent: true,
+      failure: null,
+    });
+    expect(await sendCustomerText({ ...text, knownNumber: "+12015550100" }, store().s)).toEqual({
+      sent: true,
+      body,
+    });
+    expect(p.texts()).toHaveLength(2);
+    expect(p.lookups()).toEqual([]);
+    expect(rpcs).toEqual([]);
+
+    // The same two, numbers known but not on the list: held back for that reason.
+    process.env["SEND_ALLOWLIST"] = "9085550000";
+    expect(await sendOwnerBookingSms(booking, { ...shop, number: "+19085550199" })).toEqual({
+      sent: false,
+      failure: "held back: not_listed",
+    });
+    const c = store();
+    expect(await sendCustomerText({ ...text, knownNumber: "+12015550100" }, c.s)).toEqual({
+      sent: false,
+      reason: "held_back",
+    });
+    expect(c.log).toEqual([]);
+    expect(p.texts()).toHaveLength(2);
+    expect(p.lookups()).toEqual([]);
+    const noted = rpcs.filter((r) => r.fn === "note_send_refusal").map((r) => r.args);
+    expect(noted.map((n) => [n["p_kind"], n["p_destination"], n["p_reason"]])).toEqual([
+      ["owner_booking_text", "+19085550199", "not_listed"],
+      ["customer_text:confirmed", "+12015550100", "not_listed"],
+    ]);
+  });
+
+  test("the same texts with no number handed over and a lookup that is refused: held back as 'couldn't be looked up'", async () => {
+    process.env["SEND_ALLOWLIST"] = "(201) 555-0100, 908-555-0199";
+    const p = noContactReads();
+    expect(await sendOwnerBookingSms(booking, shop)).toEqual({
+      sent: false,
+      failure: "held back: unchecked",
+    });
+    expect(await sendCustomerText(text, store().s)).toEqual({ sent: false, reason: "held_back" });
+    expect(p.texts()).toEqual([]);
+    expect(p.lookups()).toHaveLength(2);
+    const noted = rpcs.filter((r) => r.fn === "note_send_refusal").map((r) => r.args);
+    expect(noted.map((n) => [n["p_destination"], n["p_reason"]])).toEqual([
+      ["contact contact-shop", "unchecked"],
+      ["contact contact-1", "unchecked"],
+    ]);
+  });
+
   test("list unset: every path sends as before, with no extra lookup and nothing recorded", async () => {
     delete process.env["SEND_ALLOWLIST"];
     const p = fakeProviders();
@@ -616,6 +767,28 @@ describe("nothing reaches a message provider except through the gate", () => {
       "src/server/owner/inbox-send.server.ts",
       "src/server/owner/quote-send.server.ts",
     ]);
+  });
+
+  test("only these files may vouch for a number themselves; every other text is looked up", () => {
+    const vouching = files
+      .filter((f) => rel(f) !== GATE)
+      .filter((f) => /\bknownNumber\b/.test(readFileSync(f, "utf8")))
+      .map(rel)
+      .sort();
+    expect(vouching).toEqual([
+      // The number the CRM saved for the contact, or what the customer typed.
+      "src/routes/api/public/send-booking-email.ts",
+      // The shop's own number, from OWNER_SMS_NUMBER.
+      "src/server/booking/owner-sms.server.ts",
+      // Passes on what its caller gave it.
+      "src/server/messaging/customer-sms.server.ts",
+      // The contact record it read a moment earlier in the same run.
+      "src/server/messaging/reminders.server.ts",
+    ]);
+    // The shop's number comes from configuration, never from a booking.
+    const booking = readFileSync(join(ROOT, "src/routes/api/public/send-booking-email.ts"), "utf8");
+    expect(booking).toContain("number: process.env.OWNER_SMS_NUMBER");
+    expect(booking).toContain("knownNumber: customerContactPhone ?? d.phone");
   });
 
   test("the quote send module checks the list before it uses up the token", () => {

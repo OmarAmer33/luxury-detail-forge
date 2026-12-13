@@ -42,6 +42,8 @@ export async function runReminders(
         contactId: e.contactId,
         recipientName: name,
         recipientPhone: contact?.phone ?? null,
+        // Read from the contact record a moment ago, so the gate need not read it again.
+        knownNumber: contact?.phone ?? null,
         appointmentId: e.id,
         body: customerMessage(d.kind, {
           name,

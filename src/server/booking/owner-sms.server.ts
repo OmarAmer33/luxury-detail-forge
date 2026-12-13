@@ -60,6 +60,12 @@ export async function sendOwnerBookingSms(
     token: string | undefined;
     /** The shop's own contact record; the text goes to that record's number. */
     contactId: string | undefined;
+    /**
+     * That record's phone number (OWNER_SMS_NUMBER), if it has been set. With
+     * it the send gate needs no lookup, which the website form's access could
+     * not do anyway. It must be the number on that record.
+     */
+    number?: string | undefined;
   },
 ): Promise<OwnerSmsResult> {
   try {
@@ -72,6 +78,7 @@ export async function sendOwnerBookingSms(
       kind: "owner_booking_text",
       contactId: cfg.contactId,
       token: cfg.token,
+      knownNumber: cfg.number,
     });
     if (isRefused(pass)) return { sent: false, failure: `held back: ${pass.reason}` };
     const res = await postSms(pass, {

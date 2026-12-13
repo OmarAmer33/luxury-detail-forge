@@ -9,8 +9,11 @@
 // nothing: no lookup, no record, the same single request as before.
 //
 // Texts go to a contact record, and the provider picks the number from it. So
-// with a list set, the contact's real number is read first and that is what
-// is checked. A number that cannot be read is refused, never assumed.
+// with a list set, the number has to be known before it can be checked. A
+// caller that already holds it (knownNumber) hands it over and it is checked
+// as given: no lookup. Otherwise the contact's number is read first. A number
+// that cannot be read is refused ("unchecked"), never assumed, and that stays
+// a different reason from a number that was checked and is not on the list.
 import {
   emailAllowed,
   parseAllowlist,
@@ -99,7 +102,18 @@ const issued = new WeakSet<SmsPass>();
  * anything is written about the send, so a refusal is not counted as a try.
  */
 export async function clearSms(
-  req: { kind: string; contactId: string; token: string; ref?: string | null },
+  req: {
+    kind: string;
+    contactId: string;
+    token: string;
+    ref?: string | null;
+    /**
+     * The number this text will reach, when the caller already holds it from
+     * somewhere it can stand behind (see AGENTS.md here). It is trusted as
+     * given: a wrong one makes the check wrong. Left out, the gate looks it up.
+     */
+    knownNumber?: string | null | undefined;
+  },
   env: GateEnv = {},
 ): Promise<SmsPass | Refused> {
   const pass: SmsPass = { contactId: req.contactId, token: req.token };
@@ -107,12 +121,18 @@ export async function clearSms(
   if (list) {
     const base = { kind: req.kind, channel: "sms" as const, ref: req.ref ?? "" };
     let phone: string | null;
-    try {
-      phone = await (env.lookup ?? contactPhone)(req.contactId, req.token);
-    } catch (err) {
-      console.error("[send-refused] contact lookup failed:", err);
-      return refuse({ ...base, destination: `contact ${req.contactId}`, reason: "unchecked" }, env);
-    }
+    const known = typeof req.knownNumber === "string" ? req.knownNumber.trim() : "";
+    if (known) phone = known;
+    else
+      try {
+        phone = await (env.lookup ?? contactPhone)(req.contactId, req.token);
+      } catch (err) {
+        console.error("[send-refused] contact lookup failed:", err);
+        return refuse(
+          { ...base, destination: `contact ${req.contactId}`, reason: "unchecked" },
+          env,
+        );
+      }
     if (!phone)
       return refuse({ ...base, destination: `contact ${req.contactId}`, reason: "no_number" }, env);
     if (!phoneAllowed(list, phone))

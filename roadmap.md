@@ -71,7 +71,9 @@
 
 - [x] Wave reads now keep their real failure and a health record; /api/public/health reports it; Today says how long Wave has been unreadable.
 - [ ] Waits on Omar: publish, then read /api/public/health on topeliteauto.com after opening Money once. That is the first time the live failure's real cause will exist anywhere; the version live now discards it.
-- [ ] Waits on Omar: nothing runs the scheduled check (scheduled_runs has never had a row; SCHEDULED_RUN_SECRET is not set). Until it runs, Wave health is only refreshed when someone opens the app. Needs the secret, a publish, and a timer; how often is his call.
+- [x] The scheduled check accepts the secret kept in the database when SCHEDULED_RUN_SECRET is not set (timer and stored secret set up by Omar).
+- [ ] Waits on Omar: create public.scheduled_run_secret() by hand (docs/manual-sql/scheduled_run_secret.sql; the migration tool refuses it), then publish. Until both, the timer gets 401 (old version live) or 503 "Not ready" (new version, function missing).
+- [ ] Waits on Omar: set OWNER_SMS_NUMBER to the number on the shop's own contact record, or the new-booking text to the shop is still held back as "couldn't be looked up" while a test list is on.
 - [ ] Waits on Omar: Wave payment notices can only be registered by hand in Wave's developer portal (no API for it). Before that: set WAVE_NOTICE_SECRET, publish, and only then add the address, or every delivery is refused and Wave suspends after 10.
 - [ ] Waits on Derrick/Omar: Wave refused to archive "PDR (Paintless Dent Removal)" $200 (on 2 invoices) and "Pin Stripe Removal (real paint))" $0 (on 1 invoice). Both still active.
 

@@ -44,6 +44,11 @@ export type TextRequest = {
   contactId: string | null | undefined;
   recipientName: string;
   recipientPhone: string | null | undefined;
+  /**
+   * The number on the contact record, when the caller was just told it by the
+   * record's own source. Given, the send gate checks it without a lookup.
+   */
+  knownNumber?: string | null | undefined;
   appointmentId?: string | null;
   body: string;
   /** true = ticked on this very booking; "lookup" = check saved bookings by phone. */
@@ -123,6 +128,7 @@ export async function sendCustomerText(req: TextRequest, store?: TextStore): Pro
       contactId: req.contactId,
       token: req.token,
       ref: req.dedupeKey,
+      knownNumber: req.knownNumber,
     });
     if (isRefused(pass)) return { sent: false, reason: "held_back" };
 

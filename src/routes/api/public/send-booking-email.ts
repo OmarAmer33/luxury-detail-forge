@@ -220,6 +220,8 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         // The customer's contact record, once the CRM has one. Only used to
         // address the "we got your request" text below.
         let customerContactId: string | undefined;
+        // The number on that record as the CRM reported it when saving it.
+        let customerContactPhone: string | undefined;
 
         // Text to the shop's own phone (never a customer). Started now so it
         // runs alongside the CRM and email work instead of after it; it has its
@@ -237,6 +239,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
             host,
             token: process.env.GHL_PRIVATE_INTEGRATION_TOKEN,
             contactId: process.env.OWNER_SMS_CONTACT_ID,
+            number: process.env.OWNER_SMS_NUMBER,
           });
         })().catch((err) => {
           console.error("[booking][owner-sms-failed]", err);
@@ -280,9 +283,12 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                 body: JSON.stringify(buildGhlUpsertBody(d)),
               });
               const upsertJson = (await upsertRes.json().catch(() => null)) as {
-                contact?: { id?: string };
+                contact?: { id?: string; phone?: unknown };
               } | null;
               contactId = upsertJson?.contact?.id;
+              const savedPhone = upsertJson?.contact?.phone;
+              if (upsertRes.ok && typeof savedPhone === "string" && savedPhone)
+                customerContactPhone = savedPhone;
               if (!upsertRes.ok || !contactId) {
                 console.error("GHL upsert failed:", upsertRes.status, JSON.stringify(upsertJson));
                 contactId = undefined;
@@ -498,6 +504,9 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
             contactId: customerContactId,
             recipientName: d.name,
             recipientPhone: d.phone,
+            // Already known, so the send gate asks nobody: the number the CRM
+            // saved for this contact, or what the customer typed if it gave none.
+            knownNumber: customerContactPhone ?? d.phone,
             body: customerMessage("received", {
               name: d.name,
               service: d.service,
