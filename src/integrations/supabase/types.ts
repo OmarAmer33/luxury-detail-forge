@@ -370,6 +370,9 @@ export type Database = {
           drying_at: string | null
           id: string
           in_bay_at: string | null
+          joined_at: string | null
+          joined_car: string | null
+          joined_link: string | null
           origin: string
           ready_at: string | null
           scheduled_start: string | null
@@ -392,6 +395,9 @@ export type Database = {
           drying_at?: string | null
           id?: string
           in_bay_at?: string | null
+          joined_at?: string | null
+          joined_car?: string | null
+          joined_link?: string | null
           origin: string
           ready_at?: string | null
           scheduled_start?: string | null
@@ -413,6 +419,9 @@ export type Database = {
           drying_at?: string | null
           id?: string
           in_bay_at?: string | null
+          joined_at?: string | null
+          joined_car?: string | null
+          joined_link?: string | null
           origin?: string
           ready_at?: string | null
           scheduled_start?: string | null

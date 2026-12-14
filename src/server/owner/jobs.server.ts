@@ -3,6 +3,7 @@
 // the caller has already been checked.
 import { goLiveLineMs } from "@/lib/owner/go-live";
 import {
+  joinPatch,
   jobToAttach,
   mayCreateJob,
   unsavedFrom,
@@ -36,6 +37,10 @@ export const toJob = (r: JobRow): Job => ({
   status: r.status as JobStatus,
   readyAt: r.ready_at,
   doneAt: r.done_at,
+  joined:
+    r.joined_at && (r.joined_link === "appointment" || r.joined_link === "estimate")
+      ? { at: r.joined_at, link: r.joined_link, car: r.joined_car === "same" ? "same" : "unknown" }
+      : null,
 });
 
 export const toEvent = (r: EventRow): MoneyEvent => ({
@@ -124,7 +129,8 @@ type Link =
 /**
  * The job for a confirmed appointment or an accepted quote: the one already
  * holding that link, else the same customer's open job that is missing it
- * (only when exactly one fits), else a new job. Returns null when the shop has
+ * (only when exactly one fits, and the join is written on the job so he can
+ * check it), else a new job. Returns null when the shop has
  * not started using the app, or `at` is before it did: jobs are never
  * back-filled from history.
  */
@@ -180,9 +186,10 @@ export async function ensureJob(input: {
   );
   let job: JobRow | null = null;
   if (match) {
+    // Joined on the customer alone: the job says so, and takes the car if it had none.
     const { data, error } = await db
       .from("jobs")
-      .update(link)
+      .update({ ...link, ...joinPatch(match, input.link.by, input.vehicle, Date.now()) })
       .eq("id", match.id)
       .is(column, null)
       .select("*")

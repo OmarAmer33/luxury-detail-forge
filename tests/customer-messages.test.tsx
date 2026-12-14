@@ -591,14 +591,28 @@ test("switched on, a reminder goes once to a consenting customer and never to an
   }) as unknown as typeof fetch;
   const { store } = fakeStore();
   const cfg = { flag: "true", host: "topeliteauto.com", token: "offline-placeholder" };
-  expect(await runReminders(cfg, now, store)).toEqual({ ran: true, due: 2, sent: 1 });
+  expect(await runReminders(cfg, now, store)).toEqual({
+    ran: true,
+    due: 2,
+    sent: 1,
+    // The one that did not go is written down with its reason, never dropped.
+    notSent: [{ appointmentId: "a2", kind: "reminder_day_before", reason: "no_consent" }],
+  });
   expect(posts).toHaveLength(1);
   expect(posts[0]).toMatchObject({ contactId: "c-yes", fromNumber: "+19083410202" });
   expect(String(posts[0]!["message"])).toBe(
     "Reminder from Top Elite Auto: your Full Detail is tomorrow at 10:00 AM, 3 Dundar Road, Springfield. Need to change it? Call (908) 293-3934.",
   );
   // An hour later the job runs again: nothing new goes out.
-  expect(await runReminders(cfg, now + 3_600_000, store)).toEqual({ ran: true, due: 2, sent: 0 });
+  expect(await runReminders(cfg, now + 3_600_000, store)).toEqual({
+    ran: true,
+    due: 2,
+    sent: 0,
+    notSent: [
+      { appointmentId: "a1", kind: "reminder_day_before", reason: "already_sent" },
+      { appointmentId: "a2", kind: "reminder_day_before", reason: "no_consent" },
+    ],
+  });
   expect(posts).toHaveLength(1);
 });
 

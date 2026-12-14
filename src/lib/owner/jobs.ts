@@ -46,7 +46,15 @@ export type Job = {
   status: JobStatus;
   readyAt: string | null;
   doneAt: string | null;
+  /** Set when a booking or quote was joined to this job by matching the customer. */
+  joined?: JobJoin | null;
 };
+
+/**
+ * A join the app made on the customer alone. `link` is what was added to the
+ * job; `car` says whether the two cars could be compared when it happened.
+ */
+export type JobJoin = { at: string; link: "appointment" | "estimate"; car: "unknown" | "same" };
 
 export const PAY_METHODS = ["cash", "card", "transfer", "other"] as const;
 export type PayMethod = (typeof PAY_METHODS)[number];
@@ -307,6 +315,42 @@ export function jobToAttach(
       sameVehicle(j.vehicle, vehicle) !== "different",
   );
   return fits.length === 1 ? (fits[0] ?? null) : null;
+}
+
+/**
+ * What to write on a job when a booking or quote is joined to it: the fact of
+ * the join, whether the cars could be compared, and the incoming car when the
+ * job had none. A car already on the job is never overwritten.
+ */
+export function joinPatch(
+  job: Pick<Job, "vehicle">,
+  link: JobJoin["link"],
+  vehicle: string | null | undefined,
+  now: number,
+): {
+  joined_at: string;
+  joined_link: JobJoin["link"];
+  joined_car: JobJoin["car"];
+  vehicle?: string;
+} {
+  const incoming = (vehicle ?? "").trim();
+  return {
+    joined_at: new Date(now).toISOString(),
+    joined_link: link,
+    joined_car: sameVehicle(job.vehicle, vehicle) === "same" ? "same" : "unknown",
+    ...(!(job.vehicle ?? "").trim() && incoming ? { vehicle: incoming } : {}),
+  };
+}
+
+/** The line on a job that was joined, or null when nothing was joined. */
+export function joinLine(job: Pick<Job, "joined">): string | null {
+  const j = job.joined;
+  if (!j) return null;
+  const what =
+    j.link === "appointment"
+      ? "Joined to an open quote for this customer."
+      : "Joined to this customer's open booking.";
+  return j.car === "same" ? `${what} Both named the same car.` : `${what} Check it's the same car.`;
 }
 
 // ---- Texts tied to a job ---------------------------------------------------------

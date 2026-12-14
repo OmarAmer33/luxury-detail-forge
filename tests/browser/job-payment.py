@@ -23,12 +23,15 @@ async def main():
             await page.locator("[data-open-job=\"demo-job-2\"]").click()
             await expect(page.get_by_text("Deposit to take before work: $50.00")).to_be_visible()
             await expect(page.locator("[data-owed]")).to_have_text("$319.82")
+            await expect(page.locator("[data-job-joined='unknown']")).to_have_text(
+                "Joined to an open quote for this customer. Check it's the same car.")
             print("ok 1: Today opens the job; it asks for the $50 deposit on a $319.82 job")
             await page.get_by_role("button", name="Take payment", exact=True).click()
             sheet = page.get_by_role("dialog")
             await expect(sheet.get_by_label("Deposit")).to_have_value("50.00")
             await expect(sheet.get_by_role("button", name="Save", exact=True)).to_be_disabled()
-            await sheet.get_by_role("button", name="Card", exact=True).click()
+            # The demo has no Wave account chosen for cards, and the button says so.
+            await sheet.get_by_role("button", name="Card No Wave account yet", exact=True).click()
             await sheet.get_by_role("button", name="Save $50.00 card").click()
             await expect(sheet.locator("[data-payment-result='not_saved']")).to_be_visible()
             await expect(sheet.get_by_text("Don't enter it again.")).to_be_visible()

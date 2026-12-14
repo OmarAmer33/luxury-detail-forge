@@ -148,6 +148,13 @@
       "when": 1797204885644,
       "tag": "0020_booking_outcome_reasons_readable_customer_text_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797206610912,
+      "tag": "0021_job_join_note",
+      "breakpoints": true
     }
   ]
 }

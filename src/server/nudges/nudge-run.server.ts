@@ -32,6 +32,8 @@ export type NudgeRun =
       due: number;
       sent: number;
       failed: number;
+      /** Owed, but the test list held the text back. Not a failure; each is in send_refusals. */
+      refused: number;
       /** Owed but held back by the per-run limit; they go on the next run. */
       held: number;
       /** Sources that could not be read this time, so nothing was decided from them. */
@@ -200,9 +202,12 @@ export async function runNudges(
   const due = nudgesDue({ now, requests, messages, quotes, state });
   let sent = 0;
   let failed = 0;
+  let refused = 0;
   for (const n of due.slice(0, MAX_NUDGES_PER_RUN)) {
     const out = await sendOwnerNudge(n, cfg, store);
     if (out.sent) sent += 1;
+    // Held back on purpose is never counted as a failed text.
+    else if (out.reason === "held_back") refused += 1;
     else if (out.reason !== "already_recorded") failed += 1;
   }
   return {
@@ -210,6 +215,7 @@ export async function runNudges(
     due: due.length,
     sent,
     failed,
+    refused,
     held: Math.max(0, due.length - MAX_NUDGES_PER_RUN),
     unread,
     waveRead,

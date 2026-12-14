@@ -51,6 +51,11 @@ export function DemoJob({
     status,
     readyAt: null,
     doneAt: null,
+    // The demo's second job came from a quote and then a booking, so it shows the join note.
+    joined:
+      request.id === "demo-job-2"
+        ? { at: request.startTime, link: "appointment", car: "unknown" }
+        : null,
   };
   const put = (e: MoneyEvent) => {
     setEvents((es) =>

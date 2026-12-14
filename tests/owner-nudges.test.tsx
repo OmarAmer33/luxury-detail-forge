@@ -855,12 +855,13 @@ const ENV = {
   nudgesFlag: "true",
   ownerContactId: "shop-contact",
 };
-const okReminders = async () => ({ ran: true as const, due: 0, sent: 0 });
+const okReminders = async () => ({ ran: true as const, due: 0, sent: 0, notSent: [] });
 const okNudges = async () => ({
   ran: true as const,
   due: 0,
   sent: 0,
   failed: 0,
+  refused: 0,
   held: 0,
   unread: [],
   waveRead: false,

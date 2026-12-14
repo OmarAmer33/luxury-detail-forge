@@ -26,6 +26,7 @@ import {
   reversalOf,
   stuckSaving,
   STUCK_NOTE,
+  joinLine,
   type CollectionSettings,
   type WaveRemoval,
   type Job,
@@ -230,6 +231,15 @@ export function JobView({
         <CallButton name={job.name} phone={job.phone} />
       </div>
       <p className="mt-1 text-xl break-words">{job.vehicle ?? "Vehicle not given"}</p>
+      {joinLine(job) && (
+        <p
+          role="note"
+          data-job-joined={job.joined?.car}
+          className={`mt-1 text-base break-words ${job.joined?.car === "same" ? "text-section-dark-fg/70" : "font-semibold text-star-gold"}`}
+        >
+          {joinLine(job)}
+        </p>
+      )}
       <p className="text-lg break-words text-section-dark-fg/80">
         {job.service ?? "Work not given"}
       </p>
