@@ -18,6 +18,11 @@ export type Conversation = {
   lastAutomatic?: boolean;
   /** What really happened here. Absent only on records built before it existed. */
   standing?: Standing;
+  /**
+   * The test list is on and this number is not on it, so a reply would be held
+   * back. Decided on the server, per conversation; the list itself never leaves it.
+   */
+  sendHeld?: boolean;
 };
 
 /**
@@ -392,6 +397,12 @@ export const NO_ACCESS_READ =
 export const NO_ACCESS_SEND =
   "Not sent — the connection doesn't have permission to send texts. Nothing went to the customer.";
 export const SEND_LOCKED = "Replies send only from topeliteauto.com";
+/** A reply the test list would hold, or did hold: said before the tap and after it. */
+export const SEND_HELD_BUTTON = "Not on the test list — nothing would be sent";
+export const sendHeldNote = (name: string) =>
+  `${name}'s number isn't on the test list, so a reply would be held back and nothing would be sent. Call instead.`;
+export const sendHeldAfter = (name: string) =>
+  `Nothing was sent: the test list held back the text to ${name}. Call instead.`;
 
 /** The locked Send button and the line under the reply box, for the lock he actually has. */
 export function sendLockWords(lock: SendingLock): { button: string; note: string } {

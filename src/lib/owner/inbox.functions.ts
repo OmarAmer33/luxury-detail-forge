@@ -1,3 +1,4 @@
+import { lastTen } from "@/lib/messaging/consent";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -30,7 +31,17 @@ export const ownerListConversations = createServerFn({ method: "GET" })
       ? {}
       : { sendingLock: isLiveHost(hostName()) ? ("off" as const) : ("preview" as const) };
     try {
-      const conversations = await listConversations(crmFromEnv());
+      const found = await listConversations(crmFromEnv());
+      // Per conversation: a reply the test list would hold is never offered as sendable.
+      const { sendListForPreview } = await import("@/server/outbound/send-refusals.server");
+      const list = sendingEnabled ? sendListForPreview() : null;
+      const conversations = list
+        ? found.map((c) =>
+            lastTen(c.phone).length === 10 && !list.phones.has(lastTen(c.phone))
+              ? { ...c, sendHeld: true }
+              : c,
+          )
+        : found;
       return { access: "ok", conversations, sendingEnabled, ...lock };
     } catch (e) {
       if (e instanceof CrmNotConnected)

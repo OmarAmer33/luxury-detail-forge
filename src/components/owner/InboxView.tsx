@@ -13,6 +13,9 @@ import { useEffect, useState } from "react";
 import { itemKey } from "@/lib/owner/attention";
 import { useAttention } from "@/lib/owner/use-attention";
 import {
+  SEND_HELD_BUTTON,
+  sendHeldAfter,
+  sendHeldNote,
   cleanReply,
   MAX_REPLY_CHARS,
   NO_ACCESS_READ,
@@ -313,7 +316,7 @@ function Thread({
   const [text, setText] = useState("");
   const [review, setReview] = useState(false);
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<false | "error" | "denied">(false);
+  const [sendError, setSendError] = useState<false | "error" | "denied" | "held">(false);
   const [recordWarning, setRecordWarning] = useState(false);
   useEffect(() => {
     let live = true;
@@ -333,13 +336,15 @@ function Thread({
   }, [c.id]);
   const reply = cleanReply(text);
   async function onSend() {
-    if (!reply || sending || offline || !sendingEnabled) return;
+    if (!reply || sending || offline || !sendingEnabled || c.sendHeld) return;
     setSending(true);
     setSendError(false);
     try {
       const r = await actions.sendReply(c, reply);
       if (!r.sent) {
-        setSendError(r.reason === "no_access" ? "denied" : "error");
+        setSendError(
+          r.reason === "no_access" ? "denied" : r.reason === "held_back" ? "held" : "error",
+        );
         return;
       }
       setMsgs((m) => [
@@ -380,13 +385,17 @@ function Thread({
           <BigButton
             type="button"
             className="mt-4"
-            disabled={sending || offline || !sendingEnabled}
+            disabled={sending || offline || !sendingEnabled || !!c.sendHeld}
             onClick={onSend}
           >
             {!sendingEnabled ? (
               <span className="flex items-center justify-center gap-2">
                 <Lock className="h-5 w-5 shrink-0" aria-hidden />{" "}
                 {sendLockWords(sendingLock).button}
+              </span>
+            ) : c.sendHeld ? (
+              <span className="flex items-center justify-center gap-2">
+                <Lock className="h-5 w-5 shrink-0" aria-hidden /> {SEND_HELD_BUTTON}
               </span>
             ) : offline ? (
               "Offline — can't send"
@@ -500,7 +509,9 @@ function Thread({
             <p role="alert" className="mt-2 text-base font-semibold text-red-soft">
               {sendError === "denied"
                 ? NO_ACCESS_SEND
-                : "Didn't send. Nothing went to the customer — try again."}
+                : sendError === "held"
+                  ? sendHeldAfter(c.name)
+                  : "Didn't send. Nothing went to the customer — try again."}
             </p>
           )}
           <BigButton
@@ -512,9 +523,11 @@ function Thread({
             Review exact text
           </BigButton>
           <p className="mt-2 text-sm text-section-dark-fg/60">
-            {sendingEnabled
-              ? "Nothing sends until you review it and tap the final Send button."
-              : sendLockWords(sendingLock).note}
+            {!sendingEnabled
+              ? sendLockWords(sendingLock).note
+              : c.sendHeld
+                ? sendHeldNote(c.name)
+                : "Nothing sends until you review it and tap the final Send button."}
           </p>
         </>
       )}

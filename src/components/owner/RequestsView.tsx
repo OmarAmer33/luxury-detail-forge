@@ -1,3 +1,4 @@
+import { declineOutcome } from "@/lib/owner/decline-undo";
 import { useState } from "react";
 import { calledAs } from "@/lib/owner/names";
 import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
@@ -55,11 +56,16 @@ export function textCaption(r: OwnerRequest): string {
   return "No customer message is sent.";
 }
 
-/** True when a text was due to go with this action and didn't. */
-function textMissed(r: OwnerRequest, result: unknown): boolean {
-  if (r.textState !== "ready") return false;
+/**
+ * When a text was due to go with this action and didn't: "held" when the test
+ * list held it back (a choice, said as one), "failed" when it was tried and
+ * did not go. Null when nothing was missed.
+ */
+export function textMissed(r: OwnerRequest, result: unknown): "held" | "failed" | null {
+  if (r.textState !== "ready") return null;
   const text = (result as { text?: { sent?: boolean; reason?: string } } | null)?.text;
-  return !!text && text.sent === false && text.reason !== "already_sent";
+  if (!text || text.sent !== false || text.reason === "already_sent") return null;
+  return text.reason === "held_back" ? "held" : "failed";
 }
 
 /** End of a clashing job: just the time on the same day, the full date otherwise. */
@@ -463,12 +469,26 @@ function TextNote({
 }
 
 /** Shown when the appointment was saved but the customer's text didn't go. */
-function TextMissed({ r, done, onClose }: { r: OwnerRequest; done: string; onClose: () => void }) {
+function TextMissed({
+  r,
+  done,
+  why,
+  onClose,
+}: {
+  r: OwnerRequest;
+  done: string;
+  why: "held" | "failed";
+  onClose: () => void;
+}) {
   const first = calledAs(r.name);
   return (
     <div role="alert" className="flex flex-col gap-3">
       <p className="text-lg font-semibold">{done}</p>
-      <p className="text-lg">The text to {first} didn't send. Call so they know.</p>
+      <p className="text-lg">
+        {why === "held"
+          ? `No text went to ${first}: the test list held it back. Call so they know.`
+          : `The text to ${first} didn't send. Call so they know.`}
+      </p>
       {r.phone && (
         <a
           href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
@@ -558,13 +578,13 @@ function ConfirmSheet({
   const { busy, failed, run } = useRun(onClose);
   const [pick, setPick] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
-  const [missed, setMissed] = useState(false);
+  const [missed, setMissed] = useState<"held" | "failed" | null>(null);
   const choice = pickedChoice(pick, custom);
   const texts = r.textState === "ready";
   if (missed)
     return (
       <BottomSheet open title={`${r.name} is confirmed`} onClose={onClose}>
-        <TextMissed r={r} done="The appointment is confirmed." onClose={onClose} />
+        <TextMissed r={r} done="The appointment is confirmed." why={missed} onClose={onClose} />
       </BottomSheet>
     );
   return (
@@ -593,8 +613,8 @@ function ConfirmSheet({
             () => act(r, choice),
             (result) => {
               const m = textMissed(r, result);
-              if (m) setMissed(true);
-              return m;
+              if (m) setMissed(m);
+              return m !== null;
             },
           )
         }
@@ -629,7 +649,7 @@ function RescheduleSheet({
   const [slot, setSlot] = useState<number | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
-  const [missed, setMissed] = useState(false);
+  const [missed, setMissed] = useState<"held" | "failed" | null>(null);
   // A request still carries the website's 30-minute placeholder; anything
   // longer is a real length he already set, so offer to keep it.
   const currentMinutes = Math.round((Date.parse(r.endTime) - Date.parse(r.startTime)) / 60000);
@@ -652,7 +672,12 @@ function RescheduleSheet({
   if (missed)
     return (
       <BottomSheet open title={`${r.name} is moved`} onClose={onClose}>
-        <TextMissed r={r} done="The appointment is moved and confirmed." onClose={onClose} />
+        <TextMissed
+          r={r}
+          done="The appointment is moved and confirmed."
+          why={missed}
+          onClose={onClose}
+        />
       </BottomSheet>
     );
   return (
@@ -717,8 +742,8 @@ function RescheduleSheet({
             () => act(r, { date, minutes: slot, choice }),
             (result) => {
               const m = textMissed(r, result);
-              if (m) setMissed(true);
-              return m;
+              if (m) setMissed(m);
+              return m !== null;
             },
           )
         }
@@ -746,7 +771,7 @@ function DeclineSheet({
 }) {
   const { busy, failed, run } = useRun(onClose);
   const [called, setCalled] = useState(false);
-  const [textFailed, setTextFailed] = useState(false);
+  const [textFailed, setTextFailed] = useState<"held" | "failed" | null>(null);
   const first = calledAs(r.name);
   const canText = r.textState === "ready";
   const body = previewText("declined", r, Date.parse(r.startTime));
@@ -770,7 +795,9 @@ function DeclineSheet({
       {failed && <p className="mb-3 text-red-soft">Couldn't decline. Try again.</p>}
       {textFailed && (
         <p role="alert" className="mb-3 rounded-xl border-2 border-red p-3 text-lg">
-          The text didn't send, so nothing was removed. Call {first} instead.
+          {textFailed === "held"
+            ? `No text went to ${first}: the test list held it back, so nothing was removed. Call ${first} instead.`
+            : `The text didn't send, so nothing was removed. Call ${first} instead.`}
         </p>
       )}
       <div className="flex flex-col gap-3">
@@ -824,14 +851,14 @@ function DeclineSheet({
           <div className="mt-3">
             <BigButton
               variant="ghost"
-              disabled={!canText || busy || offline || textFailed}
+              disabled={!canText || busy || offline || textFailed !== null}
               onClick={() =>
                 run(
                   () => act(r, "text"),
                   (result) => {
-                    const ok = (result as { ok?: boolean } | null)?.ok !== false;
-                    if (!ok) setTextFailed(true);
-                    return !ok;
+                    const out = declineOutcome(result);
+                    if (out !== "done") setTextFailed(out === "text_held" ? "held" : "failed");
+                    return out !== "done";
                   },
                 )
               }

@@ -36,10 +36,10 @@ export function useUndoableDecline(actions: RequestActions) {
   const commit = async (p: Pending) => {
     if (pendingRef.current === p) set(null);
     if (mounted.current) setBusy((b) => [...b, p.r.id]);
-    let stop: "failed" | "text_failed" | null = null;
+    let stop: "failed" | "text_failed" | "text_held" | null = null;
     try {
-      if (declineOutcome(await live.current.decline(p.r, p.how)) === "text_failed")
-        stop = "text_failed";
+      const outcome = declineOutcome(await live.current.decline(p.r, p.how));
+      if (outcome !== "done") stop = outcome;
     } catch {
       stop = "failed";
     }

@@ -20,7 +20,7 @@ export function undoLabel(how: DeclineHow): string {
   return how === "text" ? "Undo — don't text, keep the request" : "Undo — keep the request";
 }
 
-export type DeclineStop = "undone" | "left" | "failed" | "text_failed";
+export type DeclineStop = "undone" | "left" | "failed" | "text_failed" | "text_held";
 
 /** What to tell him when a decline did not go through. Null: nothing to say. */
 export function declineStopLine(name: string, how: DeclineHow, why: DeclineStop): string | null {
@@ -28,12 +28,17 @@ export function declineStopLine(name: string, how: DeclineHow, why: DeclineStop)
   if (why === "undone") return null;
   if (why === "left")
     return `${name}'s request was not declined: the app was put away before it went through. ${how === "text" ? "No text was sent. " : ""}It is back in the list.`;
+  if (why === "text_held")
+    return `No text went to ${first}: the test list held it back, so nothing was removed. Call ${first} instead.`;
   if (why === "text_failed")
     return `The text to ${first} didn't send, so nothing was removed. Call ${first} instead.`;
   return `Couldn't decline ${name}'s request, so it is still here. ${how === "text" ? `Check Sent to customers before trying again, in case the text to ${first} went.` : "Try again."}`;
 }
 
 /** A decline that came back saying the text failed removed nothing. */
-export function declineOutcome(result: unknown): "done" | "text_failed" {
-  return (result as { ok?: boolean } | null | undefined)?.ok === false ? "text_failed" : "done";
+export function declineOutcome(result: unknown): "done" | "text_failed" | "text_held" {
+  const r = result as { ok?: boolean; text?: { reason?: string } | null } | null | undefined;
+  if (r?.ok !== false) return "done";
+  // Held back by the test list is a choice the app made, not a text that failed.
+  return r.text?.reason === "held_back" ? "text_held" : "text_failed";
 }

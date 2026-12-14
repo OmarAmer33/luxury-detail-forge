@@ -82,6 +82,13 @@ function stepNote(next: JobStatus, job: Job, texts: JobTexts, reviewUrl: string 
   return `Texts the customer: “${body}”`;
 }
 
+/** A text was due with this step and did not go: held back is said as held back, never as a failure. */
+export function stepTextMissed(reason: string | undefined): string {
+  return reason === "held_back"
+    ? "No text went to the customer: the test list held it back. Call them instead."
+    : "The text to the customer didn't go. Call them instead.";
+}
+
 function StateLine({ e, stuck = false }: { e: MoneyEvent; stuck?: boolean }) {
   if (e.reverses) {
     const settled = e.writeState === "saved";
@@ -179,7 +186,7 @@ export function JobView({
       setStatus(next);
       if (out.text?.sent) setStepNoteAfter("The customer was texted.");
       else if (out.text && texts.on && texts.state === "ready")
-        setStepNoteAfter("The text to the customer didn't go. Call them instead.");
+        setStepNoteAfter(stepTextMissed(out.text.reason));
       // Finishing the job is the moment the balance is due.
       if (next === settings.balancePromptStatus && askFor(next, totalCents, events, settings))
         setPaying(true);

@@ -29,8 +29,15 @@ import {
 import { needsBooking, type SentQuote } from "../src/lib/owner/quotes";
 import { textStateFor } from "../src/lib/messaging/consent";
 import { parseAllowlist } from "../src/lib/messaging/send-allowlist";
-import { RequestCard, RequestSheet, textCaption } from "../src/components/owner/RequestsView";
-import { JobView } from "../src/components/owner/JobView";
+import {
+  RequestCard,
+  RequestSheet,
+  textCaption,
+  textMissed,
+} from "../src/components/owner/RequestsView";
+import { declineOutcome, declineStopLine } from "../src/lib/owner/decline-undo";
+import { SEND_HELD_BUTTON, sendHeldAfter, sendHeldNote } from "../src/lib/owner/inbox";
+import { JobView, stepTextMissed } from "../src/components/owner/JobView";
 import { DEMO_SETTINGS } from "../src/components/owner/DemoJob";
 import type { OwnerRequest } from "../src/lib/owner/types";
 
@@ -611,5 +618,72 @@ describe("a booking never attaches to a job for a different car", () => {
     expect(src).toMatch(
       /jobToAttach\(\s*open\.map\(toJob\),\s*input\.who,[^)]*input\.vehicle,\s*\)/,
     );
+  });
+});
+
+// ---- 2, everywhere else a text is promised or reported ---------------------------
+describe("held back is never worded as a failure, on any screen that sends", () => {
+  const request: OwnerRequest = {
+    id: "a1",
+    name: "Jeffrey Stone",
+    service: "Full Detail",
+    vehicle: "2021 BMW X5",
+    phone: "(201) 555-0111",
+    startTime: "2026-12-16T15:00:00.000Z",
+    endTime: "2026-12-16T15:30:00.000Z",
+    createdAt: null,
+    textState: "ready",
+  };
+
+  test("after a tap: a text the gate held is 'held', one that was tried and failed is 'failed'", () => {
+    expect(textMissed(request, { text: { sent: false, reason: "held_back" } })).toBe("held");
+    expect(textMissed(request, { text: { sent: false, reason: "failed" } })).toBe("failed");
+    expect(textMissed(request, { text: { sent: true } })).toBeNull();
+    expect(textMissed(request, { text: { sent: false, reason: "already_sent" } })).toBeNull();
+    // Nothing was promised, so nothing was missed.
+    expect(
+      textMissed({ ...request, textState: "held" }, { text: { sent: false, reason: "held_back" } }),
+    ).toBeNull();
+  });
+
+  test("decline: a held text removes nothing and says why, apart from a failed one", () => {
+    expect(declineOutcome({ ok: false, text: { sent: false, reason: "held_back" } })).toBe(
+      "text_held",
+    );
+    expect(declineOutcome({ ok: false, text: { sent: false, reason: "failed" } })).toBe(
+      "text_failed",
+    );
+    expect(declineStopLine("Jeffrey Stone", "text", "text_held")).toBe(
+      "No text went to Jeffrey: the test list held it back, so nothing was removed. Call Jeffrey instead.",
+    );
+    expect(declineStopLine("Jeffrey Stone", "text", "text_failed")).toBe(
+      "The text to Jeffrey didn't send, so nothing was removed. Call Jeffrey instead.",
+    );
+  });
+
+  test("a job step: the note after says held back, not that it didn't go", () => {
+    expect(stepTextMissed("held_back")).toBe(
+      "No text went to the customer: the test list held it back. Call them instead.",
+    );
+    expect(stepTextMissed("failed")).toBe("The text to the customer didn't go. Call them instead.");
+  });
+
+  test("Inbox: a reply to a number off the list is marked on the server and worded as held", () => {
+    expect(SEND_HELD_BUTTON).toBe("Not on the test list — nothing would be sent");
+    expect(sendHeldNote("Jeffrey Stone")).toBe(
+      "Jeffrey Stone's number isn't on the test list, so a reply would be held back and nothing would be sent. Call instead.",
+    );
+    expect(sendHeldAfter("Jeffrey Stone")).toBe(
+      "Nothing was sent: the test list held back the text to Jeffrey Stone. Call instead.",
+    );
+    const fn = readFileSync(join(ROOT, "src/lib/owner/inbox.functions.ts"), "utf8");
+    expect(fn).toContain("sendListForPreview()");
+    expect(fn).toContain("sendHeld: true");
+    const view = readFileSync(join(ROOT, "src/components/owner/InboxView.tsx"), "utf8");
+    expect(view).toContain('r.reason === "held_back" ? "held"');
+    expect(view).toContain("|| c.sendHeld) return;");
+    // The reply still goes through the one send path and its gate, unchanged.
+    const send = readFileSync(join(ROOT, "src/server/owner/inbox-send.server.ts"), "utf8");
+    expect(send).toContain('if (isRefused(pass)) return { sent: false, reason: "held_back" };');
   });
 });
