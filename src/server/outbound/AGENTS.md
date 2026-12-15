@@ -8,4 +8,5 @@
 - A refusal is never silent: it is written to send_refusals (note_send_refusal, one row per kind + destination + ref, counted) and shown on Today (SendListNotice) through ownerSendList. Callers return "held_back" / "held back: reason" so the booking row and the screen also say so.
 - Clear before anything is recorded about a send (customer_messages, owner_nudges, the quote token): a refusal is not a try, so the same message can still go once the list allows it.
 - send-refusals.server.ts is the read side and must never import the gate. /api/public/health says only whether a list is on, never what is on it.
-- The sign-in email (login.server.ts) does not use the gate: it goes only to owner_allowlist addresses, and holding it back would lock the owner out.
+- The sign-in email (login.server.ts) leaves through the gate file but skips the list, by sendSignInEmailBypassingAllowlist and nothing else: it goes only to owner_allowlist addresses (the caller checks first), and holding it back would lock the owner out. Never add a bypass to clearEmail or sendEmail.
+- The sign-in service only makes the code and link (admin generateLink, which sends nothing); our one email carries both, because a link opened from the mail app cannot reach the installed home-screen app. Never log either.

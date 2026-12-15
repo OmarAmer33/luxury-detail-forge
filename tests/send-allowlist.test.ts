@@ -22,9 +22,64 @@ function table(): unknown {
   });
   return p;
 }
+// The sign-in side of the stand-in: who is on the owner allow-list, and what
+// the sign-in service was asked to make. It sends nothing itself.
+const owners = new Set<string>();
+const signIn = {
+  created: [] as string[],
+  links: [] as { type: string; email: string; redirectTo: string | undefined }[],
+  code: "482913",
+  fail: false,
+};
+const ACTION_LINK = "https://auth.example/auth/v1/verify?token=hashed-abc&type=magiclink";
 mock.module("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
-    from: () => table(),
+    from: (name: string) =>
+      name === "owner_allowlist"
+        ? {
+            select: () => ({
+              eq: (_col: string, value: string) => ({
+                maybeSingle: async () => ({
+                  data: owners.has(value) ? { email: value } : null,
+                  error: null,
+                }),
+              }),
+            }),
+          }
+        : table(),
+    auth: {
+      admin: {
+        createUser: async (u: { email: string }) => {
+          signIn.created.push(u.email);
+          return {
+            data: null,
+            error: { message: "A user with this email address has already been registered" },
+          };
+        },
+        generateLink: async (p: {
+          type: string;
+          email: string;
+          options?: { redirectTo?: string };
+        }) => {
+          signIn.links.push({ type: p.type, email: p.email, redirectTo: p.options?.redirectTo });
+          if (signIn.fail)
+            return { data: { properties: null, user: null }, error: { message: "nope" } };
+          return {
+            data: {
+              properties: {
+                action_link: `${ACTION_LINK}&redirect_to=${encodeURIComponent(p.options?.redirectTo ?? "")}`,
+                email_otp: signIn.code,
+                hashed_token: "hashed-abc",
+                redirect_to: p.options?.redirectTo ?? "",
+                verification_type: "magiclink",
+              },
+              user: { email: p.email },
+            },
+            error: null,
+          };
+        },
+      },
+    },
     rpc: (fn: string, args: Record<string, unknown>) => {
       rpcs.push({ fn, args });
       return { abortSignal: async () => ({ error: null }) };
@@ -60,6 +115,8 @@ import { sendReply } from "../src/server/owner/inbox-send.server";
 import { sendQuote } from "../src/server/owner/quote-send.server";
 import { handleQuoteRequest } from "../src/server/booking/quote-request.server";
 import type { Nudge } from "../src/lib/owner/nudges";
+import { sendOwnerLink } from "../src/server/owner/login.server";
+import { signInEmail, spacedCode } from "../src/lib/owner/sign-in-email";
 
 const SMS_URL = "https://services.leadconnectorhq.com/conversations/messages";
 const EMAIL_URL = "https://api.resend.com/emails";
@@ -111,6 +168,11 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   process.env = { ...env };
   rpcs.length = 0;
+  owners.clear();
+  signIn.created.length = 0;
+  signIn.links.length = 0;
+  signIn.code = "482913";
+  signIn.fail = false;
 });
 
 describe("reading the list", () => {
@@ -678,6 +740,108 @@ describe("every send path obeys the list", () => {
   });
 });
 
+// The owner must be able to get into his own app whatever the test list says.
+describe("the sign-in email", () => {
+  const OWNER = "derrick@example.com";
+  const BACK = `https://topeliteauto.com/app/auth/callback?email=${encodeURIComponent(OWNER)}`;
+  const quiet = () => {
+    const lines: string[] = [];
+    const real = console.error;
+    console.error = (...a: unknown[]) => void lines.push(a.map(String).join(" "));
+    return { lines, restore: () => void (console.error = real) };
+  };
+
+  test("the test list is on and the owner is not on it: the email still goes, with the code and the link, and nothing is recorded as held", async () => {
+    process.env["SEND_ALLOWLIST"] = "9085550000, tester@example.com";
+    process.env["RESEND_API_KEY"] = "offline-key";
+    owners.add(OWNER);
+    const p = fakeProviders();
+    const log = quiet();
+    await sendOwnerLink(OWNER, BACK);
+    log.restore();
+
+    expect(signIn.created).toEqual([OWNER]);
+    expect(signIn.links).toEqual([{ type: "magiclink", email: OWNER, redirectTo: BACK }]);
+    expect(p.emails()).toHaveLength(1);
+    const sent = p.emails()[0]!.body;
+    expect(sent["from"]).toBe("Top Elite Auto Shop App <signin@mail.topeliteauto.com>");
+    expect(sent["to"]).toEqual([OWNER]);
+    expect(Object.keys(sent).sort()).toEqual(["from", "html", "subject", "text", "to"]);
+    // Both ways in, in one message; the link is the one the sign-in service made.
+    const link = `${ACTION_LINK}&redirect_to=${encodeURIComponent(BACK)}`;
+    expect(String(sent["text"])).toContain("482913");
+    expect(String(sent["text"])).toContain(link);
+    expect(String(sent["html"])).toContain("482 913");
+    expect(String(sent["html"])).toContain(link.replace(/&/g, "&amp;"));
+    expect(String(sent["subject"])).not.toContain("482913");
+    // Not a refusal, and neither the code nor the link was logged.
+    expect(rpcs).toEqual([]);
+    expect(log.lines.join("\n")).not.toMatch(/482913|hashed-abc/);
+    // The same list still holds every other email back.
+    expect(
+      isRefused(await clearEmail({ kind: "test_email", to: [OWNER] }, { record: async () => {} })),
+    ).toBe(true);
+  });
+
+  test("an address that is not on the owner list gets nothing at all: no account, no code, no email", async () => {
+    process.env["RESEND_API_KEY"] = "offline-key";
+    owners.add(OWNER);
+    for (const list of [undefined, "stranger@example.com"]) {
+      if (list) process.env["SEND_ALLOWLIST"] = list;
+      const p = fakeProviders();
+      await sendOwnerLink("stranger@example.com", BACK);
+      expect(p.calls).toEqual([]);
+    }
+    expect(signIn.created).toEqual([]);
+    expect(signIn.links).toEqual([]);
+  });
+
+  test("a code that could not be made, a refused email or a missing key: no throw, nothing leaked, so the reply stays the same", async () => {
+    process.env["RESEND_API_KEY"] = "offline-key";
+    owners.add(OWNER);
+    const log = quiet();
+    signIn.fail = true;
+    const p = fakeProviders();
+    await sendOwnerLink(OWNER, BACK);
+    expect(p.emails()).toEqual([]);
+
+    signIn.fail = false;
+    globalThis.fetch = (async () => new Response("domain not verified", { status: 403 })) as never;
+    await sendOwnerLink(OWNER, BACK);
+    globalThis.fetch = (async () => {
+      throw new Error(`timeout sending 482913`);
+    }) as never;
+    await sendOwnerLink(OWNER, BACK);
+
+    delete process.env["RESEND_API_KEY"];
+    const none = fakeProviders();
+    await sendOwnerLink(OWNER, BACK);
+    expect(none.emails()).toEqual([]);
+    log.restore();
+    expect(log.lines.some((l) => l.includes("403"))).toBe(true);
+    expect(log.lines.join("\n")).not.toMatch(/482913|hashed-abc/);
+  });
+
+  test("the words: the code, then the link, who asked, and what to do if it wasn't them", () => {
+    const m = signInEmail({ code: "482913", link: "https://x.example/v?a=1&b=2" });
+    expect(m.text.indexOf("482913")).toBeLessThan(m.text.indexOf("https://x.example/v?a=1&b=2"));
+    expect(m.text).toContain("requested for the Top Elite Auto shop app");
+    expect(m.text).toContain("If it wasn't you, ignore this email");
+    expect(m.html).toContain('href="https://x.example/v?a=1&amp;b=2"');
+    expect(spacedCode("48291377")).toBe("48291377");
+    for (const w of [
+      "leveraged",
+      "spearheaded",
+      "utilized",
+      "synergy",
+      "passionate",
+      "results-driven",
+      "thought leader",
+    ])
+      expect(`${m.subject} ${m.text} ${m.html}`.toLowerCase()).not.toContain(w);
+  });
+});
+
 describe("what the shop app says", () => {
   const refusal = {
     id: "1",
@@ -765,6 +929,8 @@ describe("nothing reaches a message provider except through the gate", () => {
       "src/server/messaging/customer-sms.server.ts",
       "src/server/nudges/owner-nudge-send.server.ts",
       "src/server/owner/inbox-send.server.ts",
+      // The sign-in email: through the gate file, past the list (see below).
+      "src/server/owner/login.server.ts",
       "src/server/owner/quote-send.server.ts",
     ]);
   });
@@ -807,10 +973,35 @@ describe("nothing reaches a message provider except through the gate", () => {
     expect(status).not.toMatch(/send-gate\.server|fetch\(/);
   });
 
-  test("the sign-in email is the one message that does not use the gate, and only one file sends it", () => {
-    // It goes only to addresses on the owner allow-list, through the sign-in
-    // system. Holding it back would lock the owner out of his own app.
-    expect(holding(/signInWithOtp/)).toEqual(["src/server/owner/login.server.ts"]);
+  test("the sign-in email is the one message that skips the list: one function, one caller, and only after the owner-list check", () => {
+    // It goes only to addresses on the owner allow-list. Holding it back would
+    // lock the owner out of his own app.
+    const BYPASS = /sendSignInEmailBypassingAllowlist/;
+    const LOGIN = "src/server/owner/login.server.ts";
+    expect(holding(BYPASS)).toEqual([GATE, LOGIN]);
+    // The sign-in service is only asked to make the code and link, never to send.
+    expect(holding(/signInWithOtp/)).toEqual([]);
+    expect(holding(/\.generateLink\(/)).toEqual([LOGIN]);
+    const login = readFileSync(join(ROOT, LOGIN), "utf8");
+    const at = (s: string) => {
+      const i = login.indexOf(s);
+      expect(i).toBeGreaterThan(-1);
+      return i;
+    };
+    expect(at('.from("owner_allowlist")')).toBeLessThan(at("if (!data) return;"));
+    expect(at("if (!data) return;")).toBeLessThan(at(".createUser("));
+    expect(at(".createUser(")).toBeLessThan(at(".generateLink("));
+    expect(at(".generateLink(")).toBeLessThan(at("sendSignInEmailBypassingAllowlist({"));
+    expect(login).not.toMatch(/\b(sendEmail|clearEmail|clearSms|postSms)\b/);
+
+    // The bypass never reads the list, and the ordinary functions gained no way round it.
+    const gate = readFileSync(join(ROOT, GATE), "utf8");
+    const start = gate.indexOf("export async function sendSignInEmailBypassingAllowlist");
+    const body = gate.slice(start);
+    expect(body).not.toMatch(/listFrom|clearEmail|emailAllowed|GateEnv|\b(cc|bcc)\b/);
+    const rest = gate.slice(0, gate.lastIndexOf("/**", start));
+    expect(rest).not.toMatch(/bypass|skipList|skip_list|force/i);
+    expect(rest.match(/listFrom\(env\)/g)).toHaveLength(2);
   });
 
   test("ESLint holds the same fence in every block that sets the rule", () => {

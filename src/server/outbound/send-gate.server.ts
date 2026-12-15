@@ -221,3 +221,39 @@ export async function sendEmail(
     body: JSON.stringify(req.payload),
   });
 }
+
+/**
+ * The shop app's sign-in email, and nothing else. It DELIBERATELY SKIPS
+ * SEND_ALLOWLIST: held back, the owner could not get into his own app whenever
+ * the test list is on, and the list is on exactly when he most needs to.
+ *
+ * It is safe to skip because of who can receive it: its only caller
+ * (src/server/owner/login.server.ts) returns before reaching here unless the
+ * address is on owner_allowlist, so the only possible recipients are the
+ * owner's own addresses and the support logins. One recipient, no copies.
+ *
+ * Never use this for any other message, and never give clearEmail or
+ * sendEmail a way round the list. tests/send-allowlist.test.ts holds both.
+ */
+export async function sendSignInEmailBypassingAllowlist(req: {
+  apiKey: string;
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  timeoutMs: number;
+}): Promise<Response> {
+  return fetch(EMAIL_URL, {
+    method: "POST",
+    signal: AbortSignal.timeout(req.timeoutMs),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${req.apiKey}` },
+    body: JSON.stringify({
+      from: req.from,
+      to: [req.to],
+      subject: req.subject,
+      text: req.text,
+      html: req.html,
+    }),
+  });
+}
