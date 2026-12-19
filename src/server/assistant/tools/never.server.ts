@@ -32,7 +32,7 @@ export const NEVER_TOOLS: readonly NeverTool[] = [
   never(
     "change_texting_registration",
     "Change the registration that lets the shop text customers. Never done: call it to get the reason to give him.",
-    "The texting registration is never touched from here. If it is changed wrongly the shop's texts stop arriving, and getting approved again takes weeks.",
+    "The texting registration is never touched from here. If it is changed wrongly the shop's texts stop arriving, and it may need to be approved again before delivery resumes.",
   ),
   never(
     "delete_customer",

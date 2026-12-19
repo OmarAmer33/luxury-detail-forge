@@ -169,6 +169,20 @@
       "when": 1797699681212,
       "tag": "0023_assistant_actions_confirmations_kept",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797706366383,
+      "tag": "0024_assistant_action_records_server_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797706624174,
+      "tag": "0025_assistant_record_privileges_explicit",
+      "breakpoints": true
     }
   ]
 }

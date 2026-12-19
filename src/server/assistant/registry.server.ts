@@ -148,6 +148,21 @@ export type ToolOutcome = {
   never?: string;
 };
 
+/** JSONB changes object-key order. Plans are compared by content, never that order. */
+const canonical = (value: unknown): string => {
+  const sorted = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(sorted);
+    if (v && typeof v === "object")
+      return Object.fromEntries(
+        Object.entries(v)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, x]) => [k, sorted(x)]),
+      );
+    return v;
+  };
+  return JSON.stringify(sorted(value));
+};
+
 const reason = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).slice(0, 300) || "It failed.";
 const badArgs = (error: z.ZodError): string =>
@@ -247,8 +262,8 @@ export async function runTool(
   if (tool.permission === "confirm") {
     // Looked at, never run: the calendar port is not even built here.
     try {
-      const { line } = await tool.preview(parsed.data, look);
-      const held: HeldAction = { tool: tool.name, arguments: args, line };
+      const { line, plan } = await tool.preview(parsed.data, look);
+      const held: HeldAction = { tool: tool.name, arguments: args, line, plan };
       await write({ ...base, arguments: args, outcome: "held", result: { line }, error: null });
       return {
         outcome: "held",
@@ -261,6 +276,7 @@ export async function runTool(
         held,
       };
     } catch (e) {
+      if (e instanceof AuditError) throw e;
       const error = reason(e);
       await write({ ...base, arguments: args, outcome: "error", result: null, error });
       return { outcome: "error", forModel: failed(error), did: [] };
@@ -273,6 +289,7 @@ export async function runTool(
       await write({ ...base, arguments: args, outcome: "ok", result, error: null });
       return { outcome: "ok", forModel: result, did: [] };
     } catch (e) {
+      if (e instanceof AuditError) throw e;
       const error = reason(e);
       console.error(`[assistant] tool ${name} failed: ${error}`);
       await write({ ...base, arguments: args, outcome: "error", result: null, error });
@@ -296,8 +313,9 @@ export async function runTool(
     await write({ ...base, arguments: args, outcome: "ok", result: out.result, error: null });
     return { outcome: "ok", forModel: out.result, did: [] };
   }
+  let actionId: string | null = null;
   try {
-    await store.recordAction({
+    actionId = await store.recordAction({
       ...turn,
       tool: tool.name,
       permission: "act",
@@ -320,6 +338,20 @@ export async function runTool(
     try {
       await tool.reverse(out.undo, act);
       back = true;
+      // If the reversal record survived but the audit failed, it must not
+      // remain available to undo a second time after compensation.
+      if (actionId)
+        await store.recordUndone(
+          {
+            id: actionId,
+            messageId: turn.messageId,
+            tool: tool.name,
+            permission: "act",
+            summary: out.summary,
+            undo: out.undo,
+          },
+          turn,
+        );
     } catch (again) {
       console.error(`[assistant] ${name} could not be put back: ${reason(again)}`);
     }
@@ -377,7 +409,7 @@ export async function runHeld(
   let done: string;
   try {
     const fresh = await tool.preview(parsed.data, look);
-    if (fresh.line !== action.line)
+    if (fresh.line !== action.line || canonical(fresh.plan) !== canonical(action.plan))
       return await notDone("It has changed since you were asked. Ask again.");
     done = await tool.execute(fresh.plan, { ...look, calendar: ports.calendar });
   } catch (e) {
@@ -440,10 +472,18 @@ async function undoLast(
       left.push(`${action.summary} How to take that back could not be read, so it was left.`);
       continue;
     }
+    // Claim before touching anything. A second simultaneous undo sees the
+    // claim and never reverses the same action a second time.
+    const claimed = await store.claimUndo(action.id, turn);
+    if (!claimed) {
+      left.push(`${action.summary} It is already being taken back or has been taken back.`);
+      continue;
+    }
     let line: string;
     try {
       line = await tool.reverse(how.data, act);
     } catch (e) {
+      await store.releaseUndo(action.id, turn.ownerId);
       left.push(`${action.summary} It could not be taken back: ${reason(e)}`);
       continue;
     }

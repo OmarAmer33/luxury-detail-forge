@@ -16,13 +16,14 @@ export const APP_CHAT = "app_chat";
 /** A conversation left longer than this is not reopened; the next message starts a new one. */
 export const THREAD_FRESH_MS = 12 * 60 * 60 * 1000;
 
-/** A reminder whose time has come. Shown on the Ask screen; never sent anywhere. */
+/** A kept reminder. The screen shows it when its time comes; never sent anywhere. */
 export type DueReminder = { id: string; text: string; dueAt: string };
 
 export type AssistantThread = {
   conversationId: string | null;
-  /** Reminders he asked for that are now due. Empty when they could not be read. */
+  /** Active reminders: the screen uses its clock to show those now due. */
   due: DueReminder[];
+  remindersUnreadable?: boolean;
   messages: { id: string; role: "owner" | "assistant"; body: string; at: string }[];
 };
 
@@ -44,6 +45,9 @@ export const ownerAssistantSay = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }): Promise<AssistantSaid> => {
     await assertOwner(context.supabase);
+    // The owner is checked above. Only the server can write the action and
+    // confirmation ledger: a browser must never be able to invent an undo.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     try {
       const reply = await assistantTurn(
         {
@@ -54,7 +58,7 @@ export const ownerAssistantSay = createServerFn({ method: "POST" })
         },
         {
           model: gatewayModel,
-          store: dbStore(context.supabase),
+          store: dbStore(supabaseAdmin, context.userId),
           reads: liveReads(context.supabase, crmFromEnv),
           acts: liveActs(context.supabase, crmFromEnv),
           calendar: liveCalendar(crmFromEnv),
@@ -73,20 +77,27 @@ export const ownerAssistantThread = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AssistantThread> => {
     await assertOwner(context.supabase);
-    const store = dbStore(context.supabase);
+    // The owner is checked above. Only the server can write the action and
+    // confirmation ledger: a browser must never be able to invent an undo.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const store = dbStore(supabaseAdmin, context.userId);
+    let remindersUnreadable = false;
     const due = await store
       .kept(context.userId, "reminder")
       .then((all) =>
         all
-          .filter((r) => r.dueAt !== null && Date.parse(r.dueAt) <= Date.now())
+          .filter((r) => r.dueAt !== null)
           .map((r) => ({ id: r.id, text: r.body, dueAt: r.dueAt ?? r.createdAt })),
       )
-      .catch(() => []);
+      .catch(() => {
+        remindersUnreadable = true;
+        return [];
+      });
     const id = await store.latestConversation(context.userId, APP_CHAT);
-    if (!id) return { conversationId: null, due, messages: [] };
+    if (!id) return { conversationId: null, due, remindersUnreadable, messages: [] };
     const messages = await store.history(id, 60);
     const last = messages[messages.length - 1];
     if (!last || Date.now() - Date.parse(last.at) > THREAD_FRESH_MS)
-      return { conversationId: null, due, messages: [] };
-    return { conversationId: id, due, messages };
+      return { conversationId: null, due, remindersUnreadable, messages: [] };
+    return { conversationId: id, due, remindersUnreadable, messages };
   });

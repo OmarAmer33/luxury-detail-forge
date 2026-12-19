@@ -83,3 +83,15 @@
 2. A secret added or changed after the last publish is not in the running app. The preview had to be restarted before it read GHL_DASHBOARD_TOKEN, and the live app will not read it until it is published again. After publishing, open /app and check the "Not connected to your CRM yet" notice is gone before telling Derrick it is ready.
 3. If the notice is still there after publishing, the live app has not picked the secret up: publish again rather than changing code.
 4. Wave notices can only be registered after /app is live on topeliteauto.com.
+
+
+## Assistant Phase B (review before publishing)
+
+- [x] Classify calendar writes conservatively after reading workflow metadata and calendar settings; retain no direct sending.
+- [x] Reversible internal acts, one recorded yes per appointment intent, scoped undo, and audit-before-change safety.
+- [x] Add message, money and customer look-ups using existing records; retain pricing refusal.
+- [x] Keep notes, reminders and unsent drafts in the app; show due reminders on Ask.
+- [x] Offline tests and eight deliberate mutation checks passed; independent review finding on JSONB plan comparison fixed and regression-tested.
+- [ ] Blocked: review standing needs a live review source; fixed website copy is not a source.
+- [ ] Not verified: account workflow trigger contents and customer-message side effects; needs workflow export or authenticated workflow editor access.
+- [ ] Waits on Omar: review and publish. No real assistant action was exercised by a signed-in owner.

@@ -10,6 +10,7 @@ import {
 } from "@/lib/owner/assistant.functions";
 import { ownerHeadMeta } from "@/lib/owner/head";
 import { useOnline } from "@/lib/owner/use-online";
+import { useLiveClock } from "@/lib/owner/use-live-clock";
 
 export const Route = createFileRoute("/app/assistant")({
   head: () => ({ meta: [{ title: "Ask — Top Elite Auto Shop" }, ...ownerHeadMeta] }),
@@ -39,6 +40,7 @@ function keepDraft(text: string): void {
 
 function AssistantPage() {
   const online = useOnline();
+  const now = useLiveClock();
   const queryClient = useQueryClient();
   const load = useServerFn(ownerAssistantThread);
   const say = useServerFn(ownerAssistantSay);
@@ -84,6 +86,8 @@ function AssistantPage() {
         ],
       });
       setFresh(false);
+      // Pick up kept reminders after an action; no background data polling.
+      void queryClient.invalidateQueries({ queryKey: THREAD_KEY });
     } catch {
       // Nothing was asked. Put his words back so they are not lost.
       setFailed(true);
@@ -105,18 +109,21 @@ function AssistantPage() {
       waitingFor={waitingFor}
       failed={failed}
       online={online}
-      due={(thread.data?.due ?? []).map((r) => ({
-        id: r.id,
-        text: r.text,
-        when: new Date(r.dueAt).toLocaleString("en-US", {
-          timeZone: "America/New_York",
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-      }))}
+      remindersUnreadable={thread.data?.remindersUnreadable ?? false}
+      due={(thread.data?.due ?? [])
+        .filter((r) => Date.parse(r.dueAt) <= now)
+        .map((r) => ({
+          id: r.id,
+          text: r.text,
+          when: new Date(r.dueAt).toLocaleString("en-US", {
+            timeZone: "America/New_York",
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
+        }))}
     />
   );
 }

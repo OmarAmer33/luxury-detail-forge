@@ -228,6 +228,7 @@ export type Memory = AssistantStore & {
   clock: () => number;
 };
 export function memory(): Memory {
+  const claims = new Set<string>();
   let n = 0;
   const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
   const m: Memory = {
@@ -271,6 +272,16 @@ export function memory(): Memory {
       const r = { ...row, id: id(), kind: "done" as const, reverses: null };
       m.actions.push(r);
       return r.id;
+    },
+    async claimUndo(actionId, turn) {
+      const key = `${turn.ownerId}:${turn.conversationId}:${actionId}`;
+      if (claims.has(key)) return false;
+      claims.add(key);
+      return true;
+    },
+    async releaseUndo(actionId, ownerId) {
+      for (const key of claims)
+        if (key.startsWith(`${ownerId}:`) && key.endsWith(`:${actionId}`)) claims.delete(key);
     },
     async recordUndone(action, turn) {
       if (m.failing.undone) throw new Error("db down");

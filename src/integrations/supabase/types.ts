@@ -363,6 +363,43 @@ export type Database = {
           },
         ]
       }
+      assistant_undo_claims: {
+        Row: {
+          action_id: string
+          conversation_id: string
+          created_at: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_id: string
+          conversation_id: string
+          created_at?: string
+          owner_id: string
+        }
+        Update: {
+          action_id?: string
+          conversation_id?: string
+          created_at?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_undo_claims_action_id_fkey"
+            columns: ["action_id"]
+            isOneToOne: true
+            referencedRelation: "assistant_actions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_undo_claims_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_submissions: {
         Row: {
           condition: string

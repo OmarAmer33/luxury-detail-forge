@@ -24,7 +24,9 @@ export function AssistantView({
   failed,
   online,
   due = [],
+  remindersUnreadable = false,
 }: {
+  remindersUnreadable?: boolean;
   /** Reminders he asked for whose time has come. */
   due?: { id: string; text: string; when: string }[];
   lines: AssistantLine[];
@@ -83,6 +85,11 @@ export function AssistantView({
         </p>
       )}
 
+      {remindersUnreadable && (
+        <p role="alert" className="text-lg">
+          Your reminders could not be read just now. Reload before relying on this screen.
+        </p>
+      )}
       {due.length > 0 && (
         <section
           aria-label="Reminders due"

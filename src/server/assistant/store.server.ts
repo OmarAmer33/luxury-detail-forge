@@ -42,7 +42,7 @@ export type ActionRecord = {
   undo: unknown;
 };
 /** One change he was asked to confirm: the tool, its arguments, and the line he was shown. */
-export type HeldAction = { tool: string; arguments: unknown; line: string };
+export type HeldAction = { tool: string; arguments: unknown; line: string; plan: unknown };
 export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
 
 export type KeptKind = "note" | "reminder" | "draft";
@@ -93,6 +93,8 @@ export type AssistantStore = {
   /** Writes down a change that was made. Returns the row's id. */
   recordAction(row: ActionRecord): Promise<string>;
   /** Writes down that a change was taken back. Fails if it was already taken back. */
+  claimUndo(actionId: string, turn: { conversationId: string; ownerId: string }): Promise<boolean>;
+  releaseUndo(actionId: string, ownerId: string): Promise<void>;
   recordUndone(
     action: DoneAction,
     turn: { conversationId: string; messageId: string | null; ownerId: string },
@@ -128,9 +130,13 @@ type Json = Database["public"]["Tables"]["assistant_tool_calls"]["Insert"]["resu
 const asJson = (value: unknown): Json =>
   value === undefined || value === null ? null : (JSON.parse(JSON.stringify(value)) as Json);
 
-export function dbStore(db: SupabaseClient<Database>): AssistantStore {
+export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): AssistantStore {
+  const own = (ownerId: string) => {
+    if (ownerId !== checkedOwnerId) throw new Error("Wrong owner for these records.");
+  };
   return {
     async startConversation(ownerId, channel) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_conversations")
         .insert({ owner_id: ownerId, channel })
@@ -141,6 +147,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       return data.id;
     },
     async ownsConversation(conversationId, ownerId) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_conversations")
         .select("id")
@@ -151,6 +158,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       return !!data;
     },
     async saveMessage(conversationId, ownerId, role, body) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_messages")
         .insert({ conversation_id: conversationId, owner_id: ownerId, role, body })
@@ -164,6 +172,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
         .from("assistant_messages")
         .select("id, role, body, created_at")
         .eq("conversation_id", conversationId)
+        .eq("owner_id", checkedOwnerId)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(limit);
@@ -178,6 +187,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
         .reverse();
     },
     async latestConversation(ownerId, channel) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_conversations")
         .select("id")
@@ -190,6 +200,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       return data?.id ?? null;
     },
     async recordToolCall(row) {
+      own(row.ownerId);
       const { error } = await db.from("assistant_tool_calls").insert({
         conversation_id: row.conversationId,
         message_id: row.messageId,
@@ -205,6 +216,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       if (error) throw new Error(`tool call not recorded: ${error.message}`);
     },
     async recordAction(row) {
+      own(row.ownerId);
       const { data, error } = await db
         .from("assistant_actions")
         .insert({
@@ -223,7 +235,28 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       if (error || !data) throw new Error(`change not recorded: ${error?.message ?? "no row"}`);
       return data.id;
     },
+    async claimUndo(actionId, turn) {
+      own(turn.ownerId);
+      const { error } = await db.from("assistant_undo_claims").insert({
+        action_id: actionId,
+        owner_id: turn.ownerId,
+        conversation_id: turn.conversationId,
+      });
+      if (error?.code === "23505") return false;
+      if (error) throw new Error(`undo not claimed: ${error.message}`);
+      return true;
+    },
+    async releaseUndo(actionId, ownerId) {
+      own(ownerId);
+      const { error } = await db
+        .from("assistant_undo_claims")
+        .delete()
+        .eq("action_id", actionId)
+        .eq("owner_id", ownerId);
+      if (error) throw new Error(`undo claim not released: ${error.message}`);
+    },
     async recordUndone(action, turn) {
+      own(turn.ownerId);
       const { error } = await db.from("assistant_actions").insert({
         conversation_id: turn.conversationId,
         message_id: turn.messageId,
@@ -237,6 +270,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       if (error) throw new Error(`undo not recorded: ${error.message}`);
     },
     async lastActions(conversationId, ownerId) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_actions")
         .select("id, message_id, kind, tool, permission, summary, undo, reverses, created_at")
@@ -263,6 +297,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
         }));
     },
     async ask(row) {
+      own(row.ownerId);
       const { data, error } = await db
         .from("assistant_confirmations")
         .insert({
@@ -278,6 +313,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       return data.id;
     },
     async openQuestion(conversationId, ownerId) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_confirmations")
         .select("id, kind, actions, answers, created_at")
@@ -297,6 +333,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       };
     },
     async answer(questionId, kind, turn) {
+      own(turn.ownerId);
       const { error } = await db.from("assistant_confirmations").insert({
         conversation_id: turn.conversationId,
         message_id: turn.messageId,
@@ -307,6 +344,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       if (error) throw new Error(`answer not recorded: ${error.message}`);
     },
     async keep(row) {
+      own(row.ownerId);
       const { data, error } = await db
         .from("assistant_kept")
         .insert({
@@ -324,6 +362,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       return data.id;
     },
     async setKeptRemoved(id, ownerId, removed) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_kept")
         .update({ removed_at: removed ? new Date().toISOString() : null })
@@ -334,6 +373,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
         throw new Error(`kept item not changed: ${error?.message ?? "not found"}`);
     },
     async kept(ownerId, kind) {
+      own(ownerId);
       const { data, error } = await db
         .from("assistant_kept")
         .select("id, kind, customer_key, customer_name, body, due_at, created_at")
@@ -354,6 +394,7 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
       }));
     },
     async captureRequest(row) {
+      own(row.ownerId);
       const { data, error } = await db
         .from("assistant_requests")
         .insert({

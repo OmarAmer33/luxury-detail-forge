@@ -534,7 +534,13 @@ describe("it never just says no: what it can't do is written down", () => {
     ]);
     // pass_on is not a registry tool and touches nothing else.
     expect(TOOLS.some((t) => t.name === PASS_ON)).toBe(false);
-    expect(store.calls).toEqual([]);
+    expect(store.calls).toHaveLength(1);
+    expect(store.calls[0]).toMatchObject({
+      tool: PASS_ON,
+      permission: "act",
+      outcome: "ok",
+      result: { noted: true },
+    });
   });
 
   test("if the model turns him down without noting it, the code notes it and says so", async () => {

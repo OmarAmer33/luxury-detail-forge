@@ -82,7 +82,9 @@ describe("what it can write", () => {
   test("only the store writes its own records: inserts, and one update that marks a kept item removed", () => {
     expect(holding(/\.(insert|upsert|update|delete)\(/)).toEqual([STORE]);
     const store = code(STORE);
-    expect(store).not.toMatch(/\.(upsert|delete|rpc)\(/);
+    expect(store).not.toMatch(/\.(upsert|rpc)\(/);
+    expect(store.match(/\.delete\(/g)?.length).toBe(1);
+    expect(store).toMatch(/\.from\("assistant_undo_claims"\)[\s\S]*?\.delete\(/);
     const updates = [...store.matchAll(/\.from\("([^"]+)"\)\s*\.update\(\{\s*(\w+)/g)].map((m) => [
       m[1],
       m[2],
@@ -98,6 +100,7 @@ describe("what it can write", () => {
       "assistant_messages",
       "assistant_requests",
       "assistant_tool_calls",
+      "assistant_undo_claims",
     ]);
     // No table name is built at run time.
     expect(store).not.toMatch(/\.from\((?!")/);
@@ -128,7 +131,18 @@ describe("what it can write", () => {
     expect(holding(/\.(updateAppointment|deleteEvent|createAppointment|createBlock)\(/)).toEqual([
       WRITES,
     ]);
-    expect(holding(/supabaseAdmin|client\.server|service_role/i)).toEqual([]);
+    expect(holding(/supabaseAdmin|client\.server|service_role/i)).toEqual([
+      "src/lib/owner/assistant.functions.ts",
+    ]);
+    const adapter = code("src/lib/owner/assistant.functions.ts");
+    expect(adapter.match(/await assertOwner\(context\.supabase\);/g)?.length).toBe(2);
+    expect(
+      adapter.match(/await import\("@\/integrations\/supabase\/client\.server"\)/g)?.length,
+    ).toBe(2);
+    expect(adapter).toMatch(
+      /assertOwner\(context\.supabase\);\s*const \{ supabaseAdmin \} = await import/,
+    );
+    expect(adapter.match(/dbStore\(supabaseAdmin, context\.userId\)/g)?.length).toBe(2);
     expect(holding(/process\.env|import\.meta\.env/)).toEqual([]);
     expect(holding(/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/)).toEqual([]);
   });
@@ -284,6 +298,7 @@ describe("what it is allowed to import", () => {
     "@/lib/owner/types": ["OwnerRequest"],
     "@/lib/owner/head": ["ownerHeadMeta"],
     "@/lib/owner/use-online": ["useOnline"],
+    "@/lib/owner/use-live-clock": ["useLiveClock"],
   };
   const PACKAGES = [
     "@lovable.dev/ai-gateway",
@@ -310,6 +325,10 @@ describe("what it is allowed to import", () => {
           continue;
         }
         // A dynamic import takes a whole module, so none is allowed from outside.
+        const serverStore =
+          f === "src/lib/owner/assistant.functions.ts" &&
+          spec === "@/integrations/supabase/client.server";
+        if (serverStore) continue;
         expect({ f, spec, dynamic: m[4] !== undefined }).toEqual({ f, spec, dynamic: false });
         const names = (m[2] ?? "")
           .replace(/[{}]/g, "")
@@ -593,11 +612,13 @@ describe("the registry", () => {
       });
     }
     // The file that holds them imports nothing that could act.
-    expect(source("src/server/assistant/tools/never.server.ts")).not.toMatch(/reads|writes|store/);
+    expect(source("src/server/assistant/tools/never.server.ts")).not.toMatch(
+      /from ["'].*(?:reads|writes|store)/,
+    );
   });
 
   test("tools are run from one place, and the brain never runs one itself", () => {
-    expect(holding(/\.(run|execute|reverse|preview)\(/)).toEqual([REGISTRY]);
+    expect(holding(/\.(run|execute|preview)\(|\btool\.reverse\(/)).toEqual([REGISTRY]);
     expect(holding(/\brunTool\(/).sort()).toEqual([BRAIN, REGISTRY].sort());
   });
 

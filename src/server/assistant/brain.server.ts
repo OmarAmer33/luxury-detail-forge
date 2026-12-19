@@ -110,7 +110,8 @@ export async function assistantTurn(
   /** What was changed for this message, in the app's own words. */
   const did: string[] = [];
   const held: HeldAction[] = [];
-  let neverRefused = false;
+  const neverReasons: string[] = [];
+  const seenChanges = new Set<string>();
   const note = async (summary: string | null, notedBy: "assistant" | "safety_net") => {
     if (noted) return true;
     try {
@@ -216,19 +217,56 @@ export async function assistantTurn(
             typeof (args as { what?: unknown }).what === "string"
               ? (args as { what: string }).what.slice(0, 500)
               : null;
+          const began = Date.now();
           output = (await note(what, "assistant"))
             ? { noted: true }
             : {
                 noted: false,
                 why: "It could not be written down. Tell him to ask again in a minute.",
               };
+          try {
+            await store.recordToolCall({
+              ...turn,
+              tool: PASS_ON,
+              permission: "act",
+              arguments: args,
+              outcome: noted ? "ok" : "error",
+              result: output,
+              error: noted ? null : "Request could not be kept.",
+              durationMs: Date.now() - began,
+            });
+          } catch (e) {
+            throw new AuditError(e);
+          }
         } else {
           lookups++;
+          const candidate = tools.find((t) => t.name === call.name);
+          const changing =
+            candidate?.permission === "confirm" ||
+            (candidate?.permission === "act" && candidate.changes);
+          const key = `${call.name}:${JSON.stringify(args)}`;
+          if (changing && seenChanges.has(key)) {
+            await store.recordToolCall({
+              ...turn,
+              tool: call.name,
+              permission: candidate!.permission,
+              arguments: args,
+              outcome: "refused",
+              result: null,
+              error: "Already handled in this message; not repeated.",
+              durationMs: 0,
+            });
+            output = { notRepeated: true };
+            items.push({ kind: "call", id: call.id, name: call.name, arguments: call.arguments });
+            items.push({ kind: "result", id: call.id, output: text(output) });
+            continue;
+          }
+          if (changing) seenChanges.add(key);
           const done = await runTool(call.name, args, turn, ports, store, tools);
           output = done.forModel;
           did.push(...done.did);
           if (done.held) held.push(done.held);
-          if (done.never) neverRefused = true;
+          if (done.never) neverReasons.push(done.never);
         }
         const asText = text(output);
         results.push(asText);
@@ -259,6 +297,10 @@ export async function assistantTurn(
     return finish([...did, askOnce(held.map((h) => h.line))].join("\n\n"));
   }
 
+  // A never tool has no executable path and its reason is the answer, even
+  // if the model went on to claim it had done it.
+  if (neverReasons.length) return finish(withDid(neverReasons.join("\n\n")));
+
   // No answer at all (or it kept asking for lookups): what was changed is
   // still said; otherwise it is noted, not dropped.
   if (!reply)
@@ -288,7 +330,7 @@ export async function assistantTurn(
 
   // Never "I can't" and nothing more: if it turned him down without noting it, the code notes it.
   // A never tool's refusal comes with its reason and is the answer: it is not passed on.
-  if (!noted && !neverRefused && soundsLikeRefusal(reply)) {
+  if (!noted && soundsLikeRefusal(reply)) {
     const ok = await note(null, "safety_net");
     return finish(withDid(`${reply}\n\n${ok ? NOTED : NOT_NOTED}`));
   }
