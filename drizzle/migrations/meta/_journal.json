@@ -190,6 +190,13 @@
       "when": 1797712436904,
       "tag": "0026_assistant_sends",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797713495895,
+      "tag": "0027_assistant_sends_permanent",
+      "breakpoints": true
     }
   ]
 }

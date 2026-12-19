@@ -28,7 +28,7 @@ import {
   mintSendToken,
   type TokenStore,
 } from "../src/server/owner/quote-token.server";
-// The test is the one place allowed to load the send module, to prove it never sends.
+// A test may load the send module, to prove its switch and its token offline.
 // eslint-disable-next-line no-restricted-imports
 import { sendQuote } from "../src/server/owner/quote-send.server";
 
@@ -354,6 +354,9 @@ test("no owner code can write to Wave except the payment module and the quote mo
     "estimateDelete",
   ]);
   expect(q.match(/\bmutation\b/g)?.length).toBe(3);
+  // The only tax a line can carry out of here is State Tax, by its pinned id.
+  expect(q.match(/salesTaxId/g)?.length).toBe(1);
+  expect(q).toContain("taxes: l.taxId === STATE_TAX_ID ? [{ salesTaxId: STATE_TAX_ID }] : [],");
   expect(q.replace(/^\s*\/\/.*$/gm, "")).not.toMatch(
     /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Approve|Clone|MarkSent|MarkAccepted|Deposit)|moneyTransaction/i,
   );

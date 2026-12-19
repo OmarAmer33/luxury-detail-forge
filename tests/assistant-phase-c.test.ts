@@ -3,6 +3,7 @@
 // Nothing here reaches a model, the appointments system, Wave or a provider.
 import { describe, expect, test } from "bun:test";
 import {
+  CHANGED_SINCE_ASKED,
   FIGURE_IN_TEXT,
   MAX_SENDS_PER_YES,
   NOTHING_SENT,
@@ -487,6 +488,55 @@ describe("undo and a send", () => {
   });
 });
 
+describe("a send that did not go is not a thing done", () => {
+  test("nothing held back or failed is written as done, so undo never says it was sent and still reaches his earlier change", async () => {
+    const store = memory();
+    const sends = fakeSends({
+      text: () => ({ state: "held", why: "held back, not on the test list" }),
+    });
+    const deps = { store, reads: reads(), sends };
+    // First a change that can be taken back.
+    const first = await ask("note that Maria likes it back by noon", {
+      ...deps,
+      model: scripted(
+        call("add_customer_note", { name: "Maria Lopez", note: "Back by noon" }),
+        say("Noted."),
+      ).model,
+    });
+    await ask(
+      "chase Maria's quote",
+      {
+        ...deps,
+        model: scripted(call("send_message", { ...CHASE, names: ["Maria Lopez"] })).model,
+      },
+      first.conversationId,
+    );
+    const yes = await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
+    expect(yes.changes).toBe(0);
+    expect(store.actions.map((a) => a.tool)).toEqual(["add_customer_note"]);
+    await ask(
+      "undo that",
+      { ...deps, model: scripted(call("undo_last", {}), say("Taken back.")).model },
+      first.conversationId,
+    );
+    const undo = store.calls.filter((c) => c.tool === "undo_last").at(-1);
+    expect(JSON.stringify(undo?.result)).not.toContain(SENT_STAYS_SENT);
+    expect((undo?.result as { undone: string[] }).undone).toHaveLength(1);
+  });
+
+  test("an unsure send is written as done: something may have reached a customer", async () => {
+    const store = memory();
+    const sends = fakeSends({ text: () => ({ state: "unsure", why: "no answer came back" }) });
+    const deps = { store, reads: reads(), sends };
+    const first = await ask("chase Maria's quote", {
+      ...deps,
+      model: scripted(call("send_message", { ...CHASE, names: ["Maria Lopez"] })).model,
+    });
+    await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
+    expect(store.actions.map((a) => a.tool)).toEqual(["send_message"]);
+  });
+});
+
 describe("sending a quote", () => {
   const Q = { name: "Maria Lopez", email: null, service: "Full Detail", size: "car" };
   const lines = buildDraftLines("Full Detail", "car", MAP, CATALOG_SNAPSHOT);
@@ -562,6 +612,19 @@ describe("sending a quote", () => {
       }),
     });
     expect(store.calls[0]?.error).toContain("There is no price on your list for Full Detail");
+  });
+
+  test("the price is the live list's, not the kept copy's: a price changed in Wave is the one he is shown", async () => {
+    const id = lines[0]!.productId!;
+    const live = { ...CATALOG_SNAPSHOT, [id]: { ...CATALOG_SNAPSHOT[id]!, unitPrice: "1234.56" } };
+    const r = await ask("quote Maria a full detail", {
+      model: scripted(call("send_quote", Q)).model,
+      store: memory(),
+      reads: fakeReads({ priceList: async () => live }),
+    });
+    expect(r.asked).toBe(true);
+    expect(r.text).toContain(`${lines[0]!.name}: $1,234.56`);
+    expect(r.text).not.toContain(formatCents(lines[0]!.unitCents!));
   });
 
   test("if his price list can't be read, nothing is quoted: there is no stand-in", async () => {
@@ -709,6 +772,59 @@ describe("one question for a mixed message", () => {
   });
 });
 
+describe("one yes is for the whole question", () => {
+  test("if any part has changed since he was asked, no part is run", async () => {
+    const store = memory();
+    const sends = fakeSends();
+    const calendar = fakeCalendar();
+    const first = await ask("book Maria Tuesday at 10 for 3 hours and chase her quote", {
+      store,
+      sends,
+      calendar,
+      reads: reads(),
+      model: scripted({
+        text: "",
+        calls: [
+          {
+            id: "a",
+            name: "send_message",
+            arguments: JSON.stringify({ ...CHASE, names: ["Maria Lopez"] }),
+          },
+          {
+            id: "b",
+            name: "book_appointment",
+            arguments: JSON.stringify({
+              name: "Maria Lopez",
+              service: "Full Detail",
+              date: "2026-12-22",
+              time: "10:00",
+              hours: 3,
+            }),
+          },
+        ],
+      }).model,
+    });
+    expect(first.asked).toBe(true);
+    // Maria is no longer on file by the time he says yes: the booking no longer reads the same.
+    const r = await ask(
+      "yes",
+      {
+        store,
+        sends,
+        calendar,
+        model: scripted().model,
+        reads: reads({ people: async () => [] }),
+      },
+      first.conversationId,
+    );
+    expect(r.text).toBe(CHANGED_SINCE_ASKED);
+    expect(sends.log).toEqual([]);
+    expect(calendar.log).toEqual([]);
+    expect(store.sends).toEqual([]);
+    expect(store.calls.at(-1)).toMatchObject({ tool: "confirm_check", outcome: "refused" });
+  });
+});
+
 describe("wording and counting", () => {
   test("a text is one charged part up to 160 plain characters, and more beyond", () => {
     expect(textParts("a".repeat(160))).toBe(1);
@@ -724,7 +840,14 @@ describe("wording and counting", () => {
     const BANNED =
       /leveraged|spearheaded|utilized|synergy|passionate|results-driven|thought leader|!/i;
     const NAMES = /\bAI\b|assistant|GPT|OpenAI|Lovable|GoHighLevel|HighLevel|chatbot|\bbot\b|CRM/i;
-    for (const s of [TEXTS_CHARGED, QUOTE_GOES, SENT_STAYS_SENT, NOTHING_SENT, FIGURE_IN_TEXT]) {
+    for (const s of [
+      TEXTS_CHARGED,
+      QUOTE_GOES,
+      SENT_STAYS_SENT,
+      NOTHING_SENT,
+      FIGURE_IN_TEXT,
+      CHANGED_SINCE_ASKED,
+    ]) {
       expect({ s, bad: BANNED.test(s) }).toEqual({ s, bad: false });
       expect({ s, named: NAMES.test(s) }).toEqual({ s, named: false });
     }

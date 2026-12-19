@@ -97,3 +97,13 @@
 - [x] Confirm, Move, the request cards and the first-run screen say the customer is emailed; no owner screen calls either one silent.
 - [ ] Decision for Omar/owner: the 8 Dec website request got two near-identical CRM emails 4 seconds apart; with customer texts on a customer also gets the app's text beside the CRM email on booking, confirm and move. Fix proposed, not built. Not established: whether removing an appointment messages the customer.
 - [ ] Waits on Omar: review and publish. No real assistant action was exercised by a signed-in owner.
+
+## Assistant Phase C (review before publishing)
+
+- [x] send_message and send_quote, both confirm: one question, one yes, through the send gate and the quote module only; assistant_sends records every send, skip and hold with its basis.
+- [x] Never list gained issue_invoice, take_deposit, charge_card, refund_customer.
+- [x] 27 rules broken on purpose, each caught; review findings on undo wording and a mixed yes fixed.
+- [ ] Not built: review_standing. Waits on a Google Business Profile sign-in by whoever manages the shop's profile.
+- [ ] Owner's decision: whether products for ceramic coating and window tint are added to the Wave price list. The connection is able to; nothing was created or changed.
+- [ ] Waits on the owner: window tint prices in Wave, three-row VIP price, whether ceramic varies by size, rims per rim or per set, deposit tiers confirmed.
+- [ ] Not proven live: a real text, a real Wave quote, the switches on a signed-in request. First real quote needs a test customer and a go-ahead.

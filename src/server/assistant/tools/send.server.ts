@@ -208,6 +208,7 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
   async execute(plan, ctx) {
     const sent: string[] = [];
     const not: string[] = [];
+    let unsure = false;
     for (const l of plan.left) {
       await ctx.sends.skipped({
         kind: "text",
@@ -224,8 +225,13 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
       const end = await ctx.sends.text(m);
       if (end.state === "sent") sent.push(m.name);
       else not.push(`Not sent to ${m.name}: ${end.why}.`);
+      if (end.state === "unsure") unsure = true;
     }
-    return [sent.length ? `Sent a text to ${and(sent)}.` : "No text was sent.", ...not].join("\n");
+    return {
+      line: [sent.length ? `Sent a text to ${and(sent)}.` : "No text was sent.", ...not].join("\n"),
+      // "Unsure" counts: something may have reached a customer.
+      changed: sent.length > 0 || unsure,
+    };
   },
 };
 
@@ -349,6 +355,9 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
     const end = await ctx.sends.quote(plan);
     if (end.state === "sent")
       return `Sent ${plan.name} the quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}.`;
-    return `The quote was not sent to ${plan.name}: ${end.why}.`;
+    return {
+      line: `The quote was not sent to ${plan.name}: ${end.why}.`,
+      changed: end.state === "unsure",
+    };
   },
 };

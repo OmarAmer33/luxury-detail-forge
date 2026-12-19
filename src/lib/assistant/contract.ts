@@ -115,7 +115,10 @@ export const QUOTE_GOES =
   "Wave emails the quote to the customer. Once sent it can't be taken back from here.";
 /** What undo says about a send. */
 export const SENT_STAYS_SENT =
-  "It was sent and can't be unsent. If it was wrong, the customer needs to hear that from you.";
+  "What was sent can't be unsent. If it was wrong, the customer needs to hear that from you.";
+/** One yes was for several things and one of them no longer reads as he was shown. */
+export const CHANGED_SINCE_ASKED =
+  "Something has changed since you were asked, so none of it was done. Ask again.";
 /** Replaces a reply that says something was sent when nothing was. */
 export const NOTHING_SENT =
   "Nothing was sent. I only send after you say yes to a question that shows who gets what.";

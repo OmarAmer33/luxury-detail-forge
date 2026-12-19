@@ -11,6 +11,7 @@
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
+  CHANGED_SINCE_ASKED,
   CONFIRM_FRESH_MS,
   FIGURE_IN_TEXT,
   NOTHING_SENT,
@@ -41,6 +42,7 @@ import {
   AuditError,
   TOOLS,
   UNDO_SPEC,
+  allAsShown,
   runHeld,
   runTool,
   type AnyTool,
@@ -178,6 +180,25 @@ export async function assistantTurn(
     if (kind === "dropped" && yes) return finish(STALE_YES);
     if (kind === "yes") {
       const lines: string[] = [];
+      // One yes is for the whole question: every part is looked at again before any part runs.
+      if (open.actions.length > 1 && !(await allAsShown(open.actions, turn, ports, store, tools))) {
+        try {
+          await store.recordToolCall({
+            ...turn,
+            tool: "confirm_check",
+            permission: "unknown",
+            arguments: { held: open.actions.map((a) => a.tool) },
+            outcome: "refused",
+            result: null,
+            error: "Part of what was held had changed since the question.",
+            durationMs: 0,
+          });
+        } catch (e) {
+          console.error(`[assistant] ${new AuditError(e).message}`);
+          return finish(NO_RECORD);
+        }
+        return finish(CHANGED_SINCE_ASKED);
+      }
       try {
         for (const action of open.actions) {
           const ran = await runHeld(action, turn, ports, store, tools);

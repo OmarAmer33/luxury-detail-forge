@@ -110,7 +110,12 @@ export type ConfirmTool<Args, Plan> = Base<Args> & {
   /** What undo says about it afterwards, when it can never be taken back. */
   noUndo?: string;
   preview(args: Args, ctx: LookContext): Promise<{ line: string; plan: Plan; words?: string }>;
-  execute(plan: Plan, ctx: ConfirmContext): Promise<string>;
+  /**
+   * Returns the line he is shown. A tool that may end with nothing done (a
+   * send that was held back or failed) says so with `changed: false`, and then
+   * nothing is written into the ledger of things done.
+   */
+  execute(plan: Plan, ctx: ConfirmContext): Promise<string | { line: string; changed: boolean }>;
 };
 /** Has no way to run at all: only the reason it is refused. */
 export type NeverTool = Base<Record<string, never>> & { permission: "never"; reason: string };
@@ -402,6 +407,35 @@ export async function runTool(
 }
 
 /**
+ * Before a yes for several things runs any of them: does every one still read
+ * as he was shown? Only looks. One yes is for the whole question, so if any
+ * part has changed, no part is run.
+ */
+export async function allAsShown(
+  actions: readonly HeldAction[],
+  turn: ToolTurn,
+  ports: ToolPorts,
+  store: AssistantStore,
+  tools: readonly AnyTool[] = TOOLS,
+): Promise<boolean> {
+  const { look } = contexts(turn, ports, store);
+  for (const action of actions) {
+    const tool = tools.find((t) => t.name === action.tool);
+    if (!tool || tool.permission !== "confirm") return false;
+    const parsed = tool.schema.safeParse(action.arguments);
+    if (!parsed.success) return false;
+    try {
+      const fresh = await tool.preview(parsed.data, look);
+      if (fresh.line !== action.line || canonical(fresh.plan) !== canonical(action.plan))
+        return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Runs one change he was asked about. Called only after his yes. The change
  * is previewed again first: if it no longer reads the same, it is not run.
  */
@@ -448,18 +482,26 @@ export async function runHeld(
   await write("started", null, null);
   const { look } = contexts(turn, ports, store);
   let done: string;
+  let changed = true;
   try {
     const fresh = await tool.preview(parsed.data, look);
     if (fresh.line !== action.line || canonical(fresh.plan) !== canonical(action.plan))
       return await notDone("It has changed since you were asked. Ask again.");
-    done = await tool.execute(fresh.plan, {
+    const ran = await tool.execute(fresh.plan, {
       ...look,
       calendar: ports.calendar,
       sends: recordedSends(turn, ports.sends, store),
     });
+    done = typeof ran === "string" ? ran : ran.line;
+    changed = typeof ran === "string" ? true : ran.changed;
   } catch (e) {
     if (e instanceof AuditError) throw e;
     return notDone(reason(e));
+  }
+  // Nothing went: it is said, and recorded as a call, but it is not a thing done.
+  if (!changed) {
+    await write("ok", { notDone: done }, null);
+    return { ok: false, line: done };
   }
   try {
     await store.recordAction({
