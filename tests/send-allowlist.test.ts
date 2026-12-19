@@ -822,13 +822,40 @@ describe("the sign-in email", () => {
     expect(log.lines.join("\n")).not.toMatch(/482913|hashed-abc/);
   });
 
+  test("an accepted email says so in the logs with the email service's status, and never the code or the link", async () => {
+    delete process.env["SEND_ALLOWLIST"];
+    process.env["RESEND_API_KEY"] = "offline-key";
+    owners.add(OWNER);
+    const p = fakeProviders();
+    const lines: string[] = [];
+    const real = console.log;
+    console.log = (...a: unknown[]) => void lines.push(a.map(String).join(" "));
+    try {
+      await sendOwnerLink(OWNER, BACK);
+    } finally {
+      console.log = real;
+    }
+    expect(p.emails()).toHaveLength(1);
+    const said = lines.filter((l) => l.includes("[owner][login]"));
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/accepted by the email service: status 200 code length 6$/);
+    expect(lines.join("\n")).not.toMatch(/482913|hashed-abc/);
+  });
+
   test("the words: the code, then the link, who asked, and what to do if it wasn't them", () => {
     const m = signInEmail({ code: "482913", link: "https://x.example/v?a=1&b=2" });
     expect(m.text.indexOf("482913")).toBeLessThan(m.text.indexOf("https://x.example/v?a=1&b=2"));
     expect(m.text).toContain("requested for the Top Elite Auto shop app");
     expect(m.text).toContain("If it wasn't you, ignore this email");
     expect(m.html).toContain('href="https://x.example/v?a=1&amp;b=2"');
-    expect(spacedCode("48291377")).toBe("48291377");
+    expect(spacedCode("482913")).toBe("482 913");
+    // The sign-in service makes eight digits today: none may be dropped or left unreadable.
+    expect(spacedCode("48291377")).toBe("4829 1377");
+    expect(spacedCode("4829137")).toBe("4829137");
+    const eight = signInEmail({ code: "48291377", link: "https://x.example/v" });
+    expect(eight.text).toContain("\n48291377\n");
+    expect(eight.html).toContain(">4829 1377<");
+    expect(`${eight.text} ${eight.html}`).not.toMatch(/6-digit|six/i);
     for (const w of [
       "leveraged",
       "spearheaded",

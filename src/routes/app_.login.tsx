@@ -57,7 +57,7 @@ function LoginPage() {
     setErr(null);
     const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "email" });
     setBusy(false);
-    if (error) setErr("That code didn't work. Check it, or send a new one.");
+    if (error) setErr("That code didn't work. Check you typed every digit, or send a new one.");
     else navigate({ to: "/app/requests", replace: true });
   }
 
@@ -113,7 +113,7 @@ function LoginPage() {
               <p className="text-sm text-section-dark-fg/60">
                 {mode === "link"
                   ? "The link lands in your email and keeps you signed in on this phone."
-                  : "A 6-digit code lands in your email. Type it here to sign in."}
+                  : "A code lands in your email. Type every digit of it here to sign in."}
               </p>
             </form>
           ) : mode === "link" ? (
@@ -133,7 +133,7 @@ function LoginPage() {
                 If {sentTo} is set up for the shop, a code is on its way to it.
               </p>
               <label htmlFor="owner-code" className="text-base font-semibold">
-                6-digit code
+                Code from the email
               </label>
               <input
                 id="owner-code"

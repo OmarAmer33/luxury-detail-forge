@@ -40,9 +40,13 @@ export async function sendOwnerLink(email: string, redirectTo: string): Promise<
     console.error("[owner][login] make sign-in failed:", linkErr?.message ?? "nothing returned");
     return;
   }
-  // Said so it can be seen in the logs, never guessed at: the page says "6-digit code".
-  if (!/^\d{6}$/.test(code))
-    console.error("[owner][login] the sign-in code is not six digits; length", code.length);
+  // The sign-in service decides how long the code is. The page takes six to
+  // ten digits, so only a code it could never accept is an error.
+  if (!/^\d{6,10}$/.test(code))
+    console.error(
+      "[owner][login] the sign-in code cannot be typed into the page; length",
+      code.length,
+    );
   if (made.properties.redirect_to !== redirectTo)
     console.error("[owner][login] the sign-in link will not land on the page that was asked for");
 
@@ -61,6 +65,15 @@ export async function sendOwnerLink(email: string, redirectTo: string): Promise<
     });
     if (!res.ok)
       console.error("[owner][login] sign-in email failed:", res.status, await res.text());
+    // Said on success too, so "did it leave" is read from the logs and never
+    // inferred from silence. The status and the code's length; never the code.
+    else
+      console.log(
+        "[owner][login] sign-in email accepted by the email service: status",
+        res.status,
+        "code length",
+        code.length,
+      );
   } catch (err) {
     console.error(
       "[owner][login] sign-in email failed:",
