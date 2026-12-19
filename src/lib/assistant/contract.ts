@@ -85,9 +85,14 @@ export const STALE_YES =
   "That question is closed, so nothing was done. Ask again for the change you want.";
 export const LEFT_AS_WAS = "Left as it was. Nothing was changed.";
 export const NOTHING_TO_UNDO = "Nothing I did in this conversation is left to undo.";
-/** Said under every question about an appointment: what is known and what is not. */
-export const AUTOMATION_RISK =
-  "No text goes to the customer from here. The appointments system has its own automatic messages, and one going out because of this change can't be ruled out.";
+/**
+ * Said under every question about an appointment. Proven on this account: a
+ * booking or a move sets off the appointments system's own message to the
+ * customer within seconds, and nothing the app sends with the change stops it.
+ * A removal is not established either way, so it says "may".
+ */
+export const CUSTOMER_MESSAGED =
+  "The customer will be messaged automatically. The appointments system sends its own message within seconds of a booking or a move, and may do the same when one is removed. That can't be switched off from here.";
 
 /** What he is told when part of a message was done and the rest did not finish. */
 export const stoppedAfter = (done: readonly string[]): string =>
@@ -95,8 +100,8 @@ export const stoppedAfter = (done: readonly string[]): string =>
 
 /** One question for everything held in one message. The lines are the app's, not the model's. */
 export function askOnce(lines: readonly string[]): string {
-  if (lines.length === 1) return `${lines[0]}\n\n${AUTOMATION_RISK}\n\nSay yes to go ahead.`;
-  return `That is ${lines.length} changes:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${AUTOMATION_RISK}\n\nSay yes to do all ${lines.length}.`;
+  if (lines.length === 1) return `${lines[0]}\n\n${CUSTOMER_MESSAGED}\n\nSay yes to go ahead.`;
+  return `That is ${lines.length} changes:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${CUSTOMER_MESSAGED}\n\nSay yes to do all ${lines.length}.`;
 }
 
 const plain = (said: string) =>

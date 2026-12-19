@@ -168,9 +168,10 @@ export async function confirmRequest(
 }
 
 /**
- * Moves the appointment and confirms it, with the real job length. Sending a
- * new start time without a status would drop it back to unconfirmed, which
- * keeps it out of his calendar.
+ * Moves the appointment and confirms it, with the real job length. The status
+ * is always sent: a write without one is refused by the appointment write
+ * module, because the appointments system would pick "confirmed" by itself.
+ * This write sets off its automatic message to the customer.
  */
 export async function rescheduleRequest(
   crm: Crm,

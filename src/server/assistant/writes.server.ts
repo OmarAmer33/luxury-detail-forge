@@ -4,11 +4,12 @@
 // - ActWrites: reversible, reaches no customer, moves no money. A job's
 //   status in this app's own records, and time blocked out with nobody
 //   attached. Every call here has its opposite here.
-// - CalendarWrites: a customer's appointment. A change to one may set off the
-//   appointments system's own automatic messages, so the registry hands this
-//   port only to a tool he has said yes to.
+// - CalendarWrites: a customer's appointment. Booking or moving one sets off
+//   the appointments system's own automatic message to the customer (proven on
+//   this account; the toNotify switch does not stop it), so the registry hands
+//   this port only to a tool he has said yes to.
 //
-// Nothing here sends anything. tests/assistant-fence.test.ts reads this file.
+// This file sends nothing itself. tests/assistant-fence.test.ts reads this file.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Crm } from "@/server/owner/crm.server";
@@ -64,7 +65,15 @@ export function liveActs(db: SupabaseClient<Database>, crm: () => Crm): ActWrite
 export function liveCalendar(crm: () => Crm): CalendarWrites {
   return {
     book: ({ contactId, startIso, endIso, title }) =>
-      crm().createAppointment({ contactId, startTime: startIso, endTime: endIso, title }),
+      // He asked for it and said yes, so it is confirmed, chosen here on purpose.
+      // The customer is then told automatically that it is confirmed.
+      crm().createAppointment({
+        contactId,
+        startTime: startIso,
+        endTime: endIso,
+        title,
+        appointmentStatus: "confirmed",
+      }),
     move: (id, startIso, endIso, status) =>
       crm().updateAppointment(id, {
         startTime: startIso,

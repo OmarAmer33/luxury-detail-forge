@@ -175,15 +175,15 @@ describe("what it can write", () => {
     expect(calendar).not.toMatch(/\.rpc\(/);
   });
 
-  test("every appointment the app makes or changes is sent with automations switched off", () => {
-    const crm = readFileSync(join(ROOT, "src/server/owner/crm.server.ts"), "utf8");
-    const posts = [
-      ...crm.matchAll(
-        /call(?:<[^>]*>)?\(\s*"(POST|PUT)",\s*[`"]\/calendars\/events\/appointments[\s\S]*?\}\);/g,
-      ),
-    ];
-    expect(posts.length).toBe(2);
-    for (const m of posts) expect(m[0]).toMatch(/toNotify: false/);
+  test("the appointments client builds no appointment write itself: it hands each one to the write module", () => {
+    const crm = code("src/server/owner/crm.server.ts");
+    expect(crm).not.toMatch(/calendars\/events\/appointments/);
+    expect(crm).toMatch(/writes\.create\(input\)/);
+    expect(crm).toMatch(/writes\.update\(id, patch\)/);
+    expect(crm).toMatch(/writes\.remove\(id\)/);
+    // Booking through the assistant names its status where it is called.
+    expect(code(WRITES)).toMatch(/createAppointment\(\{[^}]*appointmentStatus: "confirmed"/);
+    expect(code(WRITES)).toMatch(/updateAppointment\(id, \{[^}]*appointmentStatus: status/);
   });
 
   test("a look-up is given an appointments client with every changing call taken out", async () => {
@@ -211,7 +211,13 @@ describe("what it can write", () => {
     );
     await expect(safe.deleteEvent("a")).rejects.toThrow(/cannot delete an appointment/);
     await expect(
-      safe.createAppointment({ contactId: "c", startTime: "", endTime: "", title: "" }),
+      safe.createAppointment({
+        contactId: "c",
+        startTime: "",
+        endTime: "",
+        title: "",
+        appointmentStatus: "confirmed",
+      }),
     ).rejects.toThrow(/cannot book an appointment/);
     await expect(safe.createBlock({ startTime: "", endTime: "", title: "" })).rejects.toThrow(
       /cannot block out time/,

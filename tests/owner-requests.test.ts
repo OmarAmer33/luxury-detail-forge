@@ -57,7 +57,7 @@ function capture() {
   return calls;
 }
 
-test("confirm sets status confirmed with the real end time, no notifications", async () => {
+test("confirm sets status confirmed with the real end time", async () => {
   const calls = capture();
   await confirmRequest(createCrm("x"), {
     id: "a1",

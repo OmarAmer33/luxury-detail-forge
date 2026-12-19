@@ -1,7 +1,8 @@
 # src/server/owner
 
 - Decline needs a choice first: he called the customer, or the decline text is sent (ownerDeclineRequest `how`). If the text fails nothing is deleted, so no customer is declined in silence.
-- Reschedule writes status confirmed with the real job length, like Confirm: a new start time sent without a status drops the appointment back to unconfirmed, which keeps it out of his calendar.
+- Reschedule writes status confirmed with the real job length, like Confirm. The status is always explicit: an appointment write without one is treated as confirmed by the appointments system.
+- appointment-writes.server.ts is the only file that names the appointment write address (create, update, remove); crm.server.ts delegates to it. It refuses a body with no chosen appointmentStatus before any request. Proven on this account, 15 Dec: every create or update sets off an automatic customer message within seconds, and toNotify false does not stop it. Never write that toNotify protects anyone. tests/appointment-write-fence.test.ts guards it; the public booking endpoint is its one named exception.
 - Text content for customer messages is re-read from the CRM at send time (findAppointment), never taken from the browser.
 - wave.server.ts is the only file that names the Wave connection and it can only read: every document must be a `query` (assertReadOnly, before any network call), the business id and name are pinned, and a different business is refused. Sending a quote stays in quote-send.server.ts, locked.
 - Wave values are mapped in src/lib/owner/wave-map.ts and never guessed: a quote is placed in time by when it was written (createdAt), never by the date printed on it, because estimates are dated ahead; a step Wave reports without a time goes in `undated` and is named on screen instead of counted in a window.

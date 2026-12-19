@@ -35,4 +35,5 @@
 - Every text and email leaves through src/server/outbound/send-gate.server.ts and nowhere else (ESLint providerSend + tests/send-allowlist.test.ts); SEND_ALLOWLIST and refusals: src/server/outbound/AGENTS.md. The sign-in email is the one named exception: same file, its own function that skips the list.
 - A new or changed secret is not read by a running server: restart the preview after adding one; the live app reads it only at the next publish (steps: roadmap.md "Publishing").
 - The assistant (/app/assistant, tab "Ask") uses a channel-agnostic brain behind thin adapters. Its registry controls act (reversible internal), confirm (customer appointment, one yes per intent), and never tools; actions and undo use server-only owner/conversation-scoped records so a browser cannot forge a reversal. Rules: src/server/assistant/AGENTS.md.
+- Appointment writes: only via appointment-writes.server.ts, status explicit (src/server/owner/AGENTS.md).
 - Real-data rules (automatic notices are not answers, the one not-customers list, gone-quiet off the headline, names): src/lib/owner/AGENTS.md.

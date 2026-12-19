@@ -1,7 +1,8 @@
 // Changes to a customer's appointment. All three are "confirm": the
-// appointments system has automatic messages of its own that key on an
-// appointment, their triggers cannot be read from here, and so a change may
-// reach a customer. Each tool has a preview that only looks, and an execute
+// appointments system sends the customer its own automatic message within
+// seconds of an appointment being made or changed. That was seen on this
+// account, and the toNotify switch was tested and does not stop it. Whether
+// a removal does the same is not established. Each tool has a preview that only looks, and an execute
 // the registry runs after his yes and at no other time.
 import { z } from "zod";
 import { validCalendarDate } from "@/lib/owner/calendar";

@@ -1,5 +1,7 @@
 // Owner-app appointments client. Written fresh for the owner app; it must never
 // import or call the public booking endpoint or its helpers.
+import { appointmentWrites } from "./appointment-writes.server";
+
 const BASE = "https://services.leadconnectorhq.com";
 const VERSION = "2021-07-28";
 export const LOCATION_ID = "JSUxqKsmjxVTSBVYfxDc";
@@ -70,6 +72,12 @@ export function createCrm(token: string) {
     return (text ? JSON.parse(text) : {}) as T;
   }
 
+  // Every appointment write goes out through appointment-writes.server.ts.
+  const writes = appointmentWrites((method, path, body) => call(method, path, body), {
+    locationId: LOCATION_ID,
+    calendarId: CALENDAR_ID,
+  });
+
   return {
     async listEvents(fromMs: number, toMs: number): Promise<CrmEvent[]> {
       const q = new URLSearchParams({
@@ -92,14 +100,16 @@ export function createCrm(token: string) {
       );
       return r.customFields?.find((f) => f.fieldKey === "contact.vehicle")?.id ?? null;
     },
+    /**
+     * Changes an appointment. The status is required: left out, the
+     * appointments system picks "confirmed" and tells the customer so. Any
+     * change here sets off its automatic message to the customer.
+     */
     async updateAppointment(
       id: string,
-      patch: { startTime?: string; endTime?: string; appointmentStatus?: string },
+      patch: { startTime?: string; endTime?: string; appointmentStatus: string },
     ): Promise<void> {
-      await call("PUT", `/calendars/events/appointments/${encodeURIComponent(id)}`, {
-        ...patch,
-        toNotify: false,
-      });
+      await writes.update(id, patch);
     },
     // Conversations: reads only. Replies go through inbox-send.server.ts alone.
     async searchConversations(limit = 40): Promise<unknown[]> {
@@ -127,7 +137,7 @@ export function createCrm(token: string) {
       return r.messages?.messages ?? [];
     },
     async deleteEvent(id: string): Promise<void> {
-      await call("DELETE", `/calendars/events/${encodeURIComponent(id)}`, {});
+      await writes.remove(id);
     },
     /** People on file whose name, phone or email matches. Reads only. */
     async searchContacts(query: string): Promise<(CrmContact & { id: string })[]> {
@@ -149,7 +159,10 @@ export function createCrm(token: string) {
       const r = await call<{ events?: CrmBlock[] }>("GET", `/calendars/blocked-slots?${q}`);
       return (r.events ?? []).filter((b) => !b.contactId);
     },
-    /** Blocks out time. No customer is attached, so there is nobody for an automation to reach. */
+    /**
+     * Blocks out time. This is the blocked-time address, not the appointment
+     * one: no appointment is made and no customer is attached to it.
+     */
     async createBlock(input: {
       startTime: string;
       endTime: string;
@@ -165,24 +178,18 @@ export function createCrm(token: string) {
     },
     /**
      * A new appointment for someone already on file, straight into the
-     * calendar. Always sent with toNotify false. The website's own booking
-     * path is separate and is not this.
+     * calendar. The caller chooses the status. The customer is messaged
+     * automatically when it is made. The website's own booking path is
+     * separate and is not this.
      */
     async createAppointment(input: {
       contactId: string;
       startTime: string;
       endTime: string;
       title: string;
+      appointmentStatus: string;
     }): Promise<string> {
-      const r = await call<{ id?: string }>("POST", "/calendars/events/appointments", {
-        locationId: LOCATION_ID,
-        calendarId: CALENDAR_ID,
-        ...input,
-        appointmentStatus: "confirmed",
-        ignoreFreeSlotValidation: true,
-        ignoreDateRange: true,
-        toNotify: false,
-      });
+      const r = (await writes.create(input)) as { id?: string };
       if (!r.id) throw new CrmError(502, "no id returned for the appointment");
       return r.id;
     },
