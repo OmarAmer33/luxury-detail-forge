@@ -34,16 +34,14 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 - Order of checks per recipient, before the question is asked: sending switch, phone number, consent, test list. The same order `textStateFor` uses.
 - Leaves only through `clearSms` + `postSms` in the send gate, with the number read in that run passed as `knownNumber`. No new provider call, no flag, no bypass.
 - Off unless `REPLIES_SEND_ENABLED` is "true" on topeliteauto.com, as now. Previews never send.
-- One attempt per message, never retried.
-- At most 10 messages per yes.
+- One attempt per message, never retried. At most 10 per yes.
 
 ### 2. `send_quote` (confirm)
 
 - Builds lines with `buildDraftLines` over the live Wave price list. The snapshot is never used; if the list can't be read, nothing is quoted.
 - A line with no price refuses the whole quote and names the service: "There is no price on your list for Ceramic Coating." Today that covers Ceramic Coating, Window Tint, VIP Detail for the largest size, Paint Correction, PPF, Vinyl Wrap and "Not sure".
-- The assistant never takes a price he says aloud. Typed prices stay in the Quotes screen.
-- Services on hold refuse, as the screen does.
-- Only State Tax, id pinned. No deposit and no discount are ever set.
+- The assistant never takes a price he says aloud.
+- Services on hold refuse. Only State Tax, id pinned. No deposit and no discount are ever set.
 - Path: check the address against the test list first, so a refused address creates nothing in Wave. Then find or add the Wave customer, create the estimate, send it, read it back.
 - `quote-send.server.ts` gains the create step and exactly one importer: the assistant's confirm bridge. The Wave send call lives in the send gate file beside the other providers, behind `clearEmail`.
 - The single-use token is minted when the question is asked and used up on yes, so any change to lines or address needs a new question.
@@ -147,7 +145,6 @@ Live host and estimate-settings reads; the `assistant_sends` migration; `send_me
 
 ## Technical notes
 
-- `ConfirmContext` gains two ports built only inside `runHeld`: `messages` and `quotes`. `ActContext` gets neither.
-- Preview reads contacts, consent rows and the test list (`parseAllowlist`, read-only) and builds the plan; execute re-checks each recipient and the plan hash.
-- Quote writes copy `runWrite`: claim, read, write, store id, read back; unclear is "unsure" and is never resent.
-- Tests offline with fakes, `SEND_ALLOWLIST` unset; 870 today.
+- `ConfirmContext` gains `messages` and `quotes` ports, built only inside `runHeld`; `ActContext` gets neither.
+- Preview builds the plan from contacts, consent rows and the test list; execute re-checks each recipient and the plan hash.
+- Quote writes copy `runWrite`; unclear is "unsure" and never resent. Tests offline, `SEND_ALLOWLIST` unset; 870 today.
