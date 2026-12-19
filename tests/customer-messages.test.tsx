@@ -428,20 +428,24 @@ test("on the server, a decline text that doesn't go leaves the request where it 
   expect(confirm.indexOf("await confirmRequest(")).toBeLessThan(confirm.indexOf("textCustomer("));
 });
 
-test("confirm and move say exactly what the customer gets, or that they get nothing", () => {
+test("confirm and move say exactly what the customer gets, and never that they get nothing", () => {
   const off = sheet("confirm", request);
-  expect(off).toContain("Customer message: <strong>none</strong>");
+  expect(off).toContain("No text goes to Jane Smith.");
+  expect(off).toContain("Jane still gets an email from the appointments system within seconds");
   expect(off).toContain("Texting customers is switched off.");
-  expect(off).toContain("Confirm appointment — no message sent");
+  expect(off).toContain("Confirm appointment — emails Jane");
   const ready = sheet("confirm", { ...request, textState: "ready" });
   expect(ready).toContain("Jane gets this text when you confirm:");
-  expect(ready).toContain("Confirm appointment — texts Jane");
+  expect(ready).toContain("Confirm appointment — texts and emails Jane");
+  expect(ready).toContain("Jane also gets an email from the appointments system within seconds");
   expect(ready).not.toContain("No text or email will be sent");
   const none = sheet("reschedule", { ...request, textState: "no_consent" });
   expect(none).toContain("didn&#x27;t tick the box for booking texts");
-  expect(none).toContain("Move appointment — no message sent");
+  expect(none).toContain("Move appointment — emails Jane");
+  for (const html of [off, ready, none])
+    expect(html).not.toMatch(/no message sent|No text or email will be sent|none<\/strong>/);
   expect(sheet("reschedule", { ...request, textState: "ready" })).toContain(
-    "Move appointment — texts Jane",
+    "Move appointment — texts and emails Jane",
   );
 });
 
@@ -456,8 +460,8 @@ test("the card says whether a tap texts the customer", () => {
         onOpen={() => {}}
       />,
     );
-  expect(card(request)).toContain("No customer message is sent.");
-  expect(card({ ...request, textState: "ready" })).toContain("Jane gets a text.");
+  expect(card(request)).toContain("No text goes to Jane. They still get an email.");
+  expect(card({ ...request, textState: "ready" })).toContain("Jane gets a text and an email.");
   expect(card(request)).toContain("You call them or text them first");
 });
 

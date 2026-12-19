@@ -46,7 +46,7 @@ async def main():
                 assert scroll == 0, scroll
                 for l in lines: print("  -", l)
                 text = " ".join(lines)
-                assert "This app sends nothing to your customers: no texts, no prices." in text
+                assert "This app sends no texts and no prices to your customers. Confirming or moving a job does send them an email from the appointments system." in text
                 assert not re.search(r"on their own|reminder|diary|you can reply|tap Send", text), text
                 assert len(lines) == 4
         assert not google, google

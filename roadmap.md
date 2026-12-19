@@ -94,5 +94,6 @@
 - [x] Offline tests and eight deliberate mutation checks passed; independent review finding on JSONB plan comparison fixed and regression-tested.
 - [ ] Blocked: review standing needs a live review source; fixed website copy is not a source.
 - [x] Proven 15 Dec on this account: every appointment create/update messages the customer, toNotify false does not stop it, a missing status means confirmed. One write module with an explicit status, fenced by tests/appointment-write-fence.test.ts.
-- [ ] Decision for Omar: Requests still says "No text or email will be sent" / "no message sent" on Confirm and Move, which the proven facts make false; the booking endpoint's comment still credits toNotify (not touched). Not established: whether removing an appointment messages the customer.
+- [x] Confirm, Move, the request cards and the first-run screen say the customer is emailed; no owner screen calls either one silent.
+- [ ] Decision for Omar/owner: the 8 Dec website request got two near-identical CRM emails 4 seconds apart; with customer texts on a customer also gets the app's text beside the CRM email on booking, confirm and move. Fix proposed, not built. Not established: whether removing an appointment messages the customer.
 - [ ] Waits on Omar: review and publish. No real assistant action was exercised by a signed-in owner.

@@ -12,7 +12,7 @@ const actions: RequestActions = {
   decline: async () => {},
 };
 
-test("confirm review names the customer and states that no message is sent", () => {
+test("confirm review names the customer and states the email they get", () => {
   const html = renderToStaticMarkup(
     <RequestSheet
       sheet={{ kind: "confirm", r: request }}
@@ -22,11 +22,12 @@ test("confirm review names the customer and states that no message is sent", () 
     />,
   );
   expect(html).toContain(request.name);
-  expect(html).toContain("No text or email will be sent");
-  expect(html).toContain("Confirm appointment — no message sent");
+  expect(html).not.toMatch(/No text or email will be sent|no message sent|none<\/strong>/);
+  expect(html).toContain("still gets an email from the appointments system within seconds");
+  expect(html).toMatch(/Confirm appointment — emails [A-Z]/);
 });
 
-test("reschedule review states its exact notification effect", () => {
+test("reschedule review states the email the customer gets", () => {
   const html = renderToStaticMarkup(
     <RequestSheet
       sheet={{ kind: "reschedule", r: request }}
@@ -36,8 +37,9 @@ test("reschedule review states its exact notification effect", () => {
     />,
   );
   expect(html).toContain(request.name);
-  expect(html).toContain("Customer message: <strong>none</strong>");
-  expect(html).toContain("Move appointment — no message sent");
+  expect(html).not.toMatch(/No text or email will be sent|no message sent|none<\/strong>/);
+  expect(html).toContain("still gets an email from the appointments system within seconds");
+  expect(html).toMatch(/Move appointment — emails [A-Z]/);
 });
 
 test("decline makes him call or text: no way to remove the request in silence", () => {

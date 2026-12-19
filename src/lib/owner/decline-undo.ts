@@ -12,7 +12,7 @@ export function pendingDeclineLine(name: string, how: DeclineHow, secondsLeft: n
   const within = s <= 0 ? "now" : `in ${s} ${s === 1 ? "second" : "seconds"}`;
   return how === "text"
     ? `Texting ${calledAs(name)} and removing the request ${within}. Nothing has been sent yet.`
-    : `Removing ${name}'s request ${within}. No customer message is sent.`;
+    : `Removing ${name}'s request ${within}. No text is sent.`;
 }
 
 /** The label on Undo says what it stops. */

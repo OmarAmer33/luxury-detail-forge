@@ -1,4 +1,5 @@
 import { declineOutcome } from "@/lib/owner/decline-undo";
+import { appointmentEmailLine, tapSends } from "@/lib/owner/appointment-email";
 import { useState } from "react";
 import { calledAs } from "@/lib/owner/names";
 import { ATTENTION_WORD, itemKey } from "@/lib/owner/attention";
@@ -48,12 +49,13 @@ export type RequestActions = {
 /** Under every button that opens the quote builder. */
 export const QUOTE_CAPTION = "Opens the quote builder. Nothing is sent until you review it.";
 
-/** Under each action button: does tapping it text the customer? */
+/** Under Confirm and Reschedule: what the customer gets. The email always goes. */
 export function textCaption(r: OwnerRequest): string {
-  if (r.textState === "ready") return `${calledAs(r.name)} gets a text.`;
+  const first = calledAs(r.name);
+  if (r.textState === "ready") return `${first} gets a text and an email.`;
   if (r.textState === "held")
-    return `No text goes to ${calledAs(r.name)}: their number isn't on the test list.`;
-  return "No customer message is sent.";
+    return `No text goes to ${first}: their number isn't on the test list. They still get an email.`;
+  return `No text goes to ${first}. They still get an email.`;
 }
 
 /**
@@ -439,6 +441,7 @@ function TextNote({
         <p className="mt-2 whitespace-pre-wrap break-words text-section-dark-fg/90">
           {body ?? "Pick the day, time and length to see it."}
         </p>
+        <p className="mt-3 text-section-dark-fg/90">{appointmentEmailLine(first, true)}</p>
       </div>
     );
   const why =
@@ -452,7 +455,10 @@ function TextNote({
   return (
     <div className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
       <p>
-        Customer message: <strong>none</strong>. No text or email will be sent to {r.name}. {why}
+        No text goes to {r.name}. {why}
+      </p>
+      <p className="mt-2 font-semibold text-section-dark-fg">
+        {appointmentEmailLine(first, false)}
       </p>
       {r.textState !== "no_consent" && r.textState !== "no_phone" && body && (
         <details className="mt-2">
@@ -619,11 +625,7 @@ function ConfirmSheet({
           )
         }
       >
-        {busy
-          ? "Confirming…"
-          : texts
-            ? `Confirm appointment — texts ${calledAs(r.name)}`
-            : "Confirm appointment — no message sent"}
+        {busy ? "Confirming…" : `Confirm appointment — ${tapSends(calledAs(r.name), texts)}`}
       </BigButton>
     </BottomSheet>
   );
@@ -748,11 +750,7 @@ function RescheduleSheet({
           )
         }
       >
-        {busy
-          ? "Saving…"
-          : texts
-            ? `Move appointment — texts ${calledAs(r.name)}`
-            : "Move appointment — no message sent"}
+        {busy ? "Saving…" : `Move appointment — ${tapSends(calledAs(r.name), texts)}`}
       </BigButton>
     </BottomSheet>
   );

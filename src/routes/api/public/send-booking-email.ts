@@ -343,8 +343,12 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
                 }
 
                 // ---- Calendar appointment (unconfirmed request) ----------
-                // status "new" + toNotify:false: the shop confirms later and the
-                // site's own email is the only notification. Retry with slot
+                // status "new", set explicitly: the shop confirms later. This write
+                // is NOT silent. toNotify:false does not stop the CRM's own
+                // messages: read on 19 Dec, every website request was followed
+                // within seconds by a CRM email to the customer ("We got your
+                // request"), and the site's own email goes to the shop, not to
+                // the customer. Retry with slot
                 // validation bypassed only on a 4xx rejection (not 401/403/404,
                 // not timeouts/5xx — a timed-out call may already have created it).
                 // Learned live: with the bypass flags on, the CRM demands an

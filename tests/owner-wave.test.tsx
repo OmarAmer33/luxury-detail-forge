@@ -738,7 +738,9 @@ describe("the first-run screen says only what is true for the switches as they a
   );
   test("everything off: it sends nothing, and says what is not switched on", () => {
     const h = html();
-    expect(h).toContain("This app sends nothing to your customers: no texts, no prices.");
+    expect(h).toContain(
+      "This app sends no texts and no prices to your customers. Confirming or moving a job does send them an email from the appointments system.",
+    );
     expect(h).toContain("Sending a quote from here isn&#x27;t switched on yet.");
     expect(h).toContain("Replying from here isn&#x27;t switched on yet.");
     expect(h).toContain("the job is confirmed in your CRM");
@@ -752,6 +754,7 @@ describe("the first-run screen says only what is true for the switches as they a
   test("texts on: says which go on their own, that prices don't, and where they are listed", () => {
     const h = html({ texts: true, replies: false, reminders: false });
     expect(h).toContain("Booking texts go to customers on their own");
+    expect(h).toContain("They get an email from the appointments system at the same moments.");
     expect(h).toContain("Prices never go without you.");
     expect(h).toContain("Every text sent is listed under Account.");
     expect(h).not.toContain("sends nothing");
@@ -764,7 +767,9 @@ describe("the first-run screen says only what is true for the switches as they a
   test("replies on but texts off: only his own Send reaches a customer", () => {
     const h = html({ texts: false, replies: true, reminders: false });
     expect(h).toContain("you can reply");
-    expect(h).toContain("Nothing goes to a customer unless you tap Send, and no prices go out.");
+    expect(h).toContain(
+      "No text goes to a customer unless you tap Send, and no prices go out. Confirming or moving a job does send them an email from the appointments system.",
+    );
     expect(h).not.toMatch(/on their own|sends nothing|Replying from here/);
   });
   test("in every state: never both versions, never a quote-send promise, never diary or a vendor", () => {

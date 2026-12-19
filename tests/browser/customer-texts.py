@@ -32,9 +32,9 @@ async def main():
             await expect(cards.first).to_be_visible()
             before = await cards.count()
             card = cards.filter(has_text="Priya Castellano")
-            await expect(card.get_by_text("No customer message is sent.").first).to_be_visible()
+            await expect(card.get_by_text("No text goes to Priya. They still get an email.").first).to_be_visible()
             await expect(card.get_by_text("You call them or text them first")).to_be_visible()
-            print("ok 1: cards say no message is sent and that a decline needs a call or a text")
+            print("ok 1: cards say no text goes but an email does, and that a decline needs a call or a text")
 
             # Decline: call or text, nothing else.
             await card.get_by_role("button", name=re.compile("Decline request")).click()
@@ -65,7 +65,7 @@ async def main():
             card = cards.filter(has_text="Sofia Lindqvist")
             await card.get_by_role("button", name="Reschedule appointment").click()
             await expect(dialog.get_by_text("Moving it also confirms it at the new time.")).to_be_visible()
-            move = dialog.get_by_role("button", name="Move appointment — no message sent")
+            move = dialog.get_by_role("button", name="Move appointment — emails Sofia")
             day = dialog.get_by_role("button", pressed=False).nth(1)
             await day.click()
             await dialog.get_by_role("button", name="10:00 AM", exact=True).click()
@@ -86,12 +86,14 @@ async def main():
             confirm = cards.get_by_role("button", name="Confirm appointment").first
             await confirm.click()
             await expect(dialog.get_by_text("Texting customers is switched off.")).to_be_visible()
+            await expect(dialog.get_by_text(re.compile(r"still gets an email from the appointments system within seconds, saying the appointment is confirmed\. That can't be switched off from here\.$"))).to_be_visible()
+            await expect(dialog.get_by_role("button", name=re.compile(r"^Confirm appointment — emails \w+$"))).to_be_visible()
             await dialog.get_by_role("button", name="2h", exact=True).click()
             await dialog.get_by_text("See the text they'd get once it's on").click()
             await expect(dialog.get_by_text(re.compile(r"you're booked at Top Elite Auto: .*Allow about 2 hours\. To change it, call \(908\) 293-3934\.$"))).to_be_visible()
             await page.screenshot(path=str(SHOTS / "3_confirm.png"))
             await dialog.get_by_role("button", name="Close").click()
-            print("ok 5: confirm says nothing is sent and shows the text that would go")
+            print("ok 5: confirm says no text goes, the email does, and shows the text that would go")
 
             # Account -> the sent record.
             await page.goto(BASE + "/app/demo?screen=account", wait_until="domcontentloaded")

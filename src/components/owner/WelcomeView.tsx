@@ -1,4 +1,5 @@
 import logo from "@/assets/logo-dark.png";
+import { WELCOME_EMAIL_LINE } from "@/lib/owner/appointment-email";
 import { BigButton } from "./OwnerShell";
 
 /** What the app is really set to send right now, read from the same switches the send paths read. */
@@ -31,13 +32,13 @@ export function welcomeLines(on: SendingState): string[] {
     lines.push(
       `Booking texts go to customers on their own: when they book, and when you confirm or move a job${
         on.reminders ? ", plus a reminder the day before and that morning" : ""
-      }. Prices never go without you. Every text sent is listed under Account.`,
+      }. They get an email from the appointments system at the same moments. Prices never go without you. Every text sent is listed under Account.`,
     );
   else if (on.replies)
     lines.push(
-      "Nothing goes to a customer unless you tap Send, and no prices go out. Every text sent is listed under Account.",
+      `No text goes to a customer unless you tap Send, and no prices go out. ${WELCOME_EMAIL_LINE} Every text sent is listed under Account.`,
     );
-  else lines.push("This app sends nothing to your customers: no texts, no prices.");
+  else lines.push(`This app sends no texts and no prices to your customers. ${WELCOME_EMAIL_LINE}`);
   return lines;
 }
 

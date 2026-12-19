@@ -200,9 +200,11 @@ describe("the app never promises a text the test list will hold back", () => {
 
   test("the card says no text goes, and why", () => {
     expect(textCaption(request)).toBe(
-      "No text goes to Jeffrey: their number isn't on the test list.",
+      "No text goes to Jeffrey: their number isn't on the test list. They still get an email.",
     );
-    expect(textCaption({ ...request, textState: "ready" })).toBe("Jeffrey gets a text.");
+    expect(textCaption({ ...request, textState: "ready" })).toBe(
+      "Jeffrey gets a text and an email.",
+    );
     const card = renderToStaticMarkup(
       <RequestCard
         r={request}
@@ -215,17 +217,21 @@ describe("the app never promises a text the test list will hold back", () => {
     expect(card).not.toContain("gets a text");
   });
 
-  test("confirm and move say none will be sent and name the test list", () => {
+  test("confirm and move say no text goes, name the test list, and say the email still goes", () => {
     for (const kind of ["confirm", "reschedule"] as const) {
       const html = sheet(kind);
-      expect(html).toContain("Customer message: <strong>none</strong>");
+      expect(html).toContain("No text goes to Jeffrey");
+      expect(html).toContain(
+        "Jeffrey still gets an email from the appointments system within seconds, saying the appointment is confirmed. That can&#x27;t be switched off from here.",
+      );
       expect(html).toContain(
         "Jeffrey&#x27;s number isn&#x27;t on the test list, so the text is held back. Call if they need to know.",
       );
-      expect(html).toContain("no message sent");
+      expect(html).toContain("— emails Jeffrey");
+      expect(html).not.toMatch(/no message sent|No text or email/);
       expect(html).not.toContain("gets this text when you");
       expect(html).not.toContain("texts Jeffrey");
-      expect(html).not.toContain("switched off");
+      expect(html).not.toContain("Texting customers is switched off");
     }
   });
 

@@ -207,14 +207,27 @@ describe("blocked time is not an appointment", () => {
   });
 });
 
+describe("no screen calls Confirm or Move silent", () => {
+  test("the owner app nowhere says that no message, or no email, goes to a customer", () => {
+    const owner = FILES.filter((f) => /^src\/(components\/owner|lib\/owner|routes\/app)/.test(f));
+    const claim =
+      /no message sent|No text or email|Customer message: <strong>none|No customer message is sent\.["`]|sends nothing to your customers|Nothing goes to a customer unless/;
+    expect(owner.filter((f) => claim.test(source(f)))).toEqual([]);
+  });
+});
+
 describe("nothing claims the notify switch protects a customer", () => {
   test("wherever toNotify is named, the same passage says it does not stop the messages", () => {
     const docs = ["src/server/assistant/AGENTS.md", "src/server/owner/AGENTS.md", "AGENTS.md"];
-    const named = [...FILES, ...docs].filter(
-      (f) => f !== PUBLIC_BOOKING && /toNotify/.test(source(f)),
-    );
+    const named = [...FILES, ...docs].filter((f) => /toNotify/.test(source(f)));
+    expect(named).toContain(PUBLIC_BOOKING);
     expect(named).toContain(CHOKEPOINT);
-    for (const f of named) {
+    // The booking endpoint sets it far below its comment; the comment must carry the correction.
+    expect(source(PUBLIC_BOOKING)).toMatch(
+      /toNotify:false does not stop the CRM's own\s+\/\/ messages/,
+    );
+    expect(source(PUBLIC_BOOKING)).not.toMatch(/only notification/);
+    for (const f of named.filter((n) => n !== PUBLIC_BOOKING)) {
       const text = source(f);
       for (const m of text.matchAll(/toNotify/g)) {
         const around = text.slice(Math.max(0, m.index - 250), m.index + 250);

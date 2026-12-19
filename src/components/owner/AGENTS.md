@@ -1,7 +1,7 @@
 # src/components/owner
 
 - Owner-facing copy may say "CRM" (he knows it by that name) for the system, never "diary"; "jobs in the diary" for his schedule stays. Never the CRM's brand, the build platform or AI tooling.
-- Any action that can text a customer shows the exact text first (TextNote) and says on the button whether a message goes.
+- Any action that can text a customer shows the exact text first (TextNote) and says on the button what goes. Confirm and Move always email the customer through the appointments system, whatever the texts are set to (src/lib/owner/appointment-email.ts); no screen may call either one silent. A removal is not established either way, so Decline says only that no text goes.
 - First-run screen (WelcomeView): every sentence must be true the day he reads it. Lines come from welcomeLines(SendingState), fed by ownerSendingState, which reads the same switches the send paths read; render only the state he has, never wording for another setting. When quote sending gets a reachable path, the quote line must follow its switch too. tests/browser/welcome-fit.py keeps Show me on screen at 390x844.
 - Decline goes through useUndoableDecline (DeclineUndo.tsx) on every screen that can decline: the real action runs only after DECLINE_UNDO_MS, a hidden page cancels it, an in-app screen change commits it. Never call actions.decline straight from a sheet.
 - A button that concerns a customer carries a caption under it saying what it sends or that it sends nothing; quote-builder buttons share QUOTE_CAPTION.

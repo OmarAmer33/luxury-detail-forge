@@ -144,7 +144,7 @@ describe("undo on Decline", () => {
   test("there are a few seconds to stop it, and the wait says what is about to happen", () => {
     expect(DECLINE_UNDO_MS).toBeGreaterThanOrEqual(5000);
     expect(pendingDeclineLine("Hannah Okafor", "called", 7.2)).toBe(
-      "Removing Hannah Okafor's request in 8 seconds. No customer message is sent.",
+      "Removing Hannah Okafor's request in 8 seconds. No text is sent.",
     );
     expect(pendingDeclineLine("Hannah Okafor", "text", 1)).toBe(
       "Texting Hannah and removing the request in 1 second. Nothing has been sent yet.",
