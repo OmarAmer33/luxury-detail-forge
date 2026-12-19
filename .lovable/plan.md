@@ -7,7 +7,7 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 **Quoting against Wave**
 
 - Wave's connection offers what a quote needs: `estimateCreate`, `estimateSend`, `estimateDelete`, `customerCreate`. I read this from Wave's own schema today. The linked connection holds `estimate:*` and `customer:*`.
-- `estimateCreate` needs a Wave customer id, so a new customer has to be added to Wave first.
+- `estimateCreate` needs a Wave customer id, so a new customer is added to Wave first.
 - `estimateSend` makes Wave send the email itself.
 - `estimateCreate` also carries deposit and online-payment fields. I did not find out what Wave does when they are left out.
 - In the app: the price engine, service map, single-use token and switch exist. `sendQuote` checks them, then stops with "not_connected": no Wave call, no importer. Confirmed. Missing: a Wave customer read, the create and send calls, the claim-read-write-read-back safety, a send record.
@@ -17,12 +17,11 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 
 - Every text today uses one rule: the number's most recent website booking ticked "text me about my booking". No booking on file means no.
 - A quote written in Wave has no website booking behind it. Under today's rule, those customers are skipped. "Chase the four quiet quotes" may honestly come back as "0 sent, 4 skipped: no permission on file".
-- I will not loosen that rule. Whether a quote customer can be texted without a ticked box is a decision listed below.
+- I will not loosen that rule; see the decisions below.
 
 **Reviews**
 
-- A live source can be connected: Google Business Profile is available to this workspace and reads the full review list, rating and count for a profile the signed-in Google account manages. No such connection exists yet. It needs the Google login that manages the shop's profile.
-- Until that login is connected, review questions stay captured exactly as now. The website's fixed figures are never read.
+- A live source can be connected: Google Business Profile is available to this workspace and reads rating, count and the review list for a profile the signed-in Google account manages. No connection exists yet; it needs the Google login that manages the shop's profile. Until then review questions stay captured exactly as now. The website's fixed figures are never read.
 
 ## What gets built
 
@@ -96,7 +95,6 @@ A held or failed send is never worded as sent. A reply that claims "sent" with n
 - **Any deposit, invoice, payment, refund or card charge from the assistant.** Never list.
 - **A quote for an unpriced service.** Refused until the price is on the Wave list.
 - **Re-sending or editing a sent quote, and review replies.**
-- **A second way round the test list.** `SEND_ALLOWLIST` is untouched.
 
 ## Said loudly: rules this plan changes
 
