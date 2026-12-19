@@ -30,7 +30,7 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 - One text to one named customer, or several in one go. "Chase the quiet quotes" makes one held batch.
 - Channel: text only in this phase. Email to customers is left out (see "Not built").
 - The words: the app's existing chase wording, or his own words as he said them. Any dollar figure in the words must have come from a lookup in that message, the same check replies already have.
-- Order of checks per recipient, before the question is asked: sending switch, phone number, consent, test list. The same order `textStateFor` uses.
+- Checked per recipient before the question is asked, in the order `textStateFor` uses: switch, number, consent, test list.
 - Leaves only through `clearSms` + `postSms` in the send gate, with the number read in that run passed as `knownNumber`. No new provider call, no flag, no bypass.
 - Off unless `REPLIES_SEND_ENABLED` is "true" on topeliteauto.com, as now. Previews never send.
 - One attempt per message, never retried. At most 10 per yes.
@@ -43,7 +43,7 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 - Services on hold refuse. Only State Tax, id pinned. No deposit and no discount are ever set.
 - Path: check the address against the test list first, so a refused address creates nothing in Wave. Then find or add the Wave customer, create the estimate, send it, read it back.
 - `quote-send.server.ts` gains the create step and exactly one importer: the assistant's confirm bridge. The Wave send call lives in the send gate file beside the other providers, behind `clearEmail`.
-- The single-use token is minted when the question is asked and used up on yes, so any change to lines or address needs a new question.
+- The single-use token is minted with the question and used up on yes.
 - Off unless `QUOTES_SEND_ENABLED` is "true" on topeliteauto.com.
 
 ### 3. Reviews (only once the Google login is connected)
@@ -58,8 +58,7 @@ Added by name, each with a reason and nothing behind it: `issue_invoice`, `take_
 ### 5. Records
 
 - New table `assistant_sends`: one row per message or quote. Owner, conversation, the confirmation it ran under, kind, channel, recipient, the exact words (or quote lines and total), outcome (`sent`, `held`, `skipped`, `off`, `failed`, `unsure`), reason, Wave id. Server-write-only, owner read-only, like the other assistant records.
-- The row is written as "started" before the send. No record, no send.
-- Each confirmed send also goes into `owner_sent_activity`, the permanent "What I sent" record.
+- The row is written as "started" before the send: no record, no send. Each confirmed send also goes into `owner_sent_activity`.
 
 ## What the owner sees
 
@@ -99,7 +98,7 @@ A held or failed send is never worded as sent. A reply that claims "sent" with n
 ## Said loudly: rules this plan changes
 
 1. **"Nothing sends without the owner tapping send in that moment."** A typed yes to a question that shows the recipients and words takes the place of the tap. Still one yes per intent, ten-minute expiry, used once.
-2. **`quote-send.server.ts` "imported by nothing"** becomes "imported by one file". The lint rule and test change to name that one file.
+2. **`quote-send.server.ts` "imported by nothing"** becomes "imported by one file", named in the lint rule and test.
 3. **"Writing quotes to Wave stays impossible."** It becomes possible, through that one path. `wave-write.server.ts` still gains no quote call.
 4. **The assistant fence's "it cannot send".** It becomes: only the confirm bridge may reach the send gate and the quote module; no act tool, look-up or the brain may.
 5. **Possible weakening of "never charge a card".** A Wave quote email may carry a pay-online button or a deposit request, depending on Wave's own settings. The app would not be charging, but the customer could pay from it. I will read a real estimate's settings before building and report; if it can't be switched off per quote, I stop and ask.
