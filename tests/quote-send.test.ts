@@ -18,6 +18,7 @@ mock.module("@/integrations/supabase/client.server", () => ({
 
 import { buildDraftLines, quoteHash, STATE_TAX_ID, type MapRow } from "../src/lib/owner/quotes";
 import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
+// eslint-disable-next-line no-restricted-imports -- test-only: exercises the locked module offline
 import { sendQuote, type QuoteWave } from "../src/server/owner/quote-send.server";
 import { mintSendToken, type TokenStore } from "../src/server/owner/quote-token.server";
 import { WAVE_BUSINESS_ID } from "../src/server/owner/wave.server";
