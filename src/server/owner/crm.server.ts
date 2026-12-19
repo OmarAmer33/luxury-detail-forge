@@ -27,6 +27,14 @@ export type CrmEvent = {
   deleted?: boolean;
 };
 
+export type CrmBlock = {
+  id: string;
+  title?: string;
+  startTime: string;
+  endTime: string;
+  contactId?: string;
+};
+
 export type CrmContact = {
   firstName?: string;
   lastName?: string;
@@ -120,6 +128,63 @@ export function createCrm(token: string) {
     },
     async deleteEvent(id: string): Promise<void> {
       await call("DELETE", `/calendars/events/${encodeURIComponent(id)}`, {});
+    },
+    /** People on file whose name, phone or email matches. Reads only. */
+    async searchContacts(query: string): Promise<(CrmContact & { id: string })[]> {
+      const q = new URLSearchParams({ locationId: LOCATION_ID, query, limit: "10" });
+      const r = await call<{ contacts?: (CrmContact & { id: string })[] }>(
+        "GET",
+        `/contacts/?${q}`,
+      );
+      return r.contacts ?? [];
+    },
+    /** Time blocked out with no customer attached. Reads only. */
+    async listBlocks(fromMs: number, toMs: number): Promise<CrmBlock[]> {
+      const q = new URLSearchParams({
+        locationId: LOCATION_ID,
+        calendarId: CALENDAR_ID,
+        startTime: String(fromMs),
+        endTime: String(toMs),
+      });
+      const r = await call<{ events?: CrmBlock[] }>("GET", `/calendars/blocked-slots?${q}`);
+      return (r.events ?? []).filter((b) => !b.contactId);
+    },
+    /** Blocks out time. No customer is attached, so there is nobody for an automation to reach. */
+    async createBlock(input: {
+      startTime: string;
+      endTime: string;
+      title: string;
+    }): Promise<string> {
+      const r = await call<{ id?: string }>("POST", "/calendars/events/block-slots", {
+        locationId: LOCATION_ID,
+        calendarId: CALENDAR_ID,
+        ...input,
+      });
+      if (!r.id) throw new CrmError(502, "no id returned for the blocked time");
+      return r.id;
+    },
+    /**
+     * A new appointment for someone already on file, straight into the
+     * calendar. Always sent with toNotify false. The website's own booking
+     * path is separate and is not this.
+     */
+    async createAppointment(input: {
+      contactId: string;
+      startTime: string;
+      endTime: string;
+      title: string;
+    }): Promise<string> {
+      const r = await call<{ id?: string }>("POST", "/calendars/events/appointments", {
+        locationId: LOCATION_ID,
+        calendarId: CALENDAR_ID,
+        ...input,
+        appointmentStatus: "confirmed",
+        ignoreFreeSlotValidation: true,
+        ignoreDateRange: true,
+        toNotify: false,
+      });
+      if (!r.id) throw new CrmError(502, "no id returned for the appointment");
+      return r.id;
     },
   };
 }

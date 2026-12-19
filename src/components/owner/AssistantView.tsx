@@ -23,7 +23,10 @@ export function AssistantView({
   waitingFor,
   failed,
   online,
+  due = [],
 }: {
+  /** Reminders he asked for whose time has come. */
+  due?: { id: string; text: string; when: string }[];
   lines: AssistantLine[];
   status: "pending" | "error" | "success";
   draft: string;
@@ -66,8 +69,10 @@ export function AssistantView({
       <header>
         <h1 className="text-3xl font-bold">Ask</h1>
         <p className="mt-1 text-base text-section-dark-fg/70">
-          Ask what's on, who still needs confirming, or what a service costs. It only looks things
-          up; it changes nothing. Anything it has no answer for is written down and passed on.
+          Ask what's on, who's waiting, or what a service costs, or tell it to keep a note, set a
+          reminder or block out time. Say "undo that" to take a change back. Anything to do with a
+          customer's appointment waits for your yes. Anything it has no answer for is written down
+          and passed on.
         </p>
       </header>
 
@@ -76,6 +81,23 @@ export function AssistantView({
         <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
           Couldn't load your last conversation. You can still ask below.
         </p>
+      )}
+
+      {due.length > 0 && (
+        <section
+          aria-label="Reminders due"
+          className="flex flex-col gap-2 rounded-2xl border-2 border-star-gold p-4"
+        >
+          <h2 className="text-base font-bold">Reminders due</h2>
+          <ul className="flex flex-col gap-2">
+            {due.map((r) => (
+              <li key={r.id} className="text-lg break-words">
+                {r.text}
+                <span className="block text-sm text-section-dark-fg/70">Set for {r.when}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {empty && (
@@ -105,7 +127,7 @@ export function AssistantView({
       </ol>
       {busy && (
         <p role="status" className="text-base text-section-dark-fg/70">
-          Looking that up…
+          Working on it…
         </p>
       )}
       {failed && (
@@ -146,7 +168,7 @@ export function AssistantView({
             onKeyDown={onKey}
             enterKeyHint="send"
             maxLength={2000}
-            placeholder="Ask about the calendar or a price"
+            placeholder="Ask, or say what to do"
             className="max-h-40 min-h-14 w-full min-w-0 resize-none rounded-xl border-2 border-border-dark bg-transparent px-3 py-3 text-lg text-section-dark-fg placeholder:text-section-dark-fg/40"
           />
           <button

@@ -27,6 +27,10 @@ export type AssistantReply = {
   noted: boolean;
   /** How many lookups were made for this message. */
   lookups: number;
+  /** How many things were changed for this message. */
+  changes: number;
+  /** True when the reply is a question waiting for his yes. Nothing is changed until he gives it. */
+  asked: boolean;
 };
 
 /**
@@ -40,9 +44,23 @@ export type AssistantAdapter<Raw, Delivered> = {
   deliver(reply: AssistantReply, raw: Raw): Promise<Delivered>;
 };
 
-/** Every tool is exactly one of these. Only "read" runs in this build. */
-export const PERMISSIONS = ["read", "confirm", "never"] as const;
+/**
+ * Every tool is exactly one of these. The axis is whether it can be taken
+ * back, not how much it matters.
+ * - act: reversible, reaches no customer, moves no money. Runs with no prompt.
+ *   A look-up is an act that changes nothing; one that changes something
+ *   carries its own reversal.
+ * - confirm: may reach a customer, or involves an amount. He is asked once
+ *   per message, never once per change.
+ * - never: refused, with the reason.
+ */
+export const PERMISSIONS = ["act", "confirm", "never"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
+
+/** A question left unanswered this long is no longer open: a later "yes" confirms nothing. */
+export const CONFIRM_FRESH_MS = 10 * 60 * 1000;
+/** The name of the built-in "take back what you last did" tool. */
+export const UNDO = "undo_last";
 
 export const MAX_MESSAGE_LENGTH = 2000;
 /** How many times the model may come back for more lookups on one message. */
@@ -60,6 +78,45 @@ export const NO_RECORD =
   "I couldn't keep my record of that just now, so I've stopped. Nothing was changed. Ask again in a minute.";
 export const NO_ANSWER =
   "That didn't go through just now. Nothing was changed. Ask again in a minute.";
+
+export const NO_RECORD_CHANGED =
+  "I couldn't keep my record of that, so I've stopped. Something may have been changed before it stopped. Check it on the screen before you rely on it.";
+export const STALE_YES =
+  "That question is closed, so nothing was done. Ask again for the change you want.";
+export const LEFT_AS_WAS = "Left as it was. Nothing was changed.";
+export const NOTHING_TO_UNDO = "Nothing I did in this conversation is left to undo.";
+/** Said under every question about an appointment: what is known and what is not. */
+export const AUTOMATION_RISK =
+  "No text goes to the customer from here. The appointments system has its own automatic messages, and one going out because of this change can't be ruled out.";
+
+/** What he is told when part of a message was done and the rest did not finish. */
+export const stoppedAfter = (done: readonly string[]): string =>
+  `That didn't finish. Before it stopped: ${done.join(" ")} Say undo to take that back.`;
+
+/** One question for everything held in one message. The lines are the app's, not the model's. */
+export function askOnce(lines: readonly string[]): string {
+  if (lines.length === 1) return `${lines[0]}\n\n${AUTOMATION_RISK}\n\nSay yes to go ahead.`;
+  return `That is ${lines.length} changes:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${AUTOMATION_RISK}\n\nSay yes to do all ${lines.length}.`;
+}
+
+const plain = (said: string) =>
+  said
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[.,!\s]+$/g, "")
+    .replace(/\s+/g, " ");
+/** A plain yes and nothing else. "Yes but only Maria" is not a yes: it is a new instruction. */
+export function isYes(said: string): boolean {
+  return /^(yes|yep|yeah|yup|ok|okay|sure|go ahead|do it|do that|do them|confirm|confirmed|go for it)(,? (please|thanks|thank you|go ahead|do it|all of them|all|both|do all|do both))?$/.test(
+    plain(said),
+  );
+}
+export function isNo(said: string): boolean {
+  return /^(no|nope|nah|don't|do not|stop|cancel that|leave it|leave them|never mind|nevermind|not now)(,? (thanks|thank you|leave it|don't))?$/.test(
+    plain(said),
+  );
+}
 
 const cents = (raw: string): number => Math.round(Number(raw.replace(/[$,\s]/g, "")) * 100);
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d{1,2})?/g;

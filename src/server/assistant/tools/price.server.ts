@@ -13,7 +13,7 @@ import {
   type VehicleSize,
 } from "@/lib/owner/quotes";
 import { heldBy, holdLine } from "@/lib/owner/holds";
-import type { AssistantTool } from "../registry.server";
+import type { LookTool } from "../registry.server";
 
 const schema = z.object({
   service: z.string().trim().min(1).max(200),
@@ -21,11 +21,12 @@ const schema = z.object({
   size: z.enum(["car", "suv", "xl"]).nullable(),
 });
 
-export const priceTool: AssistantTool<z.infer<typeof schema>> = {
+export const priceTool: LookTool<z.infer<typeof schema>> = {
   name: "price_for",
   description:
     "What a service costs for a vehicle, from his own price list. Says plainly when there is no price on the list. Never estimates.",
-  permission: "read",
+  permission: "act",
+  changes: false,
   schema,
   parameters: {
     type: "object",

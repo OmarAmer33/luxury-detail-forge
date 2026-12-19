@@ -162,6 +162,13 @@
       "when": 1797697411774,
       "tag": "0022_assistant_conversations_audit_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797699681212,
+      "tag": "0023_assistant_actions_confirmations_kept",
+      "breakpoints": true
     }
   ]
 }

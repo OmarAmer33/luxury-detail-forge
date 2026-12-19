@@ -1,13 +1,22 @@
-// The assistant can look and cannot touch. This file is the fence: it reads
-// the assistant's own source and fails if any of it reaches a write path, a
-// message provider or the send gate. Same idea as tests/send-allowlist.test.ts:
+// What the assistant can and cannot touch. This file is the fence: it reads
+// the assistant's own source and fails if any of it reaches a message
+// provider, the send gate, money, or a write outside the short list below.
+//
+// The classes are about whether a thing can be taken back:
+// - act: runs with no prompt. It may change this app's own records, a job's
+//   status, and time blocked out with nobody attached. Never a customer's
+//   appointment, never a message, never money. Every change has its reversal.
+// - confirm: a customer's appointment. Run only after his yes.
+// - never: no code behind it at all. Same idea as tests/send-allowlist.test.ts:
 // one door, held shut by a test that scans the code. If this starts failing,
 // fix the code, never the test.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { PERMISSIONS } from "../src/lib/assistant/contract";
-import { RUNNABLE, TOOLS } from "../src/server/assistant/registry.server";
+import { TOOLS, runTool } from "../src/server/assistant/registry.server";
+import { NEVER_TOOLS } from "../src/server/assistant/tools/never.server";
+import { fakeActs, fakeReads, memory, NOW } from "./assistant-kit";
 import { lookOnly } from "../src/server/assistant/reads.server";
 import type { Crm } from "../src/server/owner/crm.server";
 
@@ -26,6 +35,10 @@ function walk(dir: string, out: string[] = []): string[] {
 const STORE = "src/server/assistant/store.server.ts";
 const READS = "src/server/assistant/reads.server.ts";
 const MODEL = "src/server/assistant/model.server.ts";
+const WRITES = "src/server/assistant/writes.server.ts";
+const REGISTRY = "src/server/assistant/registry.server.ts";
+const BRAIN = "src/server/assistant/brain.server.ts";
+const CALENDAR_TOOLS = "src/server/assistant/tools/appointments.server.ts";
 
 /** Every file that is the assistant: its brain, its tools, its adapter and its screen. */
 const ASSISTANT = [
@@ -60,20 +73,28 @@ function resolveImport(from: string, spec: string): string | null {
 describe("the assistant's files", () => {
   test("are all found, so the scans below are scanning something", () => {
     expect(ASSISTANT.length).toBeGreaterThanOrEqual(12);
-    for (const f of [STORE, READS, MODEL, "src/server/assistant/brain.server.ts"])
+    for (const f of [STORE, READS, MODEL, WRITES, REGISTRY, BRAIN, CALENDAR_TOOLS])
       expect(ASSISTANT).toContain(f);
   });
 });
 
-describe("it cannot write", () => {
-  test("only the store writes, it only inserts, and only into the assistant's own four tables", () => {
+describe("what it can write", () => {
+  test("only the store writes its own records: inserts, and one update that marks a kept item removed", () => {
     expect(holding(/\.(insert|upsert|update|delete)\(/)).toEqual([STORE]);
     const store = code(STORE);
-    expect(store).not.toMatch(/\.(upsert|update|delete|rpc)\(/);
+    expect(store).not.toMatch(/\.(upsert|delete|rpc)\(/);
+    const updates = [...store.matchAll(/\.from\("([^"]+)"\)\s*\.update\(\{\s*(\w+)/g)].map((m) => [
+      m[1],
+      m[2],
+    ]);
+    expect(updates).toEqual([["assistant_kept", "removed_at"]]);
+    expect(store.match(/\.update\(/g)?.length).toBe(1);
     const tables = [...store.matchAll(/\.from\("([^"]+)"\)/g)].map((m) => m[1]);
-    expect(tables.length).toBeGreaterThan(0);
     expect([...new Set(tables)].sort()).toEqual([
+      "assistant_actions",
+      "assistant_confirmations",
       "assistant_conversations",
+      "assistant_kept",
       "assistant_messages",
       "assistant_requests",
       "assistant_tool_calls",
@@ -89,43 +110,112 @@ describe("it cannot write", () => {
     expect(named).toEqual([
       ["quote_service_map", "select"],
       ["service_holds", "select"],
+      ["jobs", "select"],
     ]);
   });
 
-  test("no database function, no privileged client, no secret and no network call of its own", () => {
-    expect(holding(/\.rpc\(/)).toEqual([]);
+  test("outside its own records it changes things from one file, through a short named list", () => {
+    // Database functions: two, both about a job's status, and nowhere else.
+    expect(holding(/\.rpc\(/)).toEqual([WRITES]);
+    const writes = code(WRITES);
+    expect([...writes.matchAll(/\.rpc\("([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "assistant_finish_job",
+      "assistant_reopen_job",
+    ]);
+    expect(writes).not.toMatch(/\.rpc\((?!")/);
+    expect(writes).not.toMatch(/\.from\(/);
+    // Changing calls on the appointments client: only here.
+    expect(holding(/\.(updateAppointment|deleteEvent|createAppointment|createBlock)\(/)).toEqual([
+      WRITES,
+    ]);
     expect(holding(/supabaseAdmin|client\.server|service_role/i)).toEqual([]);
     expect(holding(/process\.env|import\.meta\.env/)).toEqual([]);
     expect(holding(/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/)).toEqual([]);
   });
 
-  test("it never calls a changing method on the appointments client, and the client it is given has none", async () => {
-    expect(holding(/\.(updateAppointment|deleteEvent)\(/)).toEqual([]);
+  test("the reversible half of that file never touches a customer's appointment", () => {
+    const writes = code(WRITES);
+    const acts = writes.slice(
+      writes.indexOf("export function liveActs"),
+      writes.indexOf("export function liveCalendar"),
+    );
+    const calendar = writes.slice(writes.indexOf("export function liveCalendar"));
+    expect(acts.length).toBeGreaterThan(200);
+    // A job's status, and blocked time with nobody attached. Nothing else.
+    expect(acts).not.toMatch(
+      /updateAppointment|createAppointment|searchContacts|getContact|listMessages/,
+    );
+    expect(
+      [...acts.matchAll(/\.(\w+)\(/g)]
+        .map((m) => m[1])
+        .filter((n) => /Block|Event|Appointment|rpc/.test(n ?? ""))
+        .sort(),
+    ).toEqual(["createBlock", "deleteEvent", "listBlocks", "rpc", "rpc"].sort());
+    // The one delete is of blocked time only: it is checked against the list of blocks first.
+    expect(acts).toMatch(
+      /listBlocks\([\s\S]*?if \(!blocks\.some\(\(b\) => b\.id === id\)\)\s*throw[\s\S]*?deleteEvent\(id\)/,
+    );
+    // The customer half is the only place an appointment is made, moved or removed.
+    expect(calendar).toMatch(/createAppointment/);
+    expect(calendar).toMatch(/updateAppointment/);
+    expect(calendar).not.toMatch(/\.rpc\(/);
+  });
+
+  test("every appointment the app makes or changes is sent with automations switched off", () => {
+    const crm = readFileSync(join(ROOT, "src/server/owner/crm.server.ts"), "utf8");
+    const posts = [
+      ...crm.matchAll(
+        /call(?:<[^>]*>)?\(\s*"(POST|PUT)",\s*[`"]\/calendars\/events\/appointments[\s\S]*?\}\);/g,
+      ),
+    ];
+    expect(posts.length).toBe(2);
+    for (const m of posts) expect(m[0]).toMatch(/toNotify: false/);
+  });
+
+  test("a look-up is given an appointments client with every changing call taken out", async () => {
     let touched = 0;
+    const bump = async () => {
+      touched++;
+      return "x";
+    };
     const real = {
       listEvents: async () => [],
       getContact: async () => null,
       vehicleFieldId: async () => null,
       searchConversations: async () => [],
       listMessages: async () => [],
-      updateAppointment: async () => {
-        touched++;
-      },
-      deleteEvent: async () => {
-        touched++;
-      },
+      searchContacts: async () => [],
+      listBlocks: async () => [],
+      updateAppointment: async () => void touched++,
+      deleteEvent: async () => void touched++,
+      createAppointment: bump,
+      createBlock: bump,
     } satisfies Crm;
     const safe = lookOnly(real);
     await expect(safe.updateAppointment("a", { appointmentStatus: "confirmed" })).rejects.toThrow(
       /cannot change an appointment/,
     );
     await expect(safe.deleteEvent("a")).rejects.toThrow(/cannot delete an appointment/);
+    await expect(
+      safe.createAppointment({ contactId: "c", startTime: "", endTime: "", title: "" }),
+    ).rejects.toThrow(/cannot book an appointment/);
+    await expect(safe.createBlock({ startTime: "", endTime: "", title: "" })).rejects.toThrow(
+      /cannot block out time/,
+    );
     expect(touched).toBe(0);
     expect(await safe.listEvents(0, 1)).toEqual([]);
     // Every use of the client in the live reads goes through lookOnly.
     expect(code(READS).match(/crm\(\)/g)?.length).toBe(
       code(READS).match(/lookOnly\(crm\(\)\)/g)?.length,
     );
+    // Every method that is not a read is one lookOnly takes out.
+    const changing = Object.keys(real).filter((k) => !/^(list|get|search|vehicleFieldId)/.test(k));
+    expect(changing.sort()).toEqual([
+      "createAppointment",
+      "createBlock",
+      "deleteEvent",
+      "updateAppointment",
+    ]);
   });
 });
 
@@ -152,8 +242,25 @@ describe("what it is allowed to import", () => {
   // Adding to this list is a decision: each name must be a read.
   const ALLOWED: Record<string, string[]> = {
     "@/server/owner/calendar.server": ["listCalendar"],
-    "@/server/owner/requests.server": ["listRequests"],
-    "@/server/owner/wave.server": ["readWaveCatalogUnnoted"],
+    "@/server/owner/requests.server": ["listRequests", "customerEvents", "enrich"],
+    "@/server/owner/inbox.server": ["listConversations"],
+    "@/server/owner/wave.server": [
+      "readWaveCatalogUnnoted",
+      "readWaveBooksUnnoted",
+      "readWaveInvoicesUnnoted",
+      "WaveOwed",
+    ],
+    "@/lib/owner/inbox": [
+      "Conversation",
+      "Message",
+      "cleanReply",
+      "normalizeMessage",
+      "standingOf",
+      "waitingLabel",
+      "waitingMinutes",
+    ],
+    "@/lib/owner/wave-map": ["WaveBooks", "waveCents"],
+    "@/lib/owner/customer": ["customerKey"],
     "@/server/owner/crm.server": ["Crm"],
     "@/server/owner/guard.server": ["assertOwner", "crmFromEnv"],
     "@/integrations/supabase/auth-middleware": ["requireSupabaseAuth"],
@@ -167,12 +274,13 @@ describe("what it is allowed to import", () => {
       "buildDraftLines",
       "formatCents",
       "guessSize",
+      "quoteState",
       "splitServices",
       "totals",
     ],
     "@/lib/owner/holds": ["ServiceHold", "heldBy", "holdLine", "toHolds"],
     "@/lib/owner/calendar": ["validCalendarDate", "workingMonday"],
-    "@/lib/owner/time": ["OWNER_TZ", "addDays", "nyInstant"],
+    "@/lib/owner/time": ["OWNER_TZ", "addDays", "nyInstant", "nyWall"],
     "@/lib/owner/types": ["OwnerRequest"],
     "@/lib/owner/head": ["ownerHeadMeta"],
     "@/lib/owner/use-online": ["useOnline"],
@@ -272,17 +380,49 @@ describe("what it is allowed to import", () => {
 });
 
 describe("the registry", () => {
-  test("permission classes are exactly read, confirm and never", () => {
-    expect([...PERMISSIONS]).toEqual(["read", "confirm", "never"]);
+  const acts = TOOLS.filter((t) => t.permission === "act");
+  const changing = acts.filter((t) => t.changes);
+  const turn = {
+    conversationId: "c",
+    messageId: "m",
+    ownerId: "00000000-0000-4000-8000-0000000000aa",
+  };
+  const src = (t: { name: string }) =>
+    ASSISTANT.filter((f) => f.includes("/tools/")).find((f) =>
+      new RegExp(`name: "${t.name}"`).test(source(f)),
+    );
+
+  test("permission classes are exactly act, confirm and never", () => {
+    expect([...PERMISSIONS]).toEqual(["act", "confirm", "never"]);
   });
 
-  test("in this build every tool is read, and only read may run", () => {
-    expect(TOOLS.map((t) => [t.name, t.permission])).toEqual([
-      ["calendar_for", "read"],
-      ["unconfirmed_upcoming", "read"],
-      ["price_for", "read"],
+  test("the class of every tool, written out: changing one is a decision, not an edit", () => {
+    expect(
+      TOOLS.map((t) => [t.name, t.permission, t.permission === "act" ? t.changes : null]),
+    ).toEqual([
+      ["calendar_for", "act", false],
+      ["unconfirmed_upcoming", "act", false],
+      ["price_for", "act", false],
+      ["waiting_on_reply", "act", false],
+      ["has_replied", "act", false],
+      ["money_owed", "act", false],
+      ["money_taken", "act", false],
+      ["customer_history", "act", false],
+      ["kept_for_me", "act", false],
+      ["add_customer_note", "act", true],
+      ["set_reminder", "act", true],
+      ["draft_reply", "act", true],
+      ["mark_job_finished", "act", true],
+      ["block_time", "act", true],
+      ["book_appointment", "confirm", null],
+      ["move_appointment", "confirm", null],
+      ["cancel_appointment", "confirm", null],
+      ["move_money_out", "never", null],
+      ["change_price_list", "never", null],
+      ["change_automatic_messages", "never", null],
+      ["change_texting_registration", "never", null],
+      ["delete_customer", "never", null],
     ]);
-    expect([...RUNNABLE]).toEqual(["read"]);
   });
 
   test("every tool has a unique name, a one-line description, a schema and a closed parameter shape", () => {
@@ -296,16 +436,193 @@ describe("the registry", () => {
     }
   });
 
-  test("tools are run from one place, and the brain never runs one itself", () => {
-    expect(holding(/\.run\(/)).toEqual(["src/server/assistant/registry.server.ts"]);
-    expect(holding(/\brunTool\(/).sort()).toEqual([
-      "src/server/assistant/brain.server.ts",
-      "src/server/assistant/registry.server.ts",
-    ]);
+  test("every act that changes something has its reversal registered, and one that changes nothing has none", () => {
+    expect(changing.length).toBe(5);
+    for (const t of acts) {
+      const keys = Object.keys(t);
+      if (t.changes) {
+        expect({ t: t.name, reverse: typeof t.reverse }).toEqual({
+          t: t.name,
+          reverse: "function",
+        });
+        expect(typeof t.undoSchema.safeParse).toBe("function");
+        // The undo it hands back is one its own reversal accepts.
+        expect(source(src(t)!)).toMatch(/async reverse\(/);
+      } else expect(keys.filter((k) => /reverse|undo|execute|preview/.test(k))).toEqual([]);
+    }
   });
 
-  test("a tool file takes its data from the reads port and imports no reader of its own", () => {
+  test("an act cannot reach a customer: no act tool's file knows the calendar writes, and its context has none", () => {
+    for (const t of acts) {
+      const f = src(t)!;
+      expect({
+        f,
+        calendar:
+          /ctx\.calendar|calendar\.(book|move|cancel)|ConfirmContext|CalendarWrites|ConfirmTool/.test(
+            code(f),
+          ),
+      }).toEqual({
+        f,
+        calendar: false,
+      });
+    }
+    // The three calendar tools live in a file of their own, and every tool in it is confirm.
+    expect(TOOLS.filter((t) => src(t) === CALENDAR_TOOLS).map((t) => t.permission)).toEqual([
+      "confirm",
+      "confirm",
+      "confirm",
+    ]);
+    const registry = code(REGISTRY);
+    const actContext = registry.slice(
+      registry.indexOf("export type ActContext"),
+      registry.indexOf("export type ConfirmContext"),
+    );
+    expect(actContext).not.toMatch(/calendar/i);
+    // The calendar port is handed over in exactly one place: inside runHeld.
+    expect(registry.match(/ports\.calendar/g)?.length).toBe(1);
+    const held = registry.slice(
+      registry.indexOf("export async function runHeld"),
+      registry.indexOf("async function undoLast"),
+    );
+    expect(held).toMatch(/calendar: ports\.calendar/);
+    // No tool file names a messaging word at all (the send fence above covers every file).
+  });
+
+  test("an act cannot reach a customer, run for real: every changing act, with a calendar that counts", async () => {
+    let touched = 0;
+    const calendar = {
+      book: async () => {
+        touched++;
+        return "x";
+      },
+      move: async () => void touched++,
+      cancel: async () => void touched++,
+    };
+    const samples: Record<string, unknown> = {
+      add_customer_note: { name: "Maria Lopez", note: "Likes the car back by noon" },
+      set_reminder: { what: "Order pads", date: "2026-12-22", time: "09:30" },
+      draft_reply: { name: "Maria Lopez", text: "Tuesday is fine." },
+      mark_job_finished: { name: "Maria Lopez" },
+      block_time: { date: "2026-12-22", from: "13:00", to: "15:00", why: "Dentist" },
+    };
+    expect(Object.keys(samples).sort()).toEqual(changing.map((t) => t.name).sort());
+    for (const t of changing) {
+      const store = memory();
+      const out = await runTool(
+        t.name,
+        samples[t.name],
+        turn,
+        { now: NOW, reads: fakeReads(), acts: fakeActs(), calendar },
+        store,
+      );
+      expect({ t: t.name, did: out.did.length }).toEqual({ t: t.name, did: 1 });
+      expect(store.actions).toHaveLength(1);
+    }
+    expect(touched).toBe(0);
+  });
+
+  test("a confirm tool asked for by the model is looked at and held, never run", async () => {
+    let touched = 0;
+    const calendar = {
+      book: async () => {
+        touched++;
+        return "x";
+      },
+      move: async () => void touched++,
+      cancel: async () => void touched++,
+    };
+    const store = memory();
+    const out = await runTool(
+      "cancel_appointment",
+      { name: "Maria Lopez", date: null },
+      turn,
+      { now: NOW, reads: fakeReads(), acts: fakeActs(), calendar },
+      store,
+    );
+    expect(out.outcome).toBe("held");
+    expect(touched).toBe(0);
+    expect(store.calls.map((c) => [c.tool, c.permission, c.outcome])).toEqual([
+      ["cancel_appointment", "confirm", "held"],
+    ]);
+    // Held changes are run from one place, after his yes and nowhere else.
+    expect(holding(/\brunHeld\(/).sort()).toEqual([BRAIN, REGISTRY].sort());
+    const brain = code(BRAIN);
+    expect(brain.match(/\brunHeld\(/g)?.length).toBe(1);
+    const at = (text: string) => brain.indexOf(text);
+    expect(at('if (kind === "yes")')).toBeGreaterThan(0);
+    expect(at("runHeld(")).toBeGreaterThan(at('if (kind === "yes")'));
+    expect(at("runHeld(")).toBeLessThan(at("await model("));
+    // And yes is his own word, checked by code: the model is not asked.
+    expect(brain).toMatch(/const yes = isYes\(said\);/);
+    expect(brain.indexOf("isYes(said)")).toBeLessThan(brain.indexOf("await model("));
+  });
+
+  test("a never tool refuses with its reason, is recorded, and has nothing behind it to run", async () => {
+    expect(NEVER_TOOLS.map((t) => t.name)).toEqual([
+      "move_money_out",
+      "change_price_list",
+      "change_automatic_messages",
+      "change_texting_registration",
+      "delete_customer",
+    ]);
+    for (const t of NEVER_TOOLS) {
+      expect(Object.keys(t).filter((k) => /run|execute|preview|reverse/.test(k))).toEqual([]);
+      expect(t.reason.length).toBeGreaterThan(40);
+      const store = memory();
+      const acts = fakeActs();
+      const out = await runTool(
+        t.name,
+        { anything: true },
+        turn,
+        {
+          now: NOW,
+          reads: fakeReads(),
+          acts,
+          calendar: { book: async () => "x", move: async () => {}, cancel: async () => {} },
+        },
+        store,
+      );
+      expect(out.outcome).toBe("refused");
+      expect(out.never).toBe(t.reason);
+      expect(acts.log).toEqual([]);
+      expect(store.calls).toHaveLength(1);
+      expect(store.calls[0]).toMatchObject({
+        permission: "never",
+        outcome: "refused",
+        error: t.reason,
+      });
+    }
+    // The file that holds them imports nothing that could act.
+    expect(source("src/server/assistant/tools/never.server.ts")).not.toMatch(/reads|writes|store/);
+  });
+
+  test("tools are run from one place, and the brain never runs one itself", () => {
+    expect(holding(/\.(run|execute|reverse|preview)\(/)).toEqual([REGISTRY]);
+    expect(holding(/\brunTool\(/).sort()).toEqual([BRAIN, REGISTRY].sort());
+  });
+
+  test("undo takes nothing from the model: what to take back comes from the ledger alone", () => {
+    const registry = code(REGISTRY);
+    expect(registry).toMatch(
+      /if \(name === UNDO\) return undoLast\(turn, ports, store, tools, write\);/,
+    );
+    const undo = registry.slice(registry.indexOf("async function undoLast"));
+    expect(undo).not.toMatch(/rawArgs/);
+    expect(undo).toMatch(/store\.lastActions\(turn\.conversationId, turn\.ownerId\)/);
+    // Only a reversible act the registry itself holds is ever reversed.
+    expect(undo).toMatch(
+      /action\.permission !== "act" \|\| !tool \|\| tool\.permission !== "act" \|\| !tool\.changes/,
+    );
+    // The ledger is written in the registry and nowhere else.
+    expect(holding(/\.recordAction\(/)).toEqual([REGISTRY]);
+    expect(holding(/\.recordUndone\(/)).toEqual([REGISTRY]);
+  });
+
+  test("a tool file takes its data from the ports it is handed and imports no reader or writer of its own", () => {
     for (const f of ASSISTANT.filter((x) => x.includes("/tools/")))
-      expect({ f, bad: /@\/server\/|supabase/.test(source(f)) }).toEqual({ f, bad: false });
+      expect({
+        f,
+        bad: /@\/server\/|supabase|writes\.server|store\.server/.test(source(f)),
+      }).toEqual({ f, bad: false });
   });
 });

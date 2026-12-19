@@ -1,15 +1,39 @@
-// Everything a tool is allowed to look at, as one small port. Tools take this
-// and nothing else, so they cannot reach a write: every function here is a
-// read that already exists in the app (tests/assistant-fence.test.ts).
+// Everything a tool is allowed to look at, as one small port. Every function
+// here is a read that already exists in the app, or a select
+// (tests/assistant-fence.test.ts). Nothing on this port can change anything:
+// the appointments client it uses has every changing call taken out.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { OwnerRequest } from "@/lib/owner/types";
 import type { CatalogProduct, MapRow } from "@/lib/owner/quotes";
 import { toHolds, type ServiceHold } from "@/lib/owner/holds";
+import { normalizeMessage, type Conversation, type Message } from "@/lib/owner/inbox";
+import type { WaveBooks } from "@/lib/owner/wave-map";
 import { listCalendar } from "@/server/owner/calendar.server";
-import { listRequests } from "@/server/owner/requests.server";
-import { readWaveCatalogUnnoted } from "@/server/owner/wave.server";
+import { listConversations } from "@/server/owner/inbox.server";
+import { customerEvents, enrich, listRequests } from "@/server/owner/requests.server";
+import {
+  readWaveBooksUnnoted,
+  readWaveCatalogUnnoted,
+  readWaveInvoicesUnnoted,
+  type WaveOwed,
+} from "@/server/owner/wave.server";
 import type { Crm } from "@/server/owner/crm.server";
+
+/** One appointment with the two things a change needs: its id is already there, plus status and contact. */
+export type Appointment = OwnerRequest & { status: "new" | "confirmed" | "showed" };
+export type PersonOnFile = { contactId: string; name: string; phone: string | null };
+export type JobLine = {
+  id: string;
+  name: string;
+  vehicle: string | null;
+  service: string | null;
+  status: string;
+  scheduledStart: string | null;
+  doneAt: string | null;
+  invoiced: boolean;
+};
+export type BlockedTime = { id: string; title: string; startTime: string; endTime: string };
 
 export type AssistantReads = {
   /** The Monday-to-Sunday week holding this date: jobs in the calendar and requests not yet confirmed. */
@@ -22,24 +46,44 @@ export type AssistantReads = {
   holds(): Promise<ServiceHold[]>;
   /** His price list as it is in Wave right now. Throws when it can't be read: never a stand-in. */
   priceList(): Promise<Record<string, CatalogProduct>>;
+  /** Customers' conversations with where each really stands, as the Inbox lists them. */
+  conversations(now: number): Promise<Conversation[]>;
+  /** The text messages in one conversation, oldest first. */
+  thread(conversationId: string): Promise<Message[]>;
+  /** Customers' appointments that start in this window, with their status. */
+  appointments(fromMs: number, toMs: number): Promise<Appointment[]>;
+  /** People on file whose name matches. */
+  people(name: string): Promise<PersonOnFile[]>;
+  /** His estimates and recorded payments in Wave. Throws when Wave can't be read. */
+  books(): Promise<WaveBooks>;
+  /** His invoices in Wave, with what Wave says is still due on each. */
+  invoices(): Promise<WaveOwed[]>;
+  /** Jobs in this app's own records. */
+  jobs(): Promise<JobLine[]>;
+  /** Time blocked out in the calendar with no customer attached. */
+  blocks(fromMs: number, toMs: number): Promise<BlockedTime[]>;
 };
 
 const refuse = (what: string) => async (): Promise<never> => {
-  throw new Error(`The assistant cannot ${what}.`);
+  throw new Error(`A look-up cannot ${what}.`);
 };
 
 /**
- * The appointments client with its two changing calls taken out. The readers
- * above never use them; this makes sure nothing reached through the assistant
- * ever could.
+ * The appointments client with every changing call taken out. The readers
+ * never use them; this makes sure nothing reached through a look-up ever could.
  */
 export function lookOnly(crm: Crm): Crm {
   return {
     ...crm,
     updateAppointment: refuse("change an appointment"),
     deleteEvent: refuse("delete an appointment"),
+    createAppointment: refuse("book an appointment"),
+    createBlock: refuse("block out time"),
   };
 }
+
+const LIVE = new Set(["new", "confirmed", "showed"]);
+const iso = (v: string) => new Date(v).toISOString();
 
 /** The live reads. `crm` is a function so a missing connection fails the one lookup, not the turn. */
 export function liveReads(db: SupabaseClient<Database>, crm: () => Crm): AssistantReads {
@@ -61,5 +105,65 @@ export function liveReads(db: SupabaseClient<Database>, crm: () => Crm): Assista
       return toHolds(data ?? []);
     },
     priceList: () => readWaveCatalogUnnoted(),
+    conversations: (now) => listConversations(lookOnly(crm()), now),
+    async thread(conversationId) {
+      const raw = await lookOnly(crm()).listMessages(conversationId);
+      return raw
+        .map(normalizeMessage)
+        .filter((m): m is Message => m !== null)
+        .sort((a, b) => a.at.localeCompare(b.at));
+    },
+    async appointments(fromMs, toMs) {
+      const client = lookOnly(crm());
+      const events = customerEvents(await client.listEvents(fromMs, toMs)).filter(
+        (e) => !e.deleted && LIVE.has(e.appointmentStatus ?? ""),
+      );
+      const status = new Map(
+        events.map((e) => [e.id, e.appointmentStatus as Appointment["status"]]),
+      );
+      return (await enrich(client, events)).map((r) => ({
+        ...r,
+        status: status.get(r.id) ?? "new",
+      }));
+    },
+    async people(name) {
+      const found = await lookOnly(crm()).searchContacts(name);
+      return found.map((c) => ({
+        contactId: c.id,
+        name: c.contactName || [c.firstName, c.lastName].filter(Boolean).join(" ") || "No name",
+        phone: c.phone ?? null,
+      }));
+    },
+    books: () => readWaveBooksUnnoted(),
+    invoices: () => readWaveInvoicesUnnoted(),
+    async jobs() {
+      const { data, error } = await db
+        .from("jobs")
+        .select(
+          "id, customer_name, vehicle, service, status, scheduled_start, done_at, wave_invoice_id",
+        )
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw new Error("The jobs could not be read.");
+      return (data ?? []).map((j) => ({
+        id: j.id,
+        name: j.customer_name,
+        vehicle: j.vehicle,
+        service: j.service,
+        status: j.status,
+        scheduledStart: j.scheduled_start,
+        doneAt: j.done_at,
+        invoiced: !!j.wave_invoice_id,
+      }));
+    },
+    async blocks(fromMs, toMs) {
+      const found = await lookOnly(crm()).listBlocks(fromMs, toMs);
+      return found.map((b) => ({
+        id: b.id,
+        title: b.title ?? "Blocked",
+        startTime: iso(b.startTime),
+        endTime: iso(b.endTime),
+      }));
+    },
   };
 }

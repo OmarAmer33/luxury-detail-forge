@@ -19,7 +19,7 @@ export const Route = createFileRoute("/app/assistant")({
 const THREAD_KEY = ["owner", "assistant", "thread"] as const;
 // Only what he has typed and not yet sent. Answers are never kept on the phone.
 const DRAFT_KEY = "owner-assistant-draft-v1";
-const EMPTY: AssistantThread = { conversationId: null, messages: [] };
+const EMPTY: AssistantThread = { conversationId: null, due: [], messages: [] };
 
 function readDraft(): string {
   try {
@@ -76,6 +76,7 @@ function AssistantPage() {
       const key = `${said.reply.conversationId}:${before.messages.length}`;
       queryClient.setQueryData<AssistantThread>(THREAD_KEY, {
         conversationId: said.reply.conversationId,
+        due: thread.data?.due ?? [],
         messages: [
           ...before.messages,
           { id: `${key}:asked`, role: "owner", body: text, at },
@@ -104,6 +105,18 @@ function AssistantPage() {
       waitingFor={waitingFor}
       failed={failed}
       online={online}
+      due={(thread.data?.due ?? []).map((r) => ({
+        id: r.id,
+        text: r.text,
+        when: new Date(r.dueAt).toLocaleString("en-US", {
+          timeZone: "America/New_York",
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      }))}
     />
   );
 }

@@ -1,15 +1,16 @@
 import { z } from "zod";
-import type { AssistantTool } from "../registry.server";
+import type { LookTool } from "../registry.server";
 import { appointmentLine, whenText } from "./when";
 
 const schema = z.object({});
 
 /** Upcoming appointments nobody has confirmed yet. Reads only. */
-export const unconfirmedTool: AssistantTool<z.infer<typeof schema>> = {
+export const unconfirmedTool: LookTool<z.infer<typeof schema>> = {
   name: "unconfirmed_upcoming",
   description:
     "Appointments that are still to come and have not been confirmed yet, soonest first. Also says how many unconfirmed ones have already gone by.",
-  permission: "read",
+  permission: "act",
+  changes: false,
   schema,
   parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
   async run(_args, ctx) {

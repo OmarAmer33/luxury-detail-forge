@@ -1,120 +1,462 @@
 // The tool registry: the only way the assistant can touch anything, and so
 // the whole safety story. A tool is a name, a schema, a one-line description
-// and a permission class. runTool is the single door: it checks the class,
-// checks the arguments, times the call and writes the audit row for every
-// outcome. No row, no result.
-import type { z } from "zod";
-import type { Permission } from "@/lib/assistant/contract";
+// and a permission class. Two doors, both here:
+//
+// - runTool: what the model may ask for. A look-up runs. A reversible change
+//   runs and is written into the ledger with how to take it back. A confirm
+//   tool is only previewed and held. A never tool is refused with its reason.
+// - runHeld: runs one held change, and is called only after he said yes.
+//
+// Every outcome is an audit row. A change gets a "started" row before it is
+// attempted. No row, no result.
+import { z } from "zod";
+import { NOTHING_TO_UNDO, UNDO, type Permission } from "@/lib/assistant/contract";
 import type { AssistantReads } from "./reads.server";
-import type { AssistantStore } from "./store.server";
+import type { AssistantStore, DoneAction, HeldAction, KeptItem, KeptKind } from "./store.server";
+import type { ActWrites, CalendarWrites } from "./writes.server";
+import { bookTool, cancelTool, moveTool } from "./tools/appointments.server";
+import { blockTool } from "./tools/block.server";
 import { calendarTool } from "./tools/calendar.server";
+import { historyTool } from "./tools/customer.server";
+import { finishJobTool } from "./tools/job.server";
+import { draftTool, keptTool, noteTool, reminderTool } from "./tools/kept.server";
+import { repliedTool, waitingTool } from "./tools/messages.server";
+import { owedTool, takenTool } from "./tools/money.server";
+import { NEVER_TOOLS } from "./tools/never.server";
 import { priceTool } from "./tools/price.server";
 import { unconfirmedTool } from "./tools/unconfirmed.server";
 
-export type ToolContext = { now: number; reads: AssistantReads };
+/** What every tool gets: the time, the look-up port, and what is kept for this owner. */
+export type LookContext = {
+  now: number;
+  reads: AssistantReads;
+  kept(kind: KeptKind): Promise<KeptItem[]>;
+};
+/** What a reversible change gets on top: the internal writes, and nothing that reaches a customer. */
+export type ActContext = LookContext & {
+  acts: ActWrites;
+  keep(row: {
+    kind: KeptKind;
+    customerKey: string | null;
+    customerName: string | null;
+    body: string;
+    dueAt: string | null;
+  }): Promise<string>;
+  setKeptRemoved(id: string, removed: boolean): Promise<void>;
+};
+/** What a confirmed change gets: the calendar writes. Built only inside runHeld. */
+export type ConfirmContext = LookContext & { calendar: CalendarWrites };
 
-export type AssistantTool<Args> = {
+type Base<Args> = {
   name: string;
   /** One line. The model reads it to decide when to call the tool. */
   description: string;
-  permission: Permission;
   /** Checked before the tool runs; a call that fails it is refused and recorded. */
   schema: z.ZodType<Args, z.ZodTypeDef, unknown>;
   /** The same shape as JSON Schema, for the model. */
   parameters: Record<string, unknown>;
-  run(args: Args, ctx: ToolContext): Promise<unknown>;
 };
+/** An act that changes nothing. */
+export type LookTool<Args> = Base<Args> & {
+  permission: "act";
+  changes: false;
+  run(args: Args, ctx: LookContext): Promise<unknown>;
+};
+export type Did<Undo> =
+  | { done: true; summary: string; undo: Undo }
+  /** Nothing was changed (nobody by that name, more than one match): the model is told why. */
+  | { done: false; result: unknown };
+/** An act that changes something, and so carries its own reversal. */
+export type ActTool<Args, Undo> = Base<Args> & {
+  permission: "act";
+  changes: true;
+  undoSchema: z.ZodType<Undo, z.ZodTypeDef, unknown>;
+  run(args: Args, ctx: ActContext): Promise<Did<Undo>>;
+  /** Takes it back. Returns the line he is shown. */
+  reverse(undo: Undo, ctx: ActContext): Promise<string>;
+};
+/** May reach a customer. `preview` only looks; `execute` runs after his yes and at no other time. */
+export type ConfirmTool<Args, Plan> = Base<Args> & {
+  permission: "confirm";
+  preview(args: Args, ctx: LookContext): Promise<{ line: string; plan: Plan }>;
+  execute(plan: Plan, ctx: ConfirmContext): Promise<string>;
+};
+/** Has no way to run at all: only the reason it is refused. */
+export type NeverTool = Base<Record<string, never>> & { permission: "never"; reason: string };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each tool keeps its own argument type
-export type AnyTool = AssistantTool<any>;
+/* eslint-disable @typescript-eslint/no-explicit-any -- each tool keeps its own argument type */
+export type AnyTool = LookTool<any> | ActTool<any, any> | ConfirmTool<any, any> | NeverTool;
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** Every tool the assistant has. In this build each one is "read". */
-export const TOOLS: readonly AnyTool[] = [calendarTool, unconfirmedTool, priceTool];
+/** Every tool the assistant has. */
+export const TOOLS: readonly AnyTool[] = [
+  calendarTool,
+  unconfirmedTool,
+  priceTool,
+  waitingTool,
+  repliedTool,
+  owedTool,
+  takenTool,
+  historyTool,
+  keptTool,
+  noteTool,
+  reminderTool,
+  draftTool,
+  finishJobTool,
+  blockTool,
+  bookTool,
+  moveTool,
+  cancelTool,
+  ...NEVER_TOOLS,
+];
 
-/** The classes that may actually run in this build. "confirm" and "never" tools are refused. */
-export const RUNNABLE: readonly Permission[] = ["read"];
+/** The built-in undo, as the model sees it. It takes no arguments: what to undo comes from the ledger alone. */
+export const UNDO_SPEC = {
+  name: UNDO,
+  description:
+    "Take back what you last changed in this conversation. Takes nothing: it reads what was last done from the record.",
+  parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
+};
 
 /** The audit row could not be written, so the result is withheld and the turn stops. */
 export class AuditError extends Error {
-  constructor(cause: unknown) {
+  /** True when something may already have been changed and could not be put back. */
+  changed: boolean;
+  constructor(cause: unknown, changed = false) {
     super(`audit row not written: ${cause instanceof Error ? cause.message : String(cause)}`);
     this.name = "AuditError";
+    this.changed = changed;
   }
 }
 
 export type ToolTurn = { conversationId: string; messageId: string | null; ownerId: string };
+export type ToolPorts = {
+  now: number;
+  reads: AssistantReads;
+  acts: ActWrites;
+  calendar: CalendarWrites;
+};
 export type ToolOutcome = {
-  outcome: "ok" | "error" | "refused";
+  outcome: "ok" | "error" | "refused" | "held";
   /** What the model is told. For a failure, a plain reason and never a stack. */
   forModel: unknown;
+  /** Lines saying what was changed, in the app's words. Empty when nothing was. */
+  did: string[];
+  /** Set when a confirm tool was previewed and is waiting for his yes. */
+  held?: HeldAction;
+  /** Set when a never tool was refused: the reason he is given. */
+  never?: string;
 };
 
 const reason = (e: unknown): string =>
   (e instanceof Error ? e.message : String(e)).slice(0, 300) || "It failed.";
+const badArgs = (error: z.ZodError): string =>
+  `The arguments were not valid: ${error.issues
+    .map((i) => `${i.path.join(".") || "arguments"} ${i.message}`)
+    .join("; ")
+    .slice(0, 300)}`;
+
+function contexts(turn: ToolTurn, ports: ToolPorts, store: AssistantStore) {
+  const look: LookContext = {
+    now: ports.now,
+    reads: ports.reads,
+    kept: (kind) => store.kept(turn.ownerId, kind),
+  };
+  const act: ActContext = {
+    ...look,
+    acts: ports.acts,
+    keep: (row) =>
+      store.keep({ ...row, ownerId: turn.ownerId, conversationId: turn.conversationId }),
+    setKeptRemoved: (id, removed) => store.setKeptRemoved(id, turn.ownerId, removed),
+  };
+  return { look, act };
+}
+
+type Row = {
+  tool: string;
+  permission: Permission | "unknown";
+  arguments: unknown;
+  outcome: "ok" | "error" | "refused" | "started" | "held";
+  result: unknown;
+  error: string | null;
+};
 
 /**
- * Runs one tool call and records it. Throws AuditError, and only that, when
- * the record could not be written.
+ * Runs one tool call the model asked for and records it. Throws AuditError,
+ * and only that, when the record could not be written.
  */
 export async function runTool(
   name: string,
   rawArgs: unknown,
   turn: ToolTurn,
-  ctx: ToolContext,
+  ports: ToolPorts,
   store: AssistantStore,
   tools: readonly AnyTool[] = TOOLS,
   clock: () => number = Date.now,
 ): Promise<ToolOutcome> {
   const started = clock();
-  const tool = tools.find((t) => t.name === name);
-  let outcome: ToolOutcome["outcome"];
-  let result: unknown = null;
-  let error: string | null = null;
-  let args: unknown = rawArgs;
+  const write = async (row: Row, changed = false) => {
+    try {
+      await store.recordToolCall({ ...turn, ...row, durationMs: clock() - started });
+    } catch (e) {
+      throw new AuditError(e, changed);
+    }
+  };
+  const failed = (why: string) => ({ failed: true, why });
+  const label = name.slice(0, 100);
+  if (name === UNDO) return undoLast(turn, ports, store, tools, write);
 
+  const tool = tools.find((t) => t.name === name);
   if (!tool) {
-    outcome = "refused";
-    error = "There is no such tool.";
-  } else if (!RUNNABLE.includes(tool.permission)) {
-    outcome = "refused";
-    error =
-      tool.permission === "confirm"
-        ? "This needs the owner to confirm it, and that is not built yet."
-        : "This is never allowed.";
-  } else {
-    const parsed = tool.schema.safeParse(rawArgs);
-    if (!parsed.success) {
-      outcome = "refused";
-      error = `The arguments were not valid: ${parsed.error.issues
-        .map((i) => `${i.path.join(".") || "arguments"} ${i.message}`)
-        .join("; ")
-        .slice(0, 300)}`;
-    } else {
-      args = parsed.data;
-      try {
-        result = await tool.run(parsed.data, ctx);
-        outcome = "ok";
-      } catch (e) {
-        outcome = "error";
-        error = reason(e);
-        console.error(`[assistant] tool ${name} failed: ${error}`);
-      }
+    const error = "There is no such tool.";
+    await write({
+      tool: label,
+      permission: "unknown",
+      arguments: rawArgs ?? {},
+      outcome: "refused",
+      result: null,
+      error,
+    });
+    return { outcome: "refused", forModel: failed(error), did: [] };
+  }
+  const base = { tool: label, permission: tool.permission };
+  if (tool.permission === "never") {
+    await write({
+      ...base,
+      arguments: rawArgs ?? {},
+      outcome: "refused",
+      result: null,
+      error: tool.reason,
+    });
+    return {
+      outcome: "refused",
+      forModel: { refused: true, never: true, why: tool.reason },
+      did: [],
+      never: tool.reason,
+    };
+  }
+  const parsed = tool.schema.safeParse(rawArgs);
+  if (!parsed.success) {
+    const error = badArgs(parsed.error);
+    await write({ ...base, arguments: rawArgs ?? {}, outcome: "refused", result: null, error });
+    return { outcome: "refused", forModel: failed(error), did: [] };
+  }
+  const args: unknown = parsed.data;
+  const { look, act } = contexts(turn, ports, store);
+
+  if (tool.permission === "confirm") {
+    // Looked at, never run: the calendar port is not even built here.
+    try {
+      const { line } = await tool.preview(parsed.data, look);
+      const held: HeldAction = { tool: tool.name, arguments: args, line };
+      await write({ ...base, arguments: args, outcome: "held", result: { line }, error: null });
+      return {
+        outcome: "held",
+        forModel: {
+          held: true,
+          line,
+          note: "Not done. The app asks him once for everything held in this message. Do not ask him yourself and do not say it is done.",
+        },
+        did: [],
+        held,
+      };
+    } catch (e) {
+      const error = reason(e);
+      await write({ ...base, arguments: args, outcome: "error", result: null, error });
+      return { outcome: "error", forModel: failed(error), did: [] };
     }
   }
 
+  if (!tool.changes) {
+    try {
+      const result = await tool.run(parsed.data, look);
+      await write({ ...base, arguments: args, outcome: "ok", result, error: null });
+      return { outcome: "ok", forModel: result, did: [] };
+    } catch (e) {
+      const error = reason(e);
+      console.error(`[assistant] tool ${name} failed: ${error}`);
+      await write({ ...base, arguments: args, outcome: "error", result: null, error });
+      return { outcome: "error", forModel: failed(error), did: [] };
+    }
+  }
+
+  // A reversible change. The record that it is about to happen comes first:
+  // if that can't be written, nothing is attempted.
+  await write({ ...base, arguments: args, outcome: "started", result: null, error: null });
+  let out: Did<unknown>;
   try {
+    out = await tool.run(parsed.data, act);
+  } catch (e) {
+    const error = reason(e);
+    console.error(`[assistant] tool ${name} failed: ${error}`);
+    await write({ ...base, arguments: args, outcome: "error", result: null, error });
+    return { outcome: "error", forModel: failed(error), did: [] };
+  }
+  if (!out.done) {
+    await write({ ...base, arguments: args, outcome: "ok", result: out.result, error: null });
+    return { outcome: "ok", forModel: out.result, did: [] };
+  }
+  try {
+    await store.recordAction({
+      ...turn,
+      tool: tool.name,
+      permission: "act",
+      summary: out.summary,
+      arguments: args,
+      undo: out.undo,
+    });
     await store.recordToolCall({
       ...turn,
-      tool: name.slice(0, 100),
-      permission: tool?.permission ?? "unknown",
-      arguments: args ?? {},
-      outcome,
-      result,
-      error,
+      ...base,
+      arguments: args,
+      outcome: "ok",
+      result: { done: out.summary },
+      error: null,
       durationMs: clock() - started,
     });
   } catch (e) {
-    throw new AuditError(e);
+    // Done but not recorded: take it straight back, so nothing stands without a record.
+    let back = false;
+    try {
+      await tool.reverse(out.undo, act);
+      back = true;
+    } catch (again) {
+      console.error(`[assistant] ${name} could not be put back: ${reason(again)}`);
+    }
+    throw new AuditError(e, !back);
   }
-  return { outcome, forModel: outcome === "ok" ? result : { failed: true, why: error } };
+  return { outcome: "ok", forModel: { done: true, changed: out.summary }, did: [out.summary] };
 }
+
+/**
+ * Runs one change he was asked about. Called only after his yes. The change
+ * is previewed again first: if it no longer reads the same, it is not run.
+ */
+export async function runHeld(
+  action: HeldAction,
+  turn: ToolTurn,
+  ports: ToolPorts,
+  store: AssistantStore,
+  tools: readonly AnyTool[] = TOOLS,
+  clock: () => number = Date.now,
+): Promise<{ ok: boolean; line: string }> {
+  const started = clock();
+  const tool = tools.find((t) => t.name === action.tool);
+  const permission = tool?.permission ?? "unknown";
+  const write = async (
+    outcome: Row["outcome"],
+    result: unknown,
+    error: string | null,
+    changed = false,
+  ) => {
+    try {
+      await store.recordToolCall({
+        ...turn,
+        tool: action.tool.slice(0, 100),
+        permission,
+        arguments: action.arguments ?? {},
+        outcome,
+        result,
+        error,
+        durationMs: clock() - started,
+      });
+    } catch (e) {
+      throw new AuditError(e, changed);
+    }
+  };
+  const notDone = async (why: string) => {
+    await write(tool ? "error" : "refused", null, why);
+    return { ok: false, line: `Not done: ${action.line} ${why}` };
+  };
+  if (!tool || tool.permission !== "confirm")
+    return notDone("That is not something that was held.");
+  const parsed = tool.schema.safeParse(action.arguments);
+  if (!parsed.success) return notDone("What was held could not be read.");
+  await write("started", null, null);
+  const { look } = contexts(turn, ports, store);
+  let done: string;
+  try {
+    const fresh = await tool.preview(parsed.data, look);
+    if (fresh.line !== action.line)
+      return await notDone("It has changed since you were asked. Ask again.");
+    done = await tool.execute(fresh.plan, { ...look, calendar: ports.calendar });
+  } catch (e) {
+    if (e instanceof AuditError) throw e;
+    return notDone(reason(e));
+  }
+  try {
+    await store.recordAction({
+      ...turn,
+      tool: tool.name,
+      permission: "confirm",
+      summary: done,
+      arguments: action.arguments,
+      undo: null,
+    });
+  } catch (e) {
+    throw new AuditError(e, true);
+  }
+  await write("ok", { done }, null, true);
+  return { ok: true, line: done };
+}
+
+/** Takes back the changes of the last message that changed anything. Reads only the ledger. */
+async function undoLast(
+  turn: ToolTurn,
+  ports: ToolPorts,
+  store: AssistantStore,
+  tools: readonly AnyTool[],
+  write: (row: Row, changed?: boolean) => Promise<void>,
+): Promise<ToolOutcome> {
+  const base = { tool: UNDO, permission: "act" as const, arguments: {} };
+  await write({ ...base, outcome: "started", result: null, error: null });
+  let last: DoneAction[];
+  try {
+    last = await store.lastActions(turn.conversationId, turn.ownerId);
+  } catch (e) {
+    const error = reason(e);
+    await write({ ...base, outcome: "error", result: null, error });
+    return { outcome: "error", forModel: { failed: true, why: error }, did: [] };
+  }
+  if (last.length === 0) {
+    const result = { undone: [], why: NOTHING_TO_UNDO };
+    await write({ ...base, outcome: "ok", result, error: null });
+    return { outcome: "ok", forModel: result, did: [] };
+  }
+  const { act } = contexts(turn, ports, store);
+  const undone: string[] = [];
+  const left: string[] = [];
+  for (const action of last) {
+    const tool = tools.find((t) => t.name === action.tool);
+    // Only a reversible act the registry holds, with the undo it wrote itself.
+    if (action.permission !== "act" || !tool || tool.permission !== "act" || !tool.changes) {
+      left.push(
+        `${action.summary} That is not taken back from here. Ask for the change you want and you will be asked first.`,
+      );
+      continue;
+    }
+    const how = tool.undoSchema.safeParse(action.undo);
+    if (!how.success) {
+      left.push(`${action.summary} How to take that back could not be read, so it was left.`);
+      continue;
+    }
+    let line: string;
+    try {
+      line = await tool.reverse(how.data, act);
+    } catch (e) {
+      left.push(`${action.summary} It could not be taken back: ${reason(e)}`);
+      continue;
+    }
+    try {
+      await store.recordUndone(action, turn);
+    } catch (e) {
+      throw new AuditError(e, true);
+    }
+    undone.push(line);
+  }
+  const result = { undone, notUndone: left };
+  await write({ ...base, outcome: "ok", result, error: null }, undone.length > 0);
+  return { outcome: "ok", forModel: result, did: undone };
+}
+
+export const noArgs = z.object({});

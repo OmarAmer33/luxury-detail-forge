@@ -34,171 +34,18 @@ import type { MapRow } from "../src/lib/owner/quotes";
 import type { OwnerRequest } from "../src/lib/owner/types";
 import { ASSISTANT_STARTERS, AssistantView } from "../src/components/owner/AssistantView";
 import { OWNER_TAB_PATHS, ownerLocationTitle, ownerTabForPath } from "../src/lib/owner/navigation";
-
-// Saturday 19 December 2026, 11:00 AM in New York.
-const NOW = Date.parse("2026-12-19T16:00:00Z");
-const OWNER = "00000000-0000-4000-8000-0000000000aa";
-
-const appt = (
-  id: string,
-  name: string,
-  start: string,
-  hours = 1,
-  more: Partial<OwnerRequest> = {},
-): OwnerRequest => ({
-  id,
-  name,
-  service: "Full Detail",
-  vehicle: "2022 Honda Accord",
-  phone: "(908) 555-0101",
-  startTime: start,
-  endTime: new Date(Date.parse(start) + hours * 3_600_000).toISOString(),
-  createdAt: "2026-12-17T15:00:00Z",
-  ...more,
-});
-
-const ids = Object.keys(CATALOG_SNAPSHOT);
-const MAP: MapRow[] = [
-  {
-    service: "Full Detail",
-    size: "car",
-    pricing_mode: "auto",
-    wave_product_id: ids[0]!,
-    label: null,
-  },
-  {
-    service: "Full Detail",
-    size: "suv",
-    pricing_mode: "auto",
-    wave_product_id: ids[1]!,
-    label: null,
-  },
-  {
-    service: "Full Detail",
-    size: "xl",
-    pricing_mode: "auto",
-    wave_product_id: ids[2]!,
-    label: null,
-  },
-  ...["car", "suv", "xl"].map((size) => ({
-    service: "Ceramic Coating",
-    size,
-    pricing_mode: "manual",
-    wave_product_id: null,
-    label: "Ceramic coating",
-  })),
-];
-
-function fakeReads(over: Partial<AssistantReads> = {}): AssistantReads & { weeks: string[] } {
-  const weeks: string[] = [];
-  return {
-    weeks,
-    week: async (date) => {
-      weeks.push(date);
-      return {
-        jobs: [
-          appt("j1", "Maria Lopez", "2026-12-21T14:30:00Z", 4),
-          // Starts Friday, runs into Monday: a carry-in job.
-          appt("j2", "Sam Ortiz", "2026-12-18T15:00:00Z", 72),
-          appt("j3", "Later Week", "2026-12-23T15:00:00Z", 2),
-        ],
-        requests: [appt("r1", "Jeffrey Stone", "2026-12-21T16:00:00Z")],
-      };
-    },
-    unconfirmed: async () => [
-      appt("r2", "Ana Ruiz", "2026-12-10T16:00:00Z"),
-      appt("r1", "Jeffrey Stone", "2026-12-21T16:00:00Z"),
-    ],
-    priceMap: async () => MAP,
-    holds: async () => [],
-    priceList: async () => CATALOG_SNAPSHOT,
-    ...over,
-  };
-}
-
-type Memory = AssistantStore & {
-  conversations: { id: string; ownerId: string; channel: string }[];
-  messages: (StoredMessage & { conversationId: string })[];
-  calls: ToolCallRecord[];
-  requests: RequestRecord[];
-  fail: Partial<Record<"message" | "reply" | "call" | "request", boolean>>;
-};
-function memory(): Memory {
-  let n = 0;
-  const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
-  const m: Memory = {
-    conversations: [],
-    messages: [],
-    calls: [],
-    requests: [],
-    fail: {},
-    async startConversation(ownerId, channel) {
-      const c = { id: id(), ownerId, channel };
-      m.conversations.push(c);
-      return c.id;
-    },
-    async ownsConversation(conversationId, ownerId) {
-      return m.conversations.some((c) => c.id === conversationId && c.ownerId === ownerId);
-    },
-    async saveMessage(conversationId, _owner, role, body) {
-      if (role === "owner" && m.fail.message) throw new Error("db down");
-      if (role === "assistant" && m.fail.reply) throw new Error("db down");
-      const row = { id: id(), conversationId, role, body, at: new Date(NOW + n).toISOString() };
-      m.messages.push(row);
-      return row.id;
-    },
-    async history(conversationId, limit) {
-      return m.messages.filter((x) => x.conversationId === conversationId).slice(-limit);
-    },
-    async latestConversation() {
-      return m.conversations.at(-1)?.id ?? null;
-    },
-    async recordToolCall(row) {
-      if (m.fail.call) throw new Error("db down");
-      m.calls.push(row);
-    },
-    async captureRequest(row) {
-      if (m.fail.request) throw new Error("db down");
-      m.requests.push(row);
-      return id();
-    },
-  };
-  return m;
-}
-
-const say = (text: string): ModelStep => ({ text, calls: [] });
-const call = (name: string, args: unknown, id = "c1"): ModelStep => ({
-  text: "",
-  calls: [{ id, name, arguments: typeof args === "string" ? args : JSON.stringify(args) }],
-});
-/** A model that plays back fixed steps and keeps what it was sent. */
-function scripted(...steps: (ModelStep | Error)[]) {
-  const seen: Parameters<ModelPort>[0][] = [];
-  const model: ModelPort = async (request) => {
-    seen.push({ ...request, items: [...request.items] });
-    const next = steps.shift();
-    if (!next) throw new Error("the script ran out");
-    if (next instanceof Error) throw next;
-    return next;
-  };
-  return { model, seen };
-}
-
-const ask = (
-  text: string,
-  deps: { model: ModelPort; store: Memory; reads?: AssistantReads; tools?: readonly AnyTool[] },
-  conversationId: string | null = null,
-) =>
-  assistantTurn(
-    { ownerId: OWNER, channel: "test_channel", conversationId, text },
-    {
-      model: deps.model,
-      store: deps.store,
-      reads: deps.reads ?? fakeReads(),
-      now: () => NOW,
-      ...(deps.tools ? { tools: deps.tools } : {}),
-    },
-  );
+import {
+  MAP,
+  NOW,
+  OWNER,
+  ask,
+  call,
+  fakeReads,
+  memory,
+  ports,
+  say,
+  scripted,
+} from "./assistant-kit";
 
 describe("the conversation is kept, every message in and out", () => {
   test("a first message starts a conversation and both sides are saved word for word", async () => {
@@ -217,13 +64,14 @@ describe("the conversation is kept, every message in and out", () => {
       text: "Nothing on.",
       noted: false,
       lookups: 0,
+      changes: 0,
+      asked: false,
     });
-    // The model is told the date, and is given the three tools plus pass_on.
+    // The model is told the date, and is given every tool, then undo and pass_on.
     expect(seen[0]!.instructions).toContain("Saturday, December 19, 2026 (2026-12-19)");
     expect(seen[0]!.tools.map((t) => t.name)).toEqual([
-      "calendar_for",
-      "unconfirmed_upcoming",
-      "price_for",
+      ...TOOLS.map((t) => t.name),
+      "undo_last",
       PASS_ON,
     ]);
   });
@@ -276,7 +124,7 @@ describe("the conversation is kept, every message in and out", () => {
 
 describe("every tool call is written down", () => {
   const turn = { conversationId: "c", messageId: "m", ownerId: OWNER };
-  const ctx = () => ({ now: NOW, reads: fakeReads() });
+  const ctx = () => ports();
   const ticking = () => {
     let t = 1000;
     return () => (t += 40);
@@ -292,7 +140,7 @@ describe("every tool call is written down", () => {
       messageId: "m",
       ownerId: OWNER,
       tool: "unconfirmed_upcoming",
-      permission: "read",
+      permission: "act",
       arguments: {},
       outcome: "ok",
       error: null,
@@ -308,10 +156,11 @@ describe("every tool call is written down", () => {
         throw new Error("appointments could not be read");
       },
     });
-    const out = await runTool("unconfirmed_upcoming", {}, turn, { now: NOW, reads }, store);
+    const out = await runTool("unconfirmed_upcoming", {}, turn, ports({ reads }), store);
     expect(out).toEqual({
       outcome: "error",
       forModel: { failed: true, why: "appointments could not be read" },
+      did: [],
     });
     expect(store.calls[0]).toMatchObject({
       outcome: "error",
@@ -350,28 +199,6 @@ describe("every tool call is written down", () => {
       outcome: "refused",
       arguments: { id: "r1" },
     });
-  });
-
-  test("a confirm or never tool cannot run in this build, even if it is registered", async () => {
-    for (const permission of ["confirm", "never"] as const) {
-      const store = memory();
-      let ran = 0;
-      const tool: AnyTool = {
-        name: "move_appointment",
-        description: "Would move an appointment to another time.",
-        permission,
-        schema: z.object({}),
-        parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
-        run: async () => {
-          ran++;
-          return { moved: true };
-        },
-      };
-      const out = await runTool("move_appointment", {}, turn, ctx(), store, [tool]);
-      expect(out.outcome).toBe("refused");
-      expect(ran).toBe(0);
-      expect(store.calls[0]).toMatchObject({ permission, outcome: "refused", result: null });
-    }
   });
 
   test("no record, no result: if the row can't be written the result is withheld", async () => {
@@ -437,7 +264,7 @@ describe("every tool call is written down", () => {
 
 describe("the calendar tool", () => {
   const run = (args: { from: string; to: string | null }, reads = fakeReads()) =>
-    calendarTool.run(args, { now: NOW, reads }) as Promise<{
+    calendarTool.run(args, { now: NOW, reads, kept: async () => [] }) as Promise<{
       inTheCalendar: { customer: string; starts: string; ends: string }[];
       inTheCalendarCount: number;
       waitingToBeConfirmed: { customer: string; starts: string }[];
@@ -483,7 +310,10 @@ describe("the calendar tool", () => {
 
 describe("the unconfirmed tool", () => {
   test("lists only what is still to come, soonest first, and counts the ones that went by", async () => {
-    const out = (await unconfirmedTool.run({}, { now: NOW, reads: fakeReads() })) as {
+    const out = (await unconfirmedTool.run(
+      {},
+      { now: NOW, reads: fakeReads(), kept: async () => [] },
+    )) as {
       upcoming: { customer: string; timeAlreadyTaken: boolean }[];
       upcomingCount: number;
       missedCount: number;
@@ -509,7 +339,7 @@ describe("the price tool uses the quote builder's engine and never invents a pri
   const price = (
     args: { service: string; vehicle: string | null; size: "car" | "suv" | "xl" | null },
     reads = fakeReads(),
-  ) => priceTool.run(args, { now: NOW, reads }) as Promise<Priced>;
+  ) => priceTool.run(args, { now: NOW, reads, kept: async () => [] }) as Promise<Priced>;
 
   test("a mapped service comes back with his list price and State Tax only", async () => {
     const out = await price({ service: "full detail", vehicle: "2021 Toyota RAV4", size: null });
@@ -590,12 +420,13 @@ describe("the price tool uses the quote builder's engine and never invents a pri
       "price_for",
       { service: "Full Detail", vehicle: null, size: "car" },
       { conversationId: "c", messageId: "m", ownerId: OWNER },
-      { now: NOW, reads },
+      ports({ reads }),
       store,
     );
     expect(out).toEqual({
       outcome: "error",
       forModel: { failed: true, why: "Wave couldn't be read" },
+      did: [],
     });
     expect(JSON.stringify(store.calls[0])).not.toContain("$");
   });
@@ -822,8 +653,9 @@ describe("what it is told on every message", () => {
     expect(rules).toContain("give no number at all");
   });
 
-  test("it is told it can only look things up and must never say I can't and stop", () => {
-    expect(rules).toContain("You can only look things up");
+  test("it is told what it may do, and that it must never say I can't and stop", () => {
+    expect(rules).toContain("You never send anything to a customer.");
+    expect(rules).toContain("never say something was changed unless a tool said done");
     expect(rules).toContain(`Never answer "I can't do that"`);
   });
 
@@ -869,9 +701,9 @@ describe("wording he reads", () => {
     );
   const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'");
 
-  test("the empty screen says what it does and that it changes nothing", () => {
+  test("the empty screen says what it does and what waits for his yes", () => {
     const text = words(view());
-    expect(text).toContain("It only looks things up; it changes nothing.");
+    expect(text).toContain("Anything to do with a customer's appointment waits for your yes.");
     expect(text).toContain("written down and passed on");
     for (const q of ASSISTANT_STARTERS) expect(text).toContain(q);
     expect(BANNED.test(text)).toBe(false);
@@ -909,7 +741,7 @@ describe("wording he reads", () => {
   test("while an answer is being looked up his message is shown and the button is locked", () => {
     const html = view({ waitingFor: "Who needs confirming?", draft: "next" });
     expect(words(html)).toContain("Who needs confirming?");
-    expect(words(html)).toContain("Looking that up…");
+    expect(words(html)).toContain("Working on it…");
     expect(html).toMatch(/<button type="submit" disabled=""/);
   });
 

@@ -14,6 +14,130 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_actions: {
+        Row: {
+          arguments: NonNullable<Json>
+          conversation_id: string
+          created_at: string
+          id: string
+          kind: string
+          message_id: string | null
+          owner_id: string
+          permission: string
+          reverses: string | null
+          summary: string
+          tool: string
+          undo: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          arguments?: NonNullable<Json>
+          conversation_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          message_id?: string | null
+          owner_id: string
+          permission: string
+          reverses?: string | null
+          summary: string
+          tool: string
+          undo?: Json | null
+        }
+        Update: {
+          arguments?: NonNullable<Json>
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          message_id?: string | null
+          owner_id?: string
+          permission?: string
+          reverses?: string | null
+          summary?: string
+          tool?: string
+          undo?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_actions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_actions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_actions_reverses_fkey"
+            columns: ["reverses"]
+            isOneToOne: true
+            referencedRelation: "assistant_actions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_confirmations: {
+        Row: {
+          actions: NonNullable<Json>
+          answers: string | null
+          conversation_id: string
+          created_at: string
+          id: string
+          kind: string
+          message_id: string | null
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions?: NonNullable<Json>
+          answers?: string | null
+          conversation_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          message_id?: string | null
+          owner_id: string
+        }
+        Update: {
+          actions?: NonNullable<Json>
+          answers?: string | null
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          message_id?: string | null
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_confirmations_answers_fkey"
+            columns: ["answers"]
+            isOneToOne: true
+            referencedRelation: "assistant_confirmations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_confirmations_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_confirmations_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assistant_conversations: {
         Row: {
           channel: string
@@ -35,6 +159,54 @@ export type Database = {
           started_at?: string
         }
         Relationships: []
+      }
+      assistant_kept: {
+        Row: {
+          body: string
+          conversation_id: string | null
+          created_at: string
+          customer_key: string | null
+          customer_name: string | null
+          due_at: string | null
+          id: string
+          kind: string
+          owner_id: string
+          removed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id?: string | null
+          created_at?: string
+          customer_key?: string | null
+          customer_name?: string | null
+          due_at?: string | null
+          id?: string
+          kind: string
+          owner_id: string
+          removed_at?: string | null
+        }
+        Update: {
+          body?: string
+          conversation_id?: string | null
+          created_at?: string
+          customer_key?: string | null
+          customer_name?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: string
+          owner_id?: string
+          removed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_kept_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       assistant_messages: {
         Row: {
@@ -1172,6 +1344,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      assistant_finish_job: { Args: { p_job: string }; Returns: string }
+      assistant_reopen_job: {
+        Args: { p_job: string; p_status: string }
+        Returns: undefined
+      }
       is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_support_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       note_send_refusal: {

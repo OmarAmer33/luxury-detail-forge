@@ -2,8 +2,8 @@ import { z } from "zod";
 import { validCalendarDate, workingMonday } from "@/lib/owner/calendar";
 import { addDays, nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
-import type { AssistantTool } from "../registry.server";
-import { appointmentLine, dayText } from "./when";
+import type { LookTool } from "../registry.server";
+import { appointmentLine, dayText, whenText } from "./when";
 
 export const MAX_CALENDAR_DAYS = 14;
 const date = z.string().refine(validCalendarDate, "a date as YYYY-MM-DD");
@@ -11,11 +11,12 @@ const date = z.string().refine(validCalendarDate, "a date as YYYY-MM-DD");
 const schema = z.object({ from: date, to: date.nullable() });
 
 /** What is on the calendar for one day or a run of days. Reads only. */
-export const calendarTool: AssistantTool<z.infer<typeof schema>> = {
+export const calendarTool: LookTool<z.infer<typeof schema>> = {
   name: "calendar_for",
   description:
     "What is on the calendar for one day or a range of days (at most 14): jobs already in the calendar, and requests for those days still waiting to be confirmed.",
-  permission: "read",
+  permission: "act",
+  changes: false,
   schema,
   parameters: {
     type: "object",
@@ -52,9 +53,23 @@ export const calendarTool: AssistantTool<z.infer<typeof schema>> = {
     const waiting = [...requests.values()]
       .filter((r) => Date.parse(r.startTime) >= start && Date.parse(r.startTime) < end)
       .sort(byStart);
+    // Time he blocked out himself. A failed read is said, never shown as "none".
+    const blocked = await ctx.reads
+      .blocks(start, end)
+      .then((b) =>
+        b
+          .sort((x, y) => x.startTime.localeCompare(y.startTime))
+          .map((x) => ({
+            what: x.title,
+            starts: whenText(x.startTime),
+            ends: whenText(x.endTime),
+          })),
+      )
+      .catch(() => null);
     return {
       from: dayText(from),
       to: dayText(to),
+      blockedOut: blocked ?? "Blocked-out time could not be read just now.",
       inTheCalendar: booked.map(appointmentLine),
       inTheCalendarCount: booked.length,
       waitingToBeConfirmed: waiting.map(appointmentLine),

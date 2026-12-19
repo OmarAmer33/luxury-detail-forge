@@ -213,6 +213,28 @@ export async function readWaveCatalogUnnoted(): Promise<Record<string, CatalogPr
   return loadWaveCatalog(depsFromEnv());
 }
 
+/** The same read of his estimates and payments with no health note left behind. Reads only. */
+export async function readWaveBooksUnnoted(): Promise<WaveBooks> {
+  return loadWaveBooks(depsFromEnv());
+}
+
+export type WaveOwed = {
+  id: string;
+  invoiceNumber: string | null;
+  status: string;
+  invoiceDate: string | null;
+  dueDate: string | null;
+  total: { value: string } | null;
+  amountDue: { value: string } | null;
+  customer: { name: string | null } | null;
+};
+const OWED = `invoices(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id invoiceNumber status invoiceDate dueDate total{value} amountDue{value} customer{name} }}}`;
+
+/** Every invoice in Wave with what is still due on it, as Wave says it. No health note. Reads only. */
+export async function readWaveInvoicesUnnoted(): Promise<WaveOwed[]> {
+  return readAll<WaveOwed>("invoices", OWED, depsFromEnv());
+}
+
 /** The smallest read that proves Wave still answers for his business. Noted either way. */
 export async function probeWave(
   source: string,

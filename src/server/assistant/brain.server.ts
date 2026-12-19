@@ -3,18 +3,30 @@
 //
 // What holds here, in code and not only in the instructions:
 // - every message in and out is saved; a reply that can't be saved isn't given
-// - every tool call goes through runTool, which records it or stops the turn
+// - every tool call goes through the registry, which records it or stops the turn
+// - a change that may reach a customer is never run because the model asked:
+//   it is held, he is asked once for everything held in the message, in the
+//   app's words, and only his plain yes to that question runs it
+// - what was changed is said in the app's words, not the model's
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
+  CONFIRM_FRESH_MS,
   HISTORY_MESSAGES,
+  LEFT_AS_WAS,
   MAX_STEPS,
   NOTED,
   NOT_NOTED,
   NO_ANSWER,
   NO_FIGURE,
   NO_RECORD,
+  NO_RECORD_CHANGED,
+  STALE_YES,
+  askOnce,
+  isNo,
+  isYes,
   saysNoted,
+  stoppedAfter,
   soundsLikeRefusal,
   ungroundedAmounts,
   type AssistantIncoming,
@@ -22,14 +34,28 @@ import {
 } from "@/lib/assistant/contract";
 import { PASS_ON, assistantInstructions } from "@/lib/assistant/instructions";
 import type { ModelItem, ModelPort, ModelToolSpec } from "./model.server";
-import { AuditError, TOOLS, runTool, type AnyTool, type ToolTurn } from "./registry.server";
+import {
+  AuditError,
+  TOOLS,
+  UNDO_SPEC,
+  runHeld,
+  runTool,
+  type AnyTool,
+  type ToolPorts,
+  type ToolTurn,
+} from "./registry.server";
 import type { AssistantReads } from "./reads.server";
-import type { AssistantStore } from "./store.server";
+import type { AssistantStore, HeldAction, OpenQuestion } from "./store.server";
+import type { ActWrites, CalendarWrites } from "./writes.server";
 
 export type BrainDeps = {
   model: ModelPort;
   store: AssistantStore;
   reads: AssistantReads;
+  /** Reversible changes that reach no customer. */
+  acts: ActWrites;
+  /** Changes to a customer's appointment. Used only after his yes. */
+  calendar: CalendarWrites;
   now?: () => number;
   tools?: readonly AnyTool[];
 };
@@ -77,8 +103,14 @@ export async function assistantTurn(
   const messageId = await store.saveMessage(conversationId, incoming.ownerId, "owner", said);
   const turn: ToolTurn = { conversationId, messageId, ownerId: incoming.ownerId };
 
+  const ports: ToolPorts = { now, reads, acts: deps.acts, calendar: deps.calendar };
   let noted = false;
   let lookups = 0;
+  let asked = false;
+  /** What was changed for this message, in the app's own words. */
+  const did: string[] = [];
+  const held: HeldAction[] = [];
+  let neverRefused = false;
   const note = async (summary: string | null, notedBy: "assistant" | "safety_net") => {
     if (noted) return true;
     try {
@@ -96,10 +128,59 @@ export async function assistantTurn(
       await store.saveMessage(conversationId, incoming.ownerId, "assistant", reply);
     } catch (e) {
       console.error(`[assistant] reply not saved: ${e instanceof Error ? e.message : e}`);
-      return { conversationId, text: NO_RECORD, noted, lookups };
+      return {
+        conversationId,
+        text: did.length ? NO_RECORD_CHANGED : NO_RECORD,
+        noted,
+        lookups,
+        changes: did.length,
+        asked: false,
+      };
     }
-    return { conversationId, text: reply, noted, lookups };
+    return { conversationId, text: reply, noted, lookups, changes: did.length, asked };
   };
+  /** The model's words, then what was changed, in the app's words. */
+  const withDid = (words: string) => [words, ...did].filter(Boolean).join("\n\n");
+
+  // A question waiting for his answer comes before anything else, and the
+  // model has no part in it: only his own plain yes runs what was held.
+  let open: OpenQuestion | null = null;
+  try {
+    open = continues ? await store.openQuestion(conversationId, incoming.ownerId) : null;
+  } catch (e) {
+    console.error(`[assistant] question not read: ${e instanceof Error ? e.message : e}`);
+    return finish(NO_ANSWER);
+  }
+  if (open) {
+    const fresh = now - Date.parse(open.askedAt) <= CONFIRM_FRESH_MS;
+    const yes = isYes(said);
+    const kind = fresh && yes ? "yes" : fresh && isNo(said) ? "no" : "dropped";
+    try {
+      // Written first, and a question takes one answer: a yes can never run twice.
+      await store.answer(open.id, kind, turn);
+    } catch (e) {
+      console.error(`[assistant] answer not recorded: ${e instanceof Error ? e.message : e}`);
+      return finish(NO_RECORD);
+    }
+    if (kind === "no") return finish(LEFT_AS_WAS);
+    if (kind === "dropped" && yes) return finish(STALE_YES);
+    if (kind === "yes") {
+      const lines: string[] = [];
+      try {
+        for (const action of open.actions) {
+          const ran = await runHeld(action, turn, ports, store, tools);
+          if (ran.ok) did.push(ran.line);
+          else lines.push(ran.line);
+        }
+      } catch (e) {
+        if (!(e instanceof AuditError)) throw e;
+        console.error(`[assistant] ${e.message}`);
+        return finish(e.changed || did.length ? NO_RECORD_CHANGED : NO_RECORD);
+      }
+      return finish(withDid(lines.join("\n")));
+    }
+    // Anything else is a new instruction: the question is closed and the message is handled as usual.
+  }
 
   let reply = "";
   const results: string[] = [];
@@ -108,6 +189,7 @@ export async function assistantTurn(
     const items: ModelItem[] = history.map((m) => ({ kind: m.role, text: m.body }));
     const specs: ModelToolSpec[] = [
       ...tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })),
+      UNDO_SPEC,
       PASS_ON_SPEC,
     ];
     const instructions = assistantInstructions(now);
@@ -142,8 +224,11 @@ export async function assistantTurn(
               };
         } else {
           lookups++;
-          const done = await runTool(call.name, args, turn, { now, reads }, store, tools);
+          const done = await runTool(call.name, args, turn, ports, store, tools);
           output = done.forModel;
+          did.push(...done.did);
+          if (done.held) held.push(done.held);
+          if (done.never) neverRefused = true;
         }
         const asText = text(output);
         results.push(asText);
@@ -155,14 +240,29 @@ export async function assistantTurn(
   } catch (e) {
     if (e instanceof AuditError) {
       console.error(`[assistant] ${e.message}`);
-      return finish(NO_RECORD);
+      return finish(e.changed ? NO_RECORD_CHANGED : did.length ? stoppedAfter(did) : NO_RECORD);
     }
     console.error(`[assistant] turn failed: ${e instanceof Error ? e.message : String(e)}`);
-    return finish(NO_ANSWER);
+    return finish(did.length ? stoppedAfter(did) : NO_ANSWER);
   }
 
-  // No answer at all (or it kept asking for lookups): it is noted, not dropped.
-  if (!reply) return finish((await note(null, "safety_net")) ? NOTED : NOT_NOTED);
+  // Something was held: he is asked once, for all of it, in the app's words.
+  // The model's own wording is not used, so it cannot say a held change is done.
+  if (held.length) {
+    try {
+      await store.ask({ ...turn, actions: held });
+    } catch (e) {
+      console.error(`[assistant] question not recorded: ${e instanceof Error ? e.message : e}`);
+      return finish(did.length ? stoppedAfter(did) : NO_RECORD);
+    }
+    asked = true;
+    return finish([...did, askOnce(held.map((h) => h.line))].join("\n\n"));
+  }
+
+  // No answer at all (or it kept asking for lookups): what was changed is
+  // still said; otherwise it is noted, not dropped.
+  if (!reply)
+    return finish(did.length ? withDid("") : (await note(null, "safety_net")) ? NOTED : NOT_NOTED);
 
   // A figure no lookup returned for this message is never sent. The draft is
   // kept in the audit so the miss can be seen from outside.
@@ -181,16 +281,17 @@ export async function assistantTurn(
       });
     } catch (e) {
       console.error(`[assistant] ${new AuditError(e).message}`);
-      return finish(NO_RECORD);
+      return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
     }
-    return finish(NO_FIGURE);
+    return finish(withDid(NO_FIGURE));
   }
 
   // Never "I can't" and nothing more: if it turned him down without noting it, the code notes it.
-  if (!noted && soundsLikeRefusal(reply)) {
+  // A never tool's refusal comes with its reason and is the answer: it is not passed on.
+  if (!noted && !neverRefused && soundsLikeRefusal(reply)) {
     const ok = await note(null, "safety_net");
-    return finish(`${reply}\n\n${ok ? NOTED : NOT_NOTED}`);
+    return finish(withDid(`${reply}\n\n${ok ? NOTED : NOT_NOTED}`));
   }
-  if (noted && !saysNoted(reply)) return finish(`${reply}\n\n${NOTED}`);
-  return finish(reply);
+  if (noted && !saysNoted(reply)) return finish(withDid(`${reply}\n\n${NOTED}`));
+  return finish(withDid(reply));
 }

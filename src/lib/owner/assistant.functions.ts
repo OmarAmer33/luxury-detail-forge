@@ -10,19 +10,28 @@ import { assistantTurn } from "@/server/assistant/brain.server";
 import { gatewayModel } from "@/server/assistant/model.server";
 import { liveReads } from "@/server/assistant/reads.server";
 import { dbStore } from "@/server/assistant/store.server";
+import { liveActs, liveCalendar } from "@/server/assistant/writes.server";
 
 export const APP_CHAT = "app_chat";
 /** A conversation left longer than this is not reopened; the next message starts a new one. */
 export const THREAD_FRESH_MS = 12 * 60 * 60 * 1000;
 
+/** A reminder whose time has come. Shown on the Ask screen; never sent anywhere. */
+export type DueReminder = { id: string; text: string; dueAt: string };
+
 export type AssistantThread = {
   conversationId: string | null;
+  /** Reminders he asked for that are now due. Empty when they could not be read. */
+  due: DueReminder[];
   messages: { id: string; role: "owner" | "assistant"; body: string; at: string }[];
 };
 
 export type AssistantSaid = { ok: true; reply: AssistantReply } | { ok: false };
 
-/** One message from the Ask screen. Looks things up; changes nothing. */
+/**
+ * One message from the Ask screen. It can look things up and make changes
+ * that can be taken back; anything that may reach a customer waits for his yes.
+ */
 export const ownerAssistantSay = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -47,6 +56,8 @@ export const ownerAssistantSay = createServerFn({ method: "POST" })
           model: gatewayModel,
           store: dbStore(context.supabase),
           reads: liveReads(context.supabase, crmFromEnv),
+          acts: liveActs(context.supabase, crmFromEnv),
+          calendar: liveCalendar(crmFromEnv),
         },
       );
       return { ok: true, reply };
@@ -63,11 +74,19 @@ export const ownerAssistantThread = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<AssistantThread> => {
     await assertOwner(context.supabase);
     const store = dbStore(context.supabase);
+    const due = await store
+      .kept(context.userId, "reminder")
+      .then((all) =>
+        all
+          .filter((r) => r.dueAt !== null && Date.parse(r.dueAt) <= Date.now())
+          .map((r) => ({ id: r.id, text: r.body, dueAt: r.dueAt ?? r.createdAt })),
+      )
+      .catch(() => []);
     const id = await store.latestConversation(context.userId, APP_CHAT);
-    if (!id) return { conversationId: null, messages: [] };
+    if (!id) return { conversationId: null, due, messages: [] };
     const messages = await store.history(id, 60);
     const last = messages[messages.length - 1];
     if (!last || Date.now() - Date.parse(last.at) > THREAD_FRESH_MS)
-      return { conversationId: null, messages: [] };
-    return { conversationId: id, messages };
+      return { conversationId: null, due, messages: [] };
+    return { conversationId: id, due, messages };
   });

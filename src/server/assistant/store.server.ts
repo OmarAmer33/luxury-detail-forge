@@ -1,7 +1,8 @@
-// The only place the assistant writes anything, and it writes only its own
-// four tables: the conversation, its messages, the audit of tool calls and the
-// requests it could not do. Insert and read only: the app's login has no
-// update or delete on any of them (tests/assistant-fence.test.ts).
+// The only place the assistant writes its own records: the conversation, its
+// messages, the audit of tool calls, the requests it could not do, the ledger
+// of what it changed, the questions it asked him, and the things it keeps for
+// him. Insert and read only, with one exception: a kept item can be marked
+// removed or put back (tests/assistant-fence.test.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Permission } from "@/lib/assistant/contract";
@@ -15,10 +16,53 @@ export type ToolCallRecord = {
   tool: string;
   permission: Permission | "unknown";
   arguments: unknown;
-  outcome: "ok" | "error" | "refused";
+  outcome: "ok" | "error" | "refused" | "started" | "held";
   result: unknown;
   error: string | null;
   durationMs: number;
+};
+
+/** One change the assistant made, and how to take it back. `undo` null: it cannot be undone from here. */
+export type DoneAction = {
+  id: string;
+  messageId: string | null;
+  tool: string;
+  permission: "act" | "confirm";
+  summary: string;
+  undo: unknown;
+};
+export type ActionRecord = {
+  conversationId: string;
+  messageId: string | null;
+  ownerId: string;
+  tool: string;
+  permission: "act" | "confirm";
+  summary: string;
+  arguments: unknown;
+  undo: unknown;
+};
+/** One change he was asked to confirm: the tool, its arguments, and the line he was shown. */
+export type HeldAction = { tool: string; arguments: unknown; line: string };
+export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
+
+export type KeptKind = "note" | "reminder" | "draft";
+export type KeptItem = {
+  id: string;
+  kind: KeptKind;
+  customerKey: string | null;
+  customerName: string | null;
+  body: string;
+  dueAt: string | null;
+  createdAt: string;
+};
+export type KeptRecord = {
+  ownerId: string;
+  conversationId: string | null;
+  kind: KeptKind;
+  customerKey: string | null;
+  customerName: string | null;
+  body: string;
+  dueAt: string | null;
 };
 
 export type RequestRecord = {
@@ -46,6 +90,37 @@ export type AssistantStore = {
   latestConversation(ownerId: string, channel: string): Promise<string | null>;
   recordToolCall(row: ToolCallRecord): Promise<void>;
   captureRequest(row: RequestRecord): Promise<string>;
+  /** Writes down a change that was made. Returns the row's id. */
+  recordAction(row: ActionRecord): Promise<string>;
+  /** Writes down that a change was taken back. Fails if it was already taken back. */
+  recordUndone(
+    action: DoneAction,
+    turn: { conversationId: string; messageId: string | null; ownerId: string },
+  ): Promise<void>;
+  /**
+   * The changes made by the most recent message that changed anything in this
+   * conversation, for this owner, that have not been taken back. Newest first.
+   */
+  lastActions(conversationId: string, ownerId: string): Promise<DoneAction[]>;
+  /** Asks him once for everything held in one message. Returns the question's id. */
+  ask(row: {
+    conversationId: string;
+    messageId: string | null;
+    ownerId: string;
+    actions: HeldAction[];
+  }): Promise<string>;
+  /** The newest question in this conversation for this owner, if nobody has answered it. */
+  openQuestion(conversationId: string, ownerId: string): Promise<OpenQuestion | null>;
+  /** Records his answer. Fails if the question already has one, so a yes is used once. */
+  answer(
+    questionId: string,
+    kind: "yes" | "no" | "dropped",
+    turn: { conversationId: string; messageId: string | null; ownerId: string },
+  ): Promise<void>;
+  keep(row: KeptRecord): Promise<string>;
+  /** Marks a kept item removed, or puts it back. Only his own. */
+  setKeptRemoved(id: string, ownerId: string, removed: boolean): Promise<void>;
+  kept(ownerId: string, kind: KeptKind): Promise<KeptItem[]>;
 };
 
 type Json = Database["public"]["Tables"]["assistant_tool_calls"]["Insert"]["result"];
@@ -128,6 +203,155 @@ export function dbStore(db: SupabaseClient<Database>): AssistantStore {
         duration_ms: Math.max(0, Math.round(row.durationMs)),
       });
       if (error) throw new Error(`tool call not recorded: ${error.message}`);
+    },
+    async recordAction(row) {
+      const { data, error } = await db
+        .from("assistant_actions")
+        .insert({
+          conversation_id: row.conversationId,
+          message_id: row.messageId,
+          owner_id: row.ownerId,
+          kind: "done",
+          tool: row.tool,
+          permission: row.permission,
+          summary: row.summary,
+          arguments: asJson(row.arguments) ?? {},
+          undo: asJson(row.undo),
+        })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(`change not recorded: ${error?.message ?? "no row"}`);
+      return data.id;
+    },
+    async recordUndone(action, turn) {
+      const { error } = await db.from("assistant_actions").insert({
+        conversation_id: turn.conversationId,
+        message_id: turn.messageId,
+        owner_id: turn.ownerId,
+        kind: "undone",
+        tool: action.tool,
+        permission: action.permission,
+        summary: action.summary,
+        reverses: action.id,
+      });
+      if (error) throw new Error(`undo not recorded: ${error.message}`);
+    },
+    async lastActions(conversationId, ownerId) {
+      const { data, error } = await db
+        .from("assistant_actions")
+        .select("id, message_id, kind, tool, permission, summary, undo, reverses, created_at")
+        .eq("conversation_id", conversationId)
+        .eq("owner_id", ownerId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(`changes not read: ${error.message}`);
+      const rows = data ?? [];
+      const takenBack = new Set(rows.map((r) => r.reverses).filter(Boolean));
+      const left = rows.filter((r) => r.kind === "done" && !takenBack.has(r.id));
+      const first = left[0];
+      if (!first) return [];
+      return left
+        .filter((r) => r.message_id === first.message_id)
+        .map((r) => ({
+          id: r.id,
+          messageId: r.message_id,
+          tool: r.tool,
+          permission: r.permission === "confirm" ? ("confirm" as const) : ("act" as const),
+          summary: r.summary,
+          undo: r.undo,
+        }));
+    },
+    async ask(row) {
+      const { data, error } = await db
+        .from("assistant_confirmations")
+        .insert({
+          conversation_id: row.conversationId,
+          message_id: row.messageId,
+          owner_id: row.ownerId,
+          kind: "asked",
+          actions: asJson(row.actions) ?? [],
+        })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(`question not recorded: ${error?.message ?? "no row"}`);
+      return data.id;
+    },
+    async openQuestion(conversationId, ownerId) {
+      const { data, error } = await db
+        .from("assistant_confirmations")
+        .select("id, kind, actions, answers, created_at")
+        .eq("conversation_id", conversationId)
+        .eq("owner_id", ownerId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(20);
+      if (error) throw new Error(`question not read: ${error.message}`);
+      const rows = data ?? [];
+      const asked = rows.find((r) => r.kind === "asked");
+      if (!asked || rows.some((r) => r.answers === asked.id)) return null;
+      return {
+        id: asked.id,
+        askedAt: asked.created_at,
+        actions: Array.isArray(asked.actions) ? (asked.actions as unknown as HeldAction[]) : [],
+      };
+    },
+    async answer(questionId, kind, turn) {
+      const { error } = await db.from("assistant_confirmations").insert({
+        conversation_id: turn.conversationId,
+        message_id: turn.messageId,
+        owner_id: turn.ownerId,
+        kind,
+        answers: questionId,
+      });
+      if (error) throw new Error(`answer not recorded: ${error.message}`);
+    },
+    async keep(row) {
+      const { data, error } = await db
+        .from("assistant_kept")
+        .insert({
+          owner_id: row.ownerId,
+          conversation_id: row.conversationId,
+          kind: row.kind,
+          customer_key: row.customerKey,
+          customer_name: row.customerName,
+          body: row.body,
+          due_at: row.dueAt,
+        })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(`not kept: ${error?.message ?? "no row"}`);
+      return data.id;
+    },
+    async setKeptRemoved(id, ownerId, removed) {
+      const { data, error } = await db
+        .from("assistant_kept")
+        .update({ removed_at: removed ? new Date().toISOString() : null })
+        .eq("id", id)
+        .eq("owner_id", ownerId)
+        .select("id");
+      if (error || !data?.length)
+        throw new Error(`kept item not changed: ${error?.message ?? "not found"}`);
+    },
+    async kept(ownerId, kind) {
+      const { data, error } = await db
+        .from("assistant_kept")
+        .select("id, kind, customer_key, customer_name, body, due_at, created_at")
+        .eq("owner_id", ownerId)
+        .eq("kind", kind)
+        .is("removed_at", null)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw new Error(`kept items not read: ${error.message}`);
+      return (data ?? []).map((k) => ({
+        id: k.id,
+        kind,
+        customerKey: k.customer_key,
+        customerName: k.customer_name,
+        body: k.body,
+        dueAt: k.due_at,
+        createdAt: k.created_at,
+      }));
     },
     async captureRequest(row) {
       const { data, error } = await db
