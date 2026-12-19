@@ -31,7 +31,7 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 - Channel: text only in this phase. Email to customers is left out (see "Not built").
 - The words: the app's existing chase wording, or his own words as he said them. Any dollar figure in the words must have come from a lookup in that message, the same check replies already have.
 - Checked per recipient before the question is asked, in the order `textStateFor` uses: switch, number, consent, test list.
-- Leaves only through `clearSms` + `postSms` in the send gate, with the number read in that run passed as `knownNumber`. No new provider call, no flag, no bypass.
+- Leaves only through `clearSms` + `postSms` in the send gate, with `knownNumber` from that run. No new provider call, flag or bypass.
 - Off unless `REPLIES_SEND_ENABLED` is "true" on topeliteauto.com, as now. Previews never send.
 - One attempt per message, never retried. At most 10 per yes.
 
@@ -41,7 +41,7 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 - A line with no price refuses the whole quote and names the service: "There is no price on your list for Ceramic Coating." Today that covers Ceramic Coating, Window Tint, VIP Detail for the largest size, Paint Correction, PPF, Vinyl Wrap and "Not sure".
 - The assistant never takes a price he says aloud.
 - Services on hold refuse. Only State Tax, id pinned. No deposit and no discount are ever set.
-- Path: check the address against the test list first, so a refused address creates nothing in Wave. Then find or add the Wave customer, create the estimate, send it, read it back.
+- Path: check the address against the test list first, so a refusal creates nothing in Wave; then find or add the customer, create, send, read back.
 - `quote-send.server.ts` gains the create step and exactly one importer: the assistant's confirm bridge. The Wave send call lives in the send gate file beside the other providers, behind `clearEmail`.
 - The single-use token is minted with the question and used up on yes.
 - Off unless `QUOTES_SEND_ENABLED` is "true" on topeliteauto.com.
@@ -143,5 +143,4 @@ Live host and estimate-settings reads; the `assistant_sends` migration; `send_me
 ## Technical notes
 
 - `ConfirmContext` gains `messages` and `quotes` ports, built only inside `runHeld`; `ActContext` gets neither.
-- Preview builds the plan from contacts, consent rows and the test list; execute re-checks each recipient and the plan hash.
 - Quote writes copy `runWrite`; unclear is "unsure" and never resent. Tests offline, `SEND_ALLOWLIST` unset; 870 today.
