@@ -8,10 +8,9 @@ On top of `7e31956`. Nothing is built or published until this is approved.
 
 - Wave's connection offers what a quote needs: `estimateCreate`, `estimateSend`, `estimateDelete`, `customerCreate`. I read this from Wave's own schema today. The linked connection holds `estimate:*` and `customer:*`.
 - `estimateCreate` needs a Wave customer id, so a new customer has to be added to Wave first.
-- `estimateSend` makes Wave send the email itself. It takes the estimate id, the addresses, a subject and a message.
+- `estimateSend` makes Wave send the email itself.
 - `estimateCreate` also carries deposit and online-payment fields. I did not find out what Wave does when they are left out.
-- What exists in the app: the price engine, the service map, the single-use token bound to owner and quote hash, the switch, and `sendQuote`, which checks all of those and then stops with "not_connected". There is no Wave call in it and nothing imports it. Confirmed.
-- What is missing: a read of Wave customers, the create call, the send call, the claim-read-write-read-back safety the payment module has, a record of the send, and an importer.
+- In the app: the price engine, service map, single-use token and switch exist. `sendQuote` checks them, then stops with "not_connected": no Wave call, no importer. Confirmed. Missing: a Wave customer read, the create and send calls, the claim-read-write-read-back safety, a send record.
 - **The host check: I could not confirm it fails.** The code lists `topeliteauto.com` and reads the host from the request address, the same way the reply switch does. Reading alone does not show a fault. Step 1 of the build is to see what the live site reports before anything depends on it.
 
 **Consent, which decides how useful chasing is**
@@ -64,7 +63,6 @@ Added by name, each with a reason and nothing behind it: `issue_invoice`, `take_
 - New table `assistant_sends`: one row per message or quote. Owner, conversation, the confirmation it ran under, kind, channel, recipient, the exact words (or quote lines and total), outcome (`sent`, `held`, `skipped`, `off`, `failed`, `unsure`), reason, Wave id. Server-write-only, owner read-only, like the other assistant records.
 - The row is written as "started" before the send. No record, no send.
 - Each confirmed send also goes into `owner_sent_activity`, the permanent "What I sent" record.
-- Gate refusals keep landing in `send_refusals` and on Today, unchanged.
 
 ## What the owner sees
 
@@ -75,11 +73,6 @@ Before texts:
 > Each one reads: "Hi Maria, it's Derrick at Top Elite Auto. Just checking you got the quote…"
 > Not sending to Paul Cho: no permission to text on file.
 > Each text is charged. These are 2 parts each, so 6 charged.
-
-After:
-
-> Sent to Maria Lopez and Dan Reyes.
-> Not sent to Kim Tran: held back, their number isn't on the test list.
 
 Before a quote:
 
@@ -97,16 +90,14 @@ A held or failed send is never worded as sent. A reply that claims "sent" with n
 | `send_message` | None. A sent text cannot be unsent. "Undo that" says who it went to and when, and that it can't be taken back. The protection is the question, which shows the exact words. |
 | `send_quote`, sent | None. The assistant will not delete a sent quote: that breaks the link the customer holds. He can void it in Wave. |
 | `send_quote`, created but not sent | The app deletes the unsent estimate itself and says so. If it can't, it says an unsent quote is sitting in Wave. |
-| Customer added to Wave | None. Removing a customer is on the never list. The question says she will be added. |
-| `review_standing` | Changes nothing. |
+| Customer added to Wave | None; the question says she will be added. |
 
 ## Not built, and why
 
 - **Email chases to customers.** No consent rule exists for email. Texts only until someone decides it.
 - **Any deposit, invoice, payment, refund or card charge from the assistant.** Never list.
 - **A quote for an unpriced service.** Refused until the price is on the Wave list.
-- **Re-sending or editing a sent quote.** One send per yes.
-- **Review replies.** Reading only.
+- **Re-sending or editing a sent quote, and review replies.**
 - **A second way round the test list.** `SEND_ALLOWLIST` is untouched.
 
 ## Said loudly: rules this plan changes
@@ -117,7 +108,7 @@ A held or failed send is never worded as sent. A reply that claims "sent" with n
 4. **The assistant fence's "it cannot send".** It becomes: only the confirm bridge may reach the send gate and the quote module; no act tool, look-up or the brain may.
 5. **Possible weakening of "never charge a card".** A Wave quote email may carry a pay-online button or a deposit request, depending on Wave's own settings. The app would not be charging, but the customer could pay from it. I will read a real estimate's settings before building and report; if it can't be switched off per quote, I stop and ask.
 
-Unchanged: the send gate's ordinary paths, the two sign-in exceptions, the appointment-write module and its explicit-status rule, consent checks, every switch, the booking and quote-request endpoints.
+Unchanged: the send gate's ordinary paths, the two sign-in exceptions, the appointment-write module, consent checks, every switch, the public endpoints.
 
 ## Facts only the shop owner can give
 
