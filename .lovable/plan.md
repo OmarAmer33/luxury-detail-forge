@@ -1,0 +1,146 @@
+# Phase C: the assistant sends messages and quotes
+
+On top of `7e31956`. Nothing is built or published until this is approved.
+
+## What I found first
+
+**Quoting against Wave**
+
+- Wave's connection offers what a quote needs: `estimateCreate`, `estimateSend`, `estimateDelete`, `customerCreate`. I read this from Wave's own schema today. The linked connection holds `estimate:*` and `customer:*`.
+- `estimateCreate` needs a Wave customer id, so a new customer is added to Wave first.
+- `estimateSend` makes Wave send the email itself.
+- `estimateCreate` also carries deposit and online-payment fields. I did not find out what Wave does when they are left out.
+- In the app: the price engine, service map, single-use token and switch exist. `sendQuote` checks them, then stops with "not_connected": no Wave call, no importer. Confirmed. Missing: a Wave customer read, the create and send calls, the claim-read-write-read-back safety, a send record.
+- **The host check: I could not confirm it fails.** The code lists `topeliteauto.com` and reads the host from the request address, the same way the reply switch does. Reading alone does not show a fault. Step 1 of the build is to see what the live site reports before anything depends on it.
+
+**Consent, which decides how useful chasing is**
+
+- Every text today uses one rule: the number's most recent website booking ticked "text me about my booking". No booking on file means no.
+- A quote written in Wave has no website booking behind it. Under today's rule, those customers are skipped. "Chase the four quiet quotes" may honestly come back as "0 sent, 4 skipped: no permission on file".
+- I will not loosen that rule; see the decisions below.
+
+**Reviews**
+
+- A live source can be connected: Google Business Profile is available to this workspace and reads rating, count and the review list for a profile the signed-in Google account manages. No connection exists yet; it needs the Google login that manages the shop's profile. Until then review questions stay captured exactly as now. The website's fixed figures are never read.
+
+## What gets built
+
+### 1. `send_message` (confirm)
+
+- One text to one named customer, or several in one go. "Chase the quiet quotes" makes one held batch.
+- Channel: text only in this phase. Email to customers is left out (see "Not built").
+- The words: the app's existing chase wording, or his own words as he said them. Any dollar figure in the words must have come from a lookup in that message, the same check replies already have.
+- Checked per recipient before the question is asked, in the order `textStateFor` uses: switch, number, consent, test list.
+- Leaves only through `clearSms` + `postSms` in the send gate, with `knownNumber` from that run. No new provider call, flag or bypass.
+- Off unless `REPLIES_SEND_ENABLED` is "true" on topeliteauto.com, as now. Previews never send.
+- One attempt per message, never retried. At most 10 per yes.
+
+### 2. `send_quote` (confirm)
+
+- Builds lines with `buildDraftLines` over the live Wave price list. The snapshot is never used; if the list can't be read, nothing is quoted.
+- A line with no price refuses the whole quote and names the service: "There is no price on your list for Ceramic Coating." Today that covers Ceramic Coating, Window Tint, VIP Detail for the largest size, Paint Correction, PPF, Vinyl Wrap and "Not sure".
+- The assistant never takes a price he says aloud.
+- Services on hold refuse. Only State Tax, id pinned. No deposit and no discount are ever set.
+- Path: check the address against the test list first, so a refusal creates nothing in Wave; then find or add the customer, create, send, read back.
+- `quote-send.server.ts` gains the create step and exactly one importer: the assistant's confirm bridge. The Wave send call lives in the send gate file beside the other providers, behind `clearEmail`.
+- The single-use token is minted with the question and used up on yes.
+- Off unless `QUOTES_SEND_ENABLED` is "true" on topeliteauto.com.
+
+### 3. Reviews (only once the Google login is connected)
+
+- `review_standing` (act, look only): count, average rating, reviews since a date. Read server-side, never cached on the device. If the connection is missing or refuses, the question is captured as now.
+
+### 4. Never list
+
+Stays: `move_money_out`, `change_price_list`, `change_automatic_messages`, `change_texting_registration`, `delete_customer`.
+Added by name, each with a reason and nothing behind it: `issue_invoice`, `take_deposit`, `charge_card`, `refund_customer`.
+
+### 5. Records
+
+- New table `assistant_sends`: one row per message or quote. Owner, conversation, the confirmation it ran under, kind, channel, recipient, the exact words (or quote lines and total), outcome (`sent`, `held`, `skipped`, `off`, `failed`, `unsure`), reason, Wave id. Server-write-only, owner read-only, like the other assistant records.
+- The row is written as "started" before the send: no record, no send. Each confirmed send also goes into `owner_sent_activity`.
+
+## What the owner sees
+
+Before texts:
+
+> Send 3 texts, yes?
+> Maria Lopez, ends 4471. Dan Reyes, ends 0932. Kim Tran, ends 7718.
+> Each one reads: "Hi Maria, it's Derrick at Top Elite Auto. Just checking you got the quote…"
+> Not sending to Paul Cho: no permission to text on file.
+> Each text is charged. These are 2 parts each, so 6 charged.
+
+Before a quote:
+
+> Send this quote to Maria Lopez at maria@…, yes?
+> Full Detail, SUV: $…
+> State tax: $… Total: $…
+> Wave emails it to her. She is added to Wave as a customer. It can't be taken back once sent.
+
+A held or failed send is never worded as sent. A reply that claims "sent" with no `sent` row is replaced by the code.
+
+## What undo means
+
+| Tool | Undo |
+|---|---|
+| `send_message` | None. A sent text cannot be unsent. "Undo that" says who it went to and when, and that it can't be taken back. The protection is the question, which shows the exact words. |
+| `send_quote`, sent | None. The assistant will not delete a sent quote: that breaks the link the customer holds. He can void it in Wave. |
+| `send_quote`, created but not sent | The app deletes the unsent estimate itself and says so. If it can't, it says an unsent quote is sitting in Wave. |
+| Customer added to Wave | None; the question says she will be added. |
+
+## Not built, and why
+
+- **Email chases to customers.** No consent rule exists for email. Texts only until someone decides it.
+- **Any deposit, invoice, payment, refund or card charge from the assistant.** Never list.
+- **A quote for an unpriced service.** Refused until the price is on the Wave list.
+- **Re-sending or editing a sent quote, and review replies.**
+
+## Said loudly: rules this plan changes
+
+1. **"Nothing sends without the owner tapping send in that moment."** A typed yes to a question that shows the recipients and words takes the place of the tap. Still one yes per intent, ten-minute expiry, used once.
+2. **`quote-send.server.ts` "imported by nothing"** becomes "imported by one file", named in the lint rule and test.
+3. **"Writing quotes to Wave stays impossible."** It becomes possible, through that one path. `wave-write.server.ts` still gains no quote call.
+4. **The assistant fence's "it cannot send".** It becomes: only the confirm bridge may reach the send gate and the quote module; no act tool, look-up or the brain may.
+5. **Possible weakening of "never charge a card".** A Wave quote email may carry a pay-online button or a deposit request, depending on Wave's own settings. The app would not be charging, but the customer could pay from it. I will read a real estimate's settings before building and report; if it can't be switched off per quote, I stop and ask.
+
+Unchanged: the send gate's ordinary paths, the two sign-in exceptions, the appointment-write module, consent checks, every switch, the public endpoints.
+
+## Facts only the shop owner can give
+
+The assistant keeps refusing each of these until answered. None is guessed.
+
+1. Ceramic Coating: the price per size on the Wave list. (He confirmed $1,200 five-year and $950 two-year on 13 Dec, but not whether size changes it, and neither is mapped.)
+2. Window Tint: prices for the Wave list. (He said the website's are right; they are not in Wave.)
+3. VIP Detail, three-row: the price.
+4. Services with no length. I find four in the services list: Paint Correction, PPF, Vinyl Wrap, "Not sure". You said five. Which is the fifth?
+5. Deposit tiers. Settings hold $50 up to $500 and $150 above it. I can't show he confirmed them.
+6. Powder Coat Rims: $160 per rim or per set.
+7. Paintless Dent Removal: still on hold?
+
+Decisions for you, not him:
+
+- May a quote customer with no ticked box be texted about their own quote? Until answered: no.
+- Who signs in to Google for reviews?
+- Prices reach Wave only through you; say when they are in.
+
+## Build order
+
+Live host and estimate-settings reads; the `assistant_sends` migration; `send_message`; the quote path; `send_quote`; never list and wording; fence and rule-breaking; reviews only if the Google login is connected by then.
+
+## Fence: rules broken on purpose, one at a time
+
+- an act tool, a look-up or the brain reaches the send gate or the quote module
+- a send runs without a recorded yes, or a yes for 3 recipients is used for 4 or for other words
+- a recipient with no consent is sent to
+- a gate refusal is reported as sent
+- a send with no record row
+- a second importer of `quote-send.server.ts`, or a Wave quote call outside it and the gate
+- a quote line priced from the snapshot or from a figure he said; an unpriced line sent
+- a tax other than State Tax, or a deposit field set
+- a never tool given something to run
+- an appointment write outside its module (existing, re-checked)
+
+## Technical notes
+
+- `ConfirmContext` gains `messages` and `quotes` ports, built only inside `runHeld`; `ActContext` gets neither.
+- Quote writes copy `runWrite`; unclear is "unsure" and never resent. Tests offline, `SEND_ALLOWLIST` unset; 870 today.
