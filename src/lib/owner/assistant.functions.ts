@@ -1,0 +1,73 @@
+// The chat page's adapter: the thin layer between the Ask screen and the
+// assistant's brain. It proves who is asking, hands the brain a plain
+// AssistantIncoming, and returns the reply. Nothing about the brain is here.
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
+import { MAX_MESSAGE_LENGTH, type AssistantReply } from "@/lib/assistant/contract";
+import { assistantTurn } from "@/server/assistant/brain.server";
+import { gatewayModel } from "@/server/assistant/model.server";
+import { liveReads } from "@/server/assistant/reads.server";
+import { dbStore } from "@/server/assistant/store.server";
+
+export const APP_CHAT = "app_chat";
+/** A conversation left longer than this is not reopened; the next message starts a new one. */
+export const THREAD_FRESH_MS = 12 * 60 * 60 * 1000;
+
+export type AssistantThread = {
+  conversationId: string | null;
+  messages: { id: string; role: "owner" | "assistant"; body: string; at: string }[];
+};
+
+export type AssistantSaid = { ok: true; reply: AssistantReply } | { ok: false };
+
+/** One message from the Ask screen. Looks things up; changes nothing. */
+export const ownerAssistantSay = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        text: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+        conversationId: z.string().uuid().nullable(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }): Promise<AssistantSaid> => {
+    await assertOwner(context.supabase);
+    try {
+      const reply = await assistantTurn(
+        {
+          ownerId: context.userId,
+          channel: APP_CHAT,
+          conversationId: data.conversationId,
+          text: data.text,
+        },
+        {
+          model: gatewayModel,
+          store: dbStore(context.supabase),
+          reads: liveReads(context.supabase, crmFromEnv),
+        },
+      );
+      return { ok: true, reply };
+    } catch (e) {
+      // His message was not saved, so nothing was asked. The screen keeps his words.
+      console.error(`[assistant] message not taken: ${e instanceof Error ? e.message : String(e)}`);
+      return { ok: false };
+    }
+  });
+
+/** The conversation he was last in, if it is recent. Read from the record, never kept on the phone. */
+export const ownerAssistantThread = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AssistantThread> => {
+    await assertOwner(context.supabase);
+    const store = dbStore(context.supabase);
+    const id = await store.latestConversation(context.userId, APP_CHAT);
+    if (!id) return { conversationId: null, messages: [] };
+    const messages = await store.history(id, 60);
+    const last = messages[messages.length - 1];
+    if (!last || Date.now() - Date.parse(last.at) > THREAD_FRESH_MS)
+      return { conversationId: null, messages: [] };
+    return { conversationId: id, messages };
+  });

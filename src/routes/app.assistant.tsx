@@ -1,0 +1,109 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { AssistantView, type AssistantLine } from "@/components/owner/AssistantView";
+import {
+  ownerAssistantSay,
+  ownerAssistantThread,
+  type AssistantThread,
+} from "@/lib/owner/assistant.functions";
+import { ownerHeadMeta } from "@/lib/owner/head";
+import { useOnline } from "@/lib/owner/use-online";
+
+export const Route = createFileRoute("/app/assistant")({
+  head: () => ({ meta: [{ title: "Ask — Top Elite Auto Shop" }, ...ownerHeadMeta] }),
+  component: AssistantPage,
+});
+
+const THREAD_KEY = ["owner", "assistant", "thread"] as const;
+// Only what he has typed and not yet sent. Answers are never kept on the phone.
+const DRAFT_KEY = "owner-assistant-draft-v1";
+const EMPTY: AssistantThread = { conversationId: null, messages: [] };
+
+function readDraft(): string {
+  try {
+    return window.sessionStorage.getItem(DRAFT_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+function keepDraft(text: string): void {
+  try {
+    if (text) window.sessionStorage.setItem(DRAFT_KEY, text);
+    else window.sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Private mode: the box still holds it while the screen is open.
+  }
+}
+
+function AssistantPage() {
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const load = useServerFn(ownerAssistantThread);
+  const say = useServerFn(ownerAssistantSay);
+  const thread = useQuery({ queryKey: THREAD_KEY, queryFn: () => load(), retry: 1 });
+  const [draft, setDraft] = useState("");
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  // "Start a new conversation" shows an empty screen until the next message is answered.
+  const [fresh, setFresh] = useState(false);
+
+  useEffect(() => setDraft(readDraft()), []);
+  const onDraft = (text: string) => {
+    setDraft(text);
+    keepDraft(text);
+    if (failed) setFailed(false);
+  };
+
+  const shown = fresh ? EMPTY : (thread.data ?? EMPTY);
+  const lines: AssistantLine[] = shown.messages.map((m) => ({
+    id: m.id,
+    role: m.role,
+    body: m.body,
+  }));
+
+  const send = async (text: string) => {
+    if (waitingFor !== null) return;
+    setFailed(false);
+    setWaitingFor(text);
+    onDraft("");
+    const before = shown;
+    try {
+      const said = await say({ data: { text, conversationId: before.conversationId } });
+      if (!said.ok) throw new Error("not taken");
+      const at = new Date().toISOString();
+      const key = `${said.reply.conversationId}:${before.messages.length}`;
+      queryClient.setQueryData<AssistantThread>(THREAD_KEY, {
+        conversationId: said.reply.conversationId,
+        messages: [
+          ...before.messages,
+          { id: `${key}:asked`, role: "owner", body: text, at },
+          { id: `${key}:answer`, role: "assistant", body: said.reply.text, at },
+        ],
+      });
+      setFresh(false);
+    } catch {
+      // Nothing was asked. Put his words back so they are not lost.
+      setFailed(true);
+      setDraft(text);
+      keepDraft(text);
+    } finally {
+      setWaitingFor(null);
+    }
+  };
+
+  return (
+    <AssistantView
+      lines={lines}
+      status={fresh ? "success" : thread.status}
+      draft={draft}
+      onDraft={onDraft}
+      onSend={(text) => void send(text)}
+      onNew={() => setFresh(true)}
+      waitingFor={waitingFor}
+      failed={failed}
+      online={online}
+    />
+  );
+}

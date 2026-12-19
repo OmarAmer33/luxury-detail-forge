@@ -29,7 +29,7 @@ const providerSend = {
 };
 
 export default tseslint.config(
-  { ignores: ["dist", ".output", ".vinxi", ".oj-cache"] },
+  { ignores: ["dist", ".output", ".vinxi", ".oj-cache", "generated"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

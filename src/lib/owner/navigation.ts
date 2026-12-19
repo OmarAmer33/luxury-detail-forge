@@ -6,6 +6,7 @@ export const OWNER_TAB_PATHS = [
   "/app/quotes",
   "/app/inbox",
   "/app/money",
+  "/app/assistant",
 ] as const;
 export type OwnerTabPath = (typeof OWNER_TAB_PATHS)[number];
 
@@ -68,6 +69,7 @@ export function ownerLocationTitle(pathname: string, demo?: DemoScreen, calendar
   if (tab === "/app/quotes") return "Quotes";
   if (tab === "/app/inbox") return "Inbox";
   if (tab === "/app/money") return "Money";
+  if (tab === "/app/assistant") return "Ask";
   return "Shop app";
 }
 

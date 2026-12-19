@@ -204,6 +204,15 @@ export async function loadWaveCatalog(deps?: WaveDeps): Promise<Record<string, C
   );
 }
 
+/**
+ * The same read of his price list with no health note left behind: a read
+ * given its own deps is never noted. For the assistant, which may write
+ * nothing outside its own tables. Reads only.
+ */
+export async function readWaveCatalogUnnoted(): Promise<Record<string, CatalogProduct>> {
+  return loadWaveCatalog(depsFromEnv());
+}
+
 /** The smallest read that proves Wave still answers for his business. Noted either way. */
 export async function probeWave(
   source: string,

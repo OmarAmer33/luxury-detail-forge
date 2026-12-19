@@ -5,6 +5,7 @@ import {
   DollarSign,
   FileText,
   Inbox,
+  MessageCircleQuestion,
   Sun,
   WifiOff,
 } from "lucide-react";
@@ -40,6 +41,8 @@ const tabs = [
   { to: "/app/quotes", label: "Quotes", icon: FileText, screen: "quotes" },
   { to: "/app/inbox", label: "Inbox", icon: Inbox, screen: "inbox" },
   { to: "/app/money", label: "Money", icon: DollarSign, screen: "money" },
+  // No demo screen: asking needs the real records, so the demo leaves this tab out.
+  { to: "/app/assistant", label: "Ask", icon: MessageCircleQuestion, screen: null },
 ] as const;
 
 export type { DemoScreen } from "@/lib/owner/navigation";
@@ -176,9 +179,11 @@ export function AppChrome({
       </div>
       <nav
         aria-label="Main navigation"
-        className="grid shrink-0 grid-cols-5 border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]"
+        className={`grid shrink-0 ${demo ? "grid-cols-5" : "grid-cols-6"} border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]`}
       >
         {tabs.map((t) => {
+          if (demo && !t.screen) return null;
+          const screen = t.screen;
           const active = activeTab === t.to;
           const icon = (
             <t.icon
@@ -189,14 +194,14 @@ export function AppChrome({
               fillOpacity={active ? 0.28 : 0}
             />
           );
-          if (demo) {
+          if (demo && screen) {
             return (
               <button
                 key={t.to}
                 type="button"
                 data-owner-tab={t.label}
                 data-active={active ? "true" : "false"}
-                onClick={() => demo.onScreen(t.screen)}
+                onClick={() => demo.onScreen(screen)}
                 aria-current={active ? "page" : undefined}
                 className={ownerTabClass(active)}
               >

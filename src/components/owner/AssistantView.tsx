@@ -1,0 +1,182 @@
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { Chip } from "./OwnerShell";
+
+export type AssistantLine = { id: string; role: "owner" | "assistant"; body: string };
+
+export const ASSISTANT_STARTERS = [
+  "What's on today?",
+  "Who still needs confirming?",
+  "What does a full detail cost on an SUV?",
+] as const;
+
+/**
+ * The Ask screen. It only shows and collects: every message goes out through
+ * onSend, which is also the door a spoken message will use.
+ */
+export function AssistantView({
+  lines,
+  status,
+  draft,
+  onDraft,
+  onSend,
+  onNew,
+  waitingFor,
+  failed,
+  online,
+}: {
+  lines: AssistantLine[];
+  status: "pending" | "error" | "success";
+  draft: string;
+  onDraft: (text: string) => void;
+  onSend: (text: string) => void;
+  onNew: () => void;
+  /** His message while the answer is being looked up. */
+  waitingFor: string | null;
+  failed: boolean;
+  online: boolean;
+}) {
+  const end = useRef<HTMLDivElement>(null);
+  const busy = waitingFor !== null;
+  const canSend = online && !busy && draft.trim().length > 0;
+
+  // Keep the newest message in view, the way a conversation reads.
+  // On the next frame, so it lands after the frame's own scroll restore.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const scroller = end.current?.closest("[data-owner-scroll]");
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lines.length, waitingFor, failed]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (canSend) onSend(draft.trim());
+  };
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (canSend) onSend(draft.trim());
+    }
+  };
+  const empty = status === "success" && lines.length === 0 && !busy;
+
+  return (
+    <div className="mx-auto flex min-h-full max-w-xl flex-col gap-4">
+      <header>
+        <h1 className="text-3xl font-bold">Ask</h1>
+        <p className="mt-1 text-base text-section-dark-fg/70">
+          Ask what's on, who still needs confirming, or what a service costs. It only looks things
+          up; it changes nothing. Anything it has no answer for is written down and passed on.
+        </p>
+      </header>
+
+      {status === "pending" && <p className="text-lg">Loading…</p>}
+      {status === "error" && (
+        <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
+          Couldn't load your last conversation. You can still ask below.
+        </p>
+      )}
+
+      {empty && (
+        <div className="flex flex-col gap-3">
+          <p className="text-base font-semibold text-section-dark-fg/80">Try one of these</p>
+          <div className="flex flex-col items-start gap-3">
+            {ASSISTANT_STARTERS.map((q) => (
+              <Chip
+                key={q}
+                type="button"
+                disabled={!online}
+                onClick={() => onSend(q)}
+                className="text-left disabled:opacity-50"
+              >
+                {q}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ol aria-label="Conversation" className="flex flex-col gap-3">
+        {lines.map((l) => (
+          <Bubble key={l.id} role={l.role} body={l.body} />
+        ))}
+        {waitingFor !== null && <Bubble role="owner" body={waitingFor} />}
+      </ol>
+      {busy && (
+        <p role="status" className="text-base text-section-dark-fg/70">
+          Looking that up…
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
+          That didn't send. Your message is still in the box below.
+        </p>
+      )}
+      {lines.length > 0 && !busy && (
+        <button
+          type="button"
+          onClick={onNew}
+          className="min-h-12 self-start rounded-xl px-1 text-base font-semibold text-section-dark-fg/70 underline underline-offset-4"
+        >
+          Start a new conversation
+        </button>
+      )}
+      <div ref={end} />
+
+      <form
+        onSubmit={submit}
+        className="sticky -bottom-6 -mx-4 mt-auto -mb-6 flex flex-col gap-2 border-t border-border-dark bg-section-dark px-4 pt-3 pb-4"
+      >
+        {!online && (
+          <p role="status" className="text-sm font-semibold text-star-gold">
+            Offline. You can't ask right now. What you've typed stays in the box.
+          </p>
+        )}
+        {/* A hold-to-talk button goes in this row, before Send, and hands its words to onSend. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+          <label htmlFor="assistant-box" className="sr-only">
+            Your question
+          </label>
+          <textarea
+            id="assistant-box"
+            rows={2}
+            value={draft}
+            onChange={(e) => onDraft(e.target.value)}
+            onKeyDown={onKey}
+            enterKeyHint="send"
+            maxLength={2000}
+            placeholder="Ask about the calendar or a price"
+            className="max-h-40 min-h-14 w-full min-w-0 resize-none rounded-xl border-2 border-border-dark bg-transparent px-3 py-3 text-lg text-section-dark-fg placeholder:text-section-dark-fg/40"
+          />
+          <button
+            type="submit"
+            disabled={!canSend}
+            className="min-h-14 shrink-0 rounded-xl bg-section-dark-fg px-5 text-lg font-bold text-section-dark disabled:opacity-50"
+          >
+            Ask
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Bubble({ role, body }: { role: "owner" | "assistant"; body: string }) {
+  const mine = role === "owner";
+  return (
+    <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+      <div
+        data-assistant-role={role}
+        className={`max-w-[88%] min-w-0 rounded-2xl px-4 py-3 text-lg break-words whitespace-pre-wrap ${
+          mine
+            ? "bg-section-dark-fg text-section-dark"
+            : "border-2 border-border-dark text-section-dark-fg"
+        }`}
+      >
+        <span className="sr-only">{mine ? "You asked: " : "Answer: "}</span>
+        {body}
+      </div>
+    </li>
+  );
+}

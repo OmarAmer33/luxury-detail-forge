@@ -14,6 +14,183 @@ export type Database = {
   }
   public: {
     Tables: {
+      assistant_conversations: {
+        Row: {
+          channel: string
+          id: string
+          owner_id: string
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          id?: string
+          owner_id: string
+          started_at?: string
+        }
+        Update: {
+          channel?: string
+          id?: string
+          owner_id?: string
+          started_at?: string
+        }
+        Relationships: []
+      }
+      assistant_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          role: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_requests: {
+        Row: {
+          asked: string
+          closed_at: string | null
+          closed_note: string | null
+          conversation_id: string
+          created_at: string
+          id: string
+          message_id: string | null
+          noted_by: string
+          owner_id: string
+          state: string
+          summary: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          asked: string
+          closed_at?: string | null
+          closed_note?: string | null
+          conversation_id: string
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          noted_by: string
+          owner_id: string
+          state?: string
+          summary?: string | null
+        }
+        Update: {
+          asked?: string
+          closed_at?: string | null
+          closed_note?: string | null
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          noted_by?: string
+          owner_id?: string
+          state?: string
+          summary?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_requests_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_tool_calls: {
+        Row: {
+          arguments: NonNullable<Json>
+          conversation_id: string
+          created_at: string
+          duration_ms: number
+          error: string | null
+          id: string
+          message_id: string | null
+          outcome: string
+          owner_id: string
+          permission: string
+          result: Json | null
+          tool: string
+        }
+        ComputedFields: never
+        Insert: {
+          arguments?: NonNullable<Json>
+          conversation_id: string
+          created_at?: string
+          duration_ms: number
+          error?: string | null
+          id?: string
+          message_id?: string | null
+          outcome: string
+          owner_id: string
+          permission: string
+          result?: Json | null
+          tool: string
+        }
+        Update: {
+          arguments?: NonNullable<Json>
+          conversation_id?: string
+          created_at?: string
+          duration_ms?: number
+          error?: string | null
+          id?: string
+          message_id?: string | null
+          outcome?: string
+          owner_id?: string
+          permission?: string
+          result?: Json | null
+          tool?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_tool_calls_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_tool_calls_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_submissions: {
         Row: {
           condition: string
