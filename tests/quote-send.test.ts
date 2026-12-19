@@ -1,0 +1,412 @@
+// The one path a quote can leave by, and the one path an assistant text can
+// leave by. Offline: Wave is a stand-in, the network is a stand-in, and the
+// database is a stand-in. Nothing here reaches Wave or a message provider.
+import { afterEach, describe, expect, mock, test } from "bun:test";
+
+const noted: Record<string, unknown>[] = [];
+const activity: Record<string, unknown>[] = [];
+mock.module("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    rpc: (_fn: string, args: Record<string, unknown>) => ({
+      abortSignal: async () => {
+        noted.push(args);
+        return { error: null };
+      },
+    }),
+  },
+}));
+
+import { buildDraftLines, quoteHash, STATE_TAX_ID, type MapRow } from "../src/lib/owner/quotes";
+import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
+import { sendQuote, type QuoteWave } from "../src/server/owner/quote-send.server";
+import { mintSendToken, type TokenStore } from "../src/server/owner/quote-token.server";
+import { WAVE_BUSINESS_ID } from "../src/server/owner/wave.server";
+import { liveSends } from "../src/server/assistant/writes.server";
+
+const ids = Object.keys(CATALOG_SNAPSHOT);
+const MAP: MapRow[] = [
+  {
+    service: "Full Detail",
+    size: "car",
+    pricing_mode: "auto",
+    wave_product_id: ids[0]!,
+    label: null,
+  },
+  {
+    service: "Ceramic Coating",
+    size: "car",
+    pricing_mode: "manual",
+    wave_product_id: null,
+    label: "Ceramic coating",
+  },
+];
+const LIVE = { flag: "true", host: "topeliteauto.com" };
+const EMAIL = "maria@example.com";
+
+function tokens(): TokenStore & { used: Set<string> } {
+  const rows = new Map<string, { ownerId: string; quoteHash: string }>();
+  const used = new Set<string>();
+  let n = 0;
+  return {
+    used,
+    async insert(r) {
+      const id = `t${++n}`;
+      rows.set(id, r);
+      return id;
+    },
+    async consume({ id, ownerId, quoteHash: h }) {
+      const r = rows.get(id);
+      if (!r || used.has(id) || r.ownerId !== ownerId || r.quoteHash !== h) return false;
+      used.add(id);
+      return true;
+    },
+  };
+}
+
+type Step = "ok" | "refused" | "unclear";
+function wave(
+  over: {
+    customer?: string | null;
+    read?: "down";
+    create?: Step;
+    write?: Step;
+    email?: Awaited<ReturnType<QuoteWave["email"]>>;
+    remove?: Step;
+  } = {},
+): QuoteWave & { log: string[]; inputs: Record<string, unknown>[] } {
+  const log: string[] = [];
+  const inputs: Record<string, unknown>[] = [];
+  const answer = <T>(step: Step | undefined, data: T) =>
+    step === "refused"
+      ? ({ kind: "refused", reason: "Wave turned it down (400)." } as const)
+      : step === "unclear"
+        ? ({ kind: "unclear", reason: "No answer from Wave" } as const)
+        : ({ kind: "ok", data } as const);
+  return {
+    log,
+    inputs,
+    async findCustomer(email) {
+      log.push(`find ${email}`);
+      if (over.read === "down") throw new Error("down");
+      return over.customer === undefined ? "cust-1" : over.customer;
+    },
+    async change<T>(document: string, variables: Record<string, unknown>) {
+      const name = /\{ (\w+)\(/.exec(document)?.[1] ?? "?";
+      log.push(name);
+      inputs.push(variables["input"] as Record<string, unknown>);
+      if (name === "customerCreate")
+        return answer(over.create, {
+          customerCreate: { didSucceed: true, inputErrors: null, customer: { id: "cust-new" } },
+        }) as never as { kind: "ok"; data: T };
+      if (name === "estimateCreate")
+        return answer(over.write, {
+          estimateCreate: {
+            didSucceed: true,
+            inputErrors: null,
+            estimate: { id: "est-9", estimateNumber: "109" },
+          },
+        }) as never as { kind: "ok"; data: T };
+      return answer(over.remove, { estimateDelete: { didSucceed: true } }) as never as {
+        kind: "ok";
+        data: T;
+      };
+    },
+    async email(estimateId, to) {
+      log.push(`email ${estimateId} ${to}`);
+      return over.email ?? "sent";
+    },
+  };
+}
+
+async function ready(service = "Full Detail", email = EMAIL) {
+  const store = tokens();
+  const lines = buildDraftLines(service, "car", MAP);
+  const token = await mintSendToken(store, "owner-1", await quoteHash(lines, email));
+  return { store, ownerId: "owner-1", token, lines, email, customerName: "Maria Lopez", holds: [] };
+}
+
+afterEach(() => {
+  delete process.env["SEND_ALLOWLIST"];
+  noted.length = 0;
+  activity.length = 0;
+});
+
+describe("sending a quote through Wave", () => {
+  test("the whole path, in order: find the customer, write a draft with no deposit, then Wave emails it", async () => {
+    const w = wave();
+    const input = await ready();
+    const out = await sendQuote({ ...input, ...LIVE, wave: w });
+    expect(out).toEqual({ sent: true, estimateId: "est-9", number: "109" });
+    expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", `email est-9 ${EMAIL}`]);
+    const line = input.lines[0]!;
+    expect(w.inputs[0]).toEqual({
+      businessId: WAVE_BUSINESS_ID,
+      customerId: "cust-1",
+      status: "DRAFT",
+      depositStatus: "DISABLED",
+      items: [
+        {
+          productId: line.productId,
+          quantity: "1",
+          unitPrice: (line.unitCents! / 100).toFixed(2),
+          taxes: line.taxId ? [{ salesTaxId: STATE_TAX_ID }] : [],
+        },
+      ],
+    });
+    // The price is the price list's, to the cent.
+    expect((w.inputs[0]!["items"] as { unitPrice: string }[])[0]!.unitPrice).toBe(
+      Number(CATALOG_SNAPSHOT[ids[0]!]!.unitPrice.replace(/,/g, "")).toFixed(2),
+    );
+  });
+
+  test("someone not in Wave is added first, with their name and address and nothing else", async () => {
+    const w = wave({ customer: null });
+    const out = await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+    expect(out.sent).toBe(true);
+    expect(w.log).toEqual([
+      `find ${EMAIL}`,
+      "customerCreate",
+      "estimateCreate",
+      `email est-9 ${EMAIL}`,
+    ]);
+    expect(w.inputs[0]).toEqual({
+      businessId: WAVE_BUSINESS_ID,
+      name: "Maria Lopez",
+      email: EMAIL,
+    });
+    expect(w.inputs[1]!["customerId"]).toBe("cust-new");
+  });
+
+  test("off, blocked or held back: Wave is not touched and the token is not used up", async () => {
+    const w = wave();
+    const input = await ready();
+    for (const env of [
+      { flag: undefined, host: "topeliteauto.com" },
+      { flag: "true", host: "id-preview--x.lovable.app" },
+      { flag: "true", host: "localhost" },
+      { flag: "TRUE", host: "topeliteauto.com" },
+    ])
+      expect(await sendQuote({ ...input, ...env, wave: w })).toEqual({
+        sent: false,
+        reason: "disabled",
+      });
+    // A line with no price, and a line he typed himself: neither is from the price list.
+    const unpriced = await ready("Ceramic Coating");
+    expect(await sendQuote({ ...unpriced, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    const typed = { ...input, lines: input.lines.map((l) => ({ ...l, source: "owner" as const })) };
+    expect(await sendQuote({ ...typed, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    const noProduct = { ...input, lines: input.lines.map((l) => ({ ...l, productId: null })) };
+    expect(await sendQuote({ ...noProduct, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    const otherTax = {
+      ...input,
+      lines: input.lines.map((l) => ({ ...l, taxId: "some-card-fee" })),
+    };
+    expect(await sendQuote({ ...otherTax, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    const held = {
+      ...input,
+      holds: [{ name: "Full Detail", matchWords: [], reason: "x", onHold: true, changedAt: "" }],
+    };
+    // The line's own name is the product's, so the hold is matched on it.
+    const heldLines = { ...held, lines: held.lines.map((l) => ({ ...l, name: "Full Detail" })) };
+    expect(await sendQuote({ ...heldLines, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    // The test list, with this address not on it.
+    process.env["SEND_ALLOWLIST"] = "owner@example.com";
+    expect(await sendQuote({ ...input, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "held_back",
+    });
+    expect(noted).toHaveLength(1);
+    expect(noted[0]).toMatchObject({
+      p_kind: "quote",
+      p_destination: EMAIL,
+      p_reason: "not_listed",
+    });
+    expect(w.log).toEqual([]);
+    expect(input.store.used.size).toBe(0);
+  });
+
+  test("a token is for one owner, one exact quote, once", async () => {
+    const w = wave();
+    const input = await ready();
+    expect(await sendQuote({ ...input, ...LIVE, ownerId: "someone-else", wave: w })).toEqual({
+      sent: false,
+      reason: "bad_token",
+    });
+    expect(await sendQuote({ ...input, ...LIVE, email: "other@example.com", wave: w })).toEqual({
+      sent: false,
+      reason: "bad_token",
+    });
+    const dearer = {
+      ...input,
+      lines: input.lines.map((l) => ({ ...l, unitCents: (l.unitCents ?? 0) + 1 })),
+    };
+    expect(await sendQuote({ ...dearer, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "bad_token",
+    });
+    expect(w.log).toEqual([]);
+    expect((await sendQuote({ ...input, ...LIVE, wave: w })).sent).toBe(true);
+    expect(await sendQuote({ ...input, ...LIVE, wave: wave() })).toEqual({
+      sent: false,
+      reason: "bad_token",
+    });
+  });
+
+  test("an unclear answer is unsure, nothing further is tried, and he is told what may be left", async () => {
+    const a = wave({ write: "unclear" });
+    const first = await sendQuote({ ...(await ready()), ...LIVE, wave: a });
+    expect(first).toMatchObject({ sent: false, reason: "unsure" });
+    expect(JSON.stringify(first)).toContain("An unsent quote may be sitting in Wave");
+    expect(a.log).toEqual([`find ${EMAIL}`, "estimateCreate"]);
+    const b = wave({ email: "unclear" });
+    const second = await sendQuote({ ...(await ready()), ...LIVE, wave: b });
+    expect(second).toMatchObject({ sent: false, reason: "unsure" });
+    expect(JSON.stringify(second)).toContain("may or may not have been emailed");
+    // Not deleted: it may be in the customer's inbox.
+    expect(b.log).toEqual([`find ${EMAIL}`, "estimateCreate", `email est-9 ${EMAIL}`]);
+    const c = wave({ customer: null, create: "unclear" });
+    const third = await sendQuote({ ...(await ready()), ...LIVE, wave: c });
+    expect(third).toMatchObject({ sent: false, reason: "unsure" });
+    expect(c.log).toEqual([`find ${EMAIL}`, "customerCreate"]);
+  });
+
+  test("written but not emailed: the unsent quote is taken out again, or he is told it is sitting there", async () => {
+    const a = wave({ email: "failed" });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: a })).toEqual({
+      sent: false,
+      reason: "failed",
+      detail: "The unsent quote was taken out of Wave again.",
+    });
+    expect(a.log.at(-1)).toBe("estimateDelete");
+    expect(a.inputs.at(-1)).toEqual({ estimateId: "est-9" });
+    const b = wave({ email: "held_back", remove: "refused" });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: b })).toEqual({
+      sent: false,
+      reason: "held_back",
+      detail: "An unsent quote 109 is sitting in Wave. Delete it there.",
+    });
+  });
+
+  test("Wave refusing or unreadable changes nothing and is said plainly", async () => {
+    const a = wave({ read: "down" });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: a })).toEqual({
+      sent: false,
+      reason: "failed",
+      detail: "Wave couldn't be read. Nothing was changed.",
+    });
+    const b = wave({ write: "refused" });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: b })).toMatchObject({
+      sent: false,
+      reason: "failed",
+    });
+    expect(b.log).toEqual([`find ${EMAIL}`, "estimateCreate"]);
+  });
+});
+
+describe("an assistant text leaves through the gate, or not at all", () => {
+  const realFetch = globalThis.fetch;
+  const net = (status = 200) => {
+    const calls: { url: string; body: unknown }[] = [];
+    globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+      return new Response("{}", { status });
+    }) as unknown as typeof fetch;
+    return calls;
+  };
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+  const admin = {
+    from: (table: string) => ({
+      insert: async (row: Record<string, unknown>) => {
+        activity.push({ table, ...row });
+        return { error: null };
+      },
+    }),
+  };
+  const env = (over: Partial<Parameters<typeof liveSends>[0]> = {}) =>
+    liveSends({
+      ownerId: "owner-1",
+      token: () => "dash-token",
+      repliesFlag: "true",
+      quotesFlag: "true",
+      host: "topeliteauto.com",
+      admin,
+      ...over,
+    });
+  const M = { contactId: "ct-1", phone: "(908) 555-0101", name: "Maria Lopez", body: "Hello." };
+
+  test("off everywhere but the live site with the switch on: no request is made", async () => {
+    const calls = net();
+    for (const over of [
+      { repliesFlag: undefined },
+      { host: "id-preview--x.lovable.app" },
+      { host: "localhost" },
+      { host: null },
+    ])
+      expect(await env(over).text(M)).toEqual({
+        state: "off",
+        why: "texting from here is switched off",
+      });
+    expect(calls).toEqual([]);
+    expect(activity).toEqual([]);
+  });
+
+  test("on the live site it is one request to the contact, and it goes in his sent record", async () => {
+    const calls = net();
+    expect(await env().text(M)).toEqual({ state: "sent" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toContain("/conversations/messages");
+    expect(calls[0]!.body).toEqual({ type: "SMS", contactId: "ct-1", message: "Hello." });
+    expect(activity).toEqual([
+      {
+        table: "owner_sent_activity",
+        owner_id: "owner-1",
+        kind: "reply",
+        recipient_name: "Maria Lopez",
+        recipient_detail: "(908) 555-0101",
+        body: "Hello.",
+      },
+    ]);
+  });
+
+  test("with the test list on, a number not on it is held back: no request, a refusal recorded, and never said as sent", async () => {
+    const calls = net();
+    process.env["SEND_ALLOWLIST"] = "+1 908 555 0999";
+    const out = await env().text(M);
+    expect(out.state).toBe("held");
+    expect(calls).toEqual([]);
+    expect(activity).toEqual([]);
+    expect(noted[0]).toMatchObject({ p_kind: "assistant_text", p_reason: "not_listed" });
+    // On the list, it goes, and the number was not looked up: the one request is the text itself.
+    process.env["SEND_ALLOWLIST"] = "9085550101";
+    expect(await env().text(M)).toEqual({ state: "sent" });
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a refusal by the message service, or no connection, is failed and not recorded as sent", async () => {
+    net(422);
+    expect((await env().text(M)).state).toBe("failed");
+    expect((await env({ token: () => undefined }).text(M)).state).toBe("failed");
+    expect(activity).toEqual([]);
+    globalThis.fetch = (async () => {
+      throw new Error("timeout");
+    }) as unknown as typeof fetch;
+    expect((await env().text(M)).state).toBe("unsure");
+  });
+});

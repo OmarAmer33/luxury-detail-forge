@@ -12,6 +12,9 @@
 // - a turn-down is never left as that: it is written down as a request
 import {
   CONFIRM_FRESH_MS,
+  FIGURE_IN_TEXT,
+  NOTHING_SENT,
+  claimsSent,
   HISTORY_MESSAGES,
   LEFT_AS_WAS,
   MAX_STEPS,
@@ -46,7 +49,7 @@ import {
 } from "./registry.server";
 import type { AssistantReads } from "./reads.server";
 import type { AssistantStore, HeldAction, OpenQuestion } from "./store.server";
-import type { ActWrites, CalendarWrites } from "./writes.server";
+import type { ActWrites, CalendarWrites, CustomerSends } from "./writes.server";
 
 export type BrainDeps = {
   model: ModelPort;
@@ -56,6 +59,8 @@ export type BrainDeps = {
   acts: ActWrites;
   /** Changes to a customer's appointment. Used only after his yes. */
   calendar: CalendarWrites;
+  /** Texts and quotes to customers. Used only after his yes. */
+  sends: CustomerSends;
   now?: () => number;
   tools?: readonly AnyTool[];
 };
@@ -103,7 +108,13 @@ export async function assistantTurn(
   const messageId = await store.saveMessage(conversationId, incoming.ownerId, "owner", said);
   const turn: ToolTurn = { conversationId, messageId, ownerId: incoming.ownerId };
 
-  const ports: ToolPorts = { now, reads, acts: deps.acts, calendar: deps.calendar };
+  const ports: ToolPorts = {
+    now,
+    reads,
+    acts: deps.acts,
+    calendar: deps.calendar,
+    sends: deps.sends,
+  };
   let noted = false;
   let lookups = 0;
   let asked = false;
@@ -185,6 +196,8 @@ export async function assistantTurn(
 
   let reply = "";
   const results: string[] = [];
+  /** What lookups returned. A held change's own preview is not in it: it only echoes what it was given. */
+  const facts: string[] = [];
   try {
     const history = await store.history(conversationId, HISTORY_MESSAGES);
     const items: ModelItem[] = history.map((m) => ({ kind: m.role, text: m.body }));
@@ -210,6 +223,7 @@ export async function assistantTurn(
           args = { unreadable: call.arguments.slice(0, 500) };
         }
         let output: unknown;
+        let echo = false;
         if (call.name === PASS_ON) {
           const what =
             args &&
@@ -266,10 +280,12 @@ export async function assistantTurn(
           output = done.forModel;
           did.push(...done.did);
           if (done.held) held.push(done.held);
+          echo = done.held !== undefined;
           if (done.never) neverReasons.push(done.never);
         }
         const asText = text(output);
         results.push(asText);
+        if (!echo) facts.push(asText);
         items.push({ kind: "call", id: call.id, name: call.name, arguments: call.arguments });
         items.push({ kind: "result", id: call.id, output: asText });
       }
@@ -287,6 +303,25 @@ export async function assistantTurn(
   // Something was held: he is asked once, for all of it, in the app's words.
   // The model's own wording is not used, so it cannot say a held change is done.
   if (held.length) {
+    // Words he gave for a customer carry only figures he said or a lookup returned.
+    if (held.some((h) => h.words && ungroundedAmounts(h.words, [...facts, said]).length)) {
+      try {
+        await store.recordToolCall({
+          ...turn,
+          tool: "reply_check",
+          permission: "unknown",
+          arguments: { words: held.map((h) => h.words ?? null) },
+          outcome: "refused",
+          result: null,
+          error: "A message for a customer carried an amount nobody gave.",
+          durationMs: 0,
+        });
+      } catch (e) {
+        console.error(`[assistant] ${new AuditError(e).message}`);
+        return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
+      }
+      return finish(withDid(FIGURE_IN_TEXT));
+    }
     try {
       await store.ask({ ...turn, actions: held });
     } catch (e) {
@@ -294,7 +329,19 @@ export async function assistantTurn(
       return finish(did.length ? stoppedAfter(did) : NO_RECORD);
     }
     asked = true;
-    return finish([...did, askOnce(held.map((h) => h.line))].join("\n\n"));
+    const footers = held.flatMap((h) => {
+      const tool = tools.find((t) => t.name === h.tool);
+      return tool?.permission === "confirm" ? [tool.footer] : [];
+    });
+    return finish(
+      [
+        ...did,
+        askOnce(
+          held.map((h) => h.line),
+          footers,
+        ),
+      ].join("\n\n"),
+    );
   }
 
   // A never tool has no executable path and its reason is the answer, even
@@ -326,6 +373,27 @@ export async function assistantTurn(
       return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
     }
     return finish(withDid(NO_FIGURE));
+  }
+
+  // Nothing is sent in a turn the model answers: a send runs only on his yes,
+  // above, and is reported in the app's words. So "I sent it" here is untrue.
+  if (claimsSent(reply)) {
+    try {
+      await store.recordToolCall({
+        ...turn,
+        tool: "reply_check",
+        permission: "unknown",
+        arguments: { draft: reply },
+        outcome: "refused",
+        result: null,
+        error: "Said something was sent when nothing was.",
+        durationMs: 0,
+      });
+    } catch (e) {
+      console.error(`[assistant] ${new AuditError(e).message}`);
+      return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
+    }
+    return finish(withDid(NOTHING_SENT));
   }
 
   // Never "I can't" and nothing more: if it turned him down without noting it, the code notes it.

@@ -183,6 +183,13 @@
       "when": 1797706624174,
       "tag": "0025_assistant_record_privileges_explicit",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797712436904,
+      "tag": "0026_assistant_sends",
+      "breakpoints": true
     }
   ]
 }

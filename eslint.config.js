@@ -49,7 +49,8 @@ export default tseslint.config(
           patterns: [
             {
               group: ["**/quote-send.server", "**/quote-send.server.*"],
-              message: "Nothing may import the quote send module (see AGENTS.md).",
+              message:
+                "Only src/server/assistant/writes.server.ts may import the quote send module (see AGENTS.md).",
             },
             {
               group: ["**/wave-write.server", "**/wave-write.server.*"],
@@ -107,7 +108,8 @@ export default tseslint.config(
             },
             {
               group: ["**/quote-send.server", "**/quote-send.server.*"],
-              message: "Nothing may import the quote send module (see AGENTS.md).",
+              message:
+                "Only src/server/assistant/writes.server.ts may import the quote send module (see AGENTS.md).",
             },
             {
               group: ["**/wave-write.server", "**/wave-write.server.*"],
@@ -280,6 +282,38 @@ export default tseslint.config(
   // public endpoints alone (booking, and request-a-quote for work that can't be
   // put in a slot); the owner app's is read in crm-token.server.ts alone.
   // tests/owner-crm-token.test.ts holds the same rule without ESLint.
+  {
+    // The one permitted importer of the quote send module: the assistant's
+    // confirm bridge, which runs it only after the owner's recorded yes.
+    // Every other restriction still holds for it.
+    files: ["src/server/assistant/writes.server.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [{ name: "server-only", message: "Use *.server.ts instead." }],
+          patterns: [
+            {
+              group: [
+                "**/send-booking-email",
+                "**/send-booking-email.*",
+                "**/booking-rules",
+                "**/booking-rules.*",
+                "**/wave-write.server",
+                "**/wave-write.server.*",
+                "**/inbox-send.server",
+                "**/inbox-send.server.*",
+                "**/customer-sms.server",
+                "**/customer-sms.server.*",
+              ],
+              message:
+                "The assistant's send bridge may reach the send gate and the quote send module, and no other send, payment or booking path.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [

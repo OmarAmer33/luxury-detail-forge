@@ -660,7 +660,10 @@ describe("what it is told on every message", () => {
   });
 
   test("it is told what it may do, and that it must never say I can't and stop", () => {
-    expect(rules).toContain("You never send anything to a customer.");
+    expect(rules).toContain("nothing goes until he says yes to the app's question");
+    expect(rules).toContain("Never say something was sent");
+    expect(rules).toContain("never take one he says aloud for a quote");
+    expect(rules).not.toContain("You never send anything to a customer.");
     expect(rules).toContain("never say something was changed unless a tool said done");
     expect(rules).toContain(`Never answer "I can't do that"`);
   });

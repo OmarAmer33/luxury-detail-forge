@@ -302,6 +302,69 @@ export type Database = {
           },
         ]
       }
+      assistant_sends: {
+        Row: {
+          basis: string | null
+          body: string
+          channel: string
+          conversation_id: string
+          created_at: string
+          finished_at: string | null
+          id: string
+          kind: string
+          message_id: string | null
+          outcome: string
+          owner_id: string
+          reason: string | null
+          recipient: string
+          recipient_name: string
+          wave_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          basis?: string | null
+          body: string
+          channel: string
+          conversation_id: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          kind: string
+          message_id?: string | null
+          outcome?: string
+          owner_id: string
+          reason?: string | null
+          recipient: string
+          recipient_name: string
+          wave_id?: string | null
+        }
+        Update: {
+          basis?: string | null
+          body?: string
+          channel?: string
+          conversation_id?: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          message_id?: string | null
+          outcome?: string
+          owner_id?: string
+          reason?: string | null
+          recipient?: string
+          recipient_name?: string
+          wave_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_sends_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assistant_tool_calls: {
         Row: {
           arguments: NonNullable<Json>

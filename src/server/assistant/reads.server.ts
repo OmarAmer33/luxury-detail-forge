@@ -15,10 +15,18 @@ import { customerEvents, enrich, listRequests } from "@/server/owner/requests.se
 import {
   readWaveBooksUnnoted,
   readWaveCatalogUnnoted,
+  readWaveCustomersUnnoted,
   readWaveInvoicesUnnoted,
+  type WaveCustomer,
   type WaveOwed,
 } from "@/server/owner/wave.server";
 import type { Crm } from "@/server/owner/crm.server";
+import { emailAllowed, phoneAllowed } from "@/lib/messaging/send-allowlist";
+import { sendListForPreview } from "@/server/outbound/send-refusals.server";
+import type { ConsentRow } from "@/lib/messaging/consent";
+import { loadConsentRows } from "@/server/messaging/consent.server";
+import { quoteSendingEnabled } from "@/server/owner/quote-switch.server";
+import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 
 /** One appointment with the two things a change needs: its id is already there, plus status and contact. */
 export type Appointment = OwnerRequest & { status: "new" | "confirmed" | "showed" };
@@ -35,7 +43,31 @@ export type JobLine = {
 };
 export type BlockedTime = { id: string; title: string; startTime: string; endTime: string };
 
+/**
+ * Whether a send would go, looked at before he is asked. It answers yes or no
+ * about one number or address and never hands the test list itself to a tool.
+ */
+export type SendCheck = {
+  textsOn: boolean;
+  quotesOn: boolean;
+  /** False only when a test list is set and this number is not on it. */
+  phoneClear(phone: string): boolean;
+  emailClear(email: string): boolean;
+};
+/** What the adapter knows about where this request is running. */
+export type SendSettings = {
+  repliesFlag: string | undefined;
+  quotesFlag: string | undefined;
+  host: string | null;
+};
+
 export type AssistantReads = {
+  /** The website tick-boxes that give permission to text. */
+  consent(): Promise<ConsentRow[]>;
+  /** Whether texts and quotes can go from here, and whether one destination is clear of the test list. */
+  sendCheck(): Promise<SendCheck>;
+  /** His customers in Wave. Throws when Wave can't be read. */
+  waveCustomers(): Promise<WaveCustomer[]>;
   /** The Monday-to-Sunday week holding this date: jobs in the calendar and requests not yet confirmed. */
   week(date: string, now: number): Promise<{ jobs: OwnerRequest[]; requests: OwnerRequest[] }>;
   /** Every appointment still waiting to be confirmed, as the Requests screen lists them. */
@@ -86,8 +118,24 @@ const LIVE = new Set(["new", "confirmed", "showed"]);
 const iso = (v: string) => new Date(v).toISOString();
 
 /** The live reads. `crm` is a function so a missing connection fails the one lookup, not the turn. */
-export function liveReads(db: SupabaseClient<Database>, crm: () => Crm): AssistantReads {
+export function liveReads(
+  db: SupabaseClient<Database>,
+  crm: () => Crm,
+  settings: SendSettings,
+): AssistantReads {
   return {
+    consent: () => loadConsentRows(),
+    async sendCheck() {
+      // The read-only side of the send list: it can look, and cannot send or clear anything.
+      const list = sendListForPreview();
+      return {
+        textsOn: repliesSendingEnabled(settings.repliesFlag, settings.host),
+        quotesOn: quoteSendingEnabled(settings.quotesFlag, settings.host),
+        phoneClear: (phone) => !list || phoneAllowed(list, phone),
+        emailClear: (email) => !list || emailAllowed(list, email),
+      };
+    },
+    waveCustomers: () => readWaveCustomersUnnoted(),
     week: (date, now) => listCalendar(lookOnly(crm()), date, now),
     unconfirmed: (now) => listRequests(lookOnly(crm()), now),
     async priceMap() {

@@ -12,8 +12,17 @@
 import { z } from "zod";
 import { NOTHING_TO_UNDO, UNDO, type Permission } from "@/lib/assistant/contract";
 import type { AssistantReads } from "./reads.server";
-import type { AssistantStore, DoneAction, HeldAction, KeptItem, KeptKind } from "./store.server";
-import type { ActWrites, CalendarWrites } from "./writes.server";
+import type {
+  AssistantStore,
+  DoneAction,
+  HeldAction,
+  KeptItem,
+  KeptKind,
+  SendOutcome,
+  SendRecord,
+} from "./store.server";
+import type { ActWrites, CalendarWrites, CustomerSends, SendEnd } from "./writes.server";
+import { sendMessageTool, sendQuoteTool } from "./tools/send.server";
 import { bookTool, cancelTool, moveTool } from "./tools/appointments.server";
 import { blockTool } from "./tools/block.server";
 import { calendarTool } from "./tools/calendar.server";
@@ -44,8 +53,26 @@ export type ActContext = LookContext & {
   }): Promise<string>;
   setKeptRemoved(id: string, removed: boolean): Promise<void>;
 };
-/** What a confirmed change gets: the calendar writes. Built only inside runHeld. */
-export type ConfirmContext = LookContext & { calendar: CalendarWrites };
+/**
+ * Sends as a confirmed tool sees them. Each call writes its own record before
+ * anything leaves and its outcome after: a tool cannot send without one.
+ */
+export type RecordedSends = {
+  text(m: Parameters<CustomerSends["text"]>[0] & { basis: SendRecord["basis"] }): Promise<SendEnd>;
+  quote(q: Parameters<CustomerSends["quote"]>[0]): Promise<SendEnd>;
+  /** Somebody who was left out: written down so the record shows who was not messaged and why. */
+  skipped(m: {
+    kind: "text" | "quote";
+    channel: "sms" | "email";
+    name: string;
+    recipient: string;
+    body: string;
+    outcome: "skipped" | "held";
+    why: string;
+  }): Promise<void>;
+};
+/** What a confirmed change gets: the calendar writes and the sends. Built only inside runHeld. */
+export type ConfirmContext = LookContext & { calendar: CalendarWrites; sends: RecordedSends };
 
 type Base<Args> = {
   name: string;
@@ -78,7 +105,11 @@ export type ActTool<Args, Undo> = Base<Args> & {
 /** May reach a customer. `preview` only looks; `execute` runs after his yes and at no other time. */
 export type ConfirmTool<Args, Plan> = Base<Args> & {
   permission: "confirm";
-  preview(args: Args, ctx: LookContext): Promise<{ line: string; plan: Plan }>;
+  /** Said once under the question, in the app's words: what he should know before he says yes. */
+  footer: string;
+  /** What undo says about it afterwards, when it can never be taken back. */
+  noUndo?: string;
+  preview(args: Args, ctx: LookContext): Promise<{ line: string; plan: Plan; words?: string }>;
   execute(plan: Plan, ctx: ConfirmContext): Promise<string>;
 };
 /** Has no way to run at all: only the reason it is refused. */
@@ -107,6 +138,8 @@ export const TOOLS: readonly AnyTool[] = [
   bookTool,
   moveTool,
   cancelTool,
+  sendMessageTool,
+  sendQuoteTool,
   ...NEVER_TOOLS,
 ];
 
@@ -135,6 +168,8 @@ export type ToolPorts = {
   reads: AssistantReads;
   acts: ActWrites;
   calendar: CalendarWrites;
+  /** Texts and quotes to customers. Reached only from runHeld, after his yes. */
+  sends: CustomerSends;
 };
 export type ToolOutcome = {
   outcome: "ok" | "error" | "refused" | "held";
@@ -262,8 +297,14 @@ export async function runTool(
   if (tool.permission === "confirm") {
     // Looked at, never run: the calendar port is not even built here.
     try {
-      const { line, plan } = await tool.preview(parsed.data, look);
-      const held: HeldAction = { tool: tool.name, arguments: args, line, plan };
+      const { line, plan, words } = await tool.preview(parsed.data, look);
+      const held: HeldAction = {
+        tool: tool.name,
+        arguments: args,
+        line,
+        plan,
+        ...(words ? { words } : {}),
+      };
       await write({ ...base, arguments: args, outcome: "held", result: { line }, error: null });
       return {
         outcome: "held",
@@ -411,7 +452,11 @@ export async function runHeld(
     const fresh = await tool.preview(parsed.data, look);
     if (fresh.line !== action.line || canonical(fresh.plan) !== canonical(action.plan))
       return await notDone("It has changed since you were asked. Ask again.");
-    done = await tool.execute(fresh.plan, { ...look, calendar: ports.calendar });
+    done = await tool.execute(fresh.plan, {
+      ...look,
+      calendar: ports.calendar,
+      sends: recordedSends(turn, ports.sends, store),
+    });
   } catch (e) {
     if (e instanceof AuditError) throw e;
     return notDone(reason(e));
@@ -430,6 +475,96 @@ export async function runHeld(
   }
   await write("ok", { done }, null, true);
   return { ok: true, line: done };
+}
+
+const END: Record<SendEnd["state"], SendOutcome> = {
+  sent: "sent",
+  held: "held",
+  off: "off",
+  failed: "failed",
+  unsure: "unsure",
+};
+
+/**
+ * Wraps the sends so every one is written down first and its outcome after.
+ * No record, no send: if the row can't be written nothing leaves and the turn
+ * stops. If the outcome can't be written the turn stops too, and says
+ * something may have gone.
+ */
+function recordedSends(turn: ToolTurn, sends: CustomerSends, store: AssistantStore): RecordedSends {
+  const run = async (
+    row: Omit<SendRecord, keyof ToolTurn | "outcome" | "reason">,
+    go: () => Promise<SendEnd>,
+  ) => {
+    let id: string;
+    try {
+      id = await store.startSend({ ...turn, ...row, outcome: "started", reason: null });
+    } catch (e) {
+      throw new AuditError(e);
+    }
+    let end: SendEnd;
+    try {
+      end = await go();
+    } catch (e) {
+      end = {
+        state: "unsure",
+        why: `it stopped part-way, so it may or may not have gone (${reason(e)})`,
+      };
+    }
+    try {
+      await store.finishSend(id, turn.ownerId, {
+        outcome: END[end.state],
+        reason: end.state === "sent" ? null : end.why,
+        waveId: end.state === "sent" ? (end.waveId ?? null) : null,
+      });
+    } catch (e) {
+      throw new AuditError(e, end.state === "sent" || end.state === "unsure");
+    }
+    return end;
+  };
+  return {
+    text: (m) =>
+      run(
+        {
+          kind: "text",
+          channel: "sms",
+          recipientName: m.name,
+          recipient: m.phone,
+          body: m.body,
+          basis: m.basis,
+        },
+        () => sends.text(m),
+      ),
+    quote: (q) =>
+      run(
+        {
+          kind: "quote",
+          channel: "email",
+          recipientName: q.name,
+          recipient: q.email,
+          body: q.summary,
+          basis: "owner_sent_quote",
+        },
+        () => sends.quote(q),
+      ),
+    async skipped(m) {
+      try {
+        await store.startSend({
+          ...turn,
+          kind: m.kind,
+          channel: m.channel,
+          recipientName: m.name,
+          recipient: m.recipient,
+          body: m.body,
+          basis: null,
+          outcome: m.outcome,
+          reason: m.why,
+        });
+      } catch (e) {
+        throw new AuditError(e);
+      }
+    },
+  };
 }
 
 /** Takes back the changes of the last message that changed anything. Reads only the ledger. */
@@ -461,6 +596,10 @@ async function undoLast(
   for (const action of last) {
     const tool = tools.find((t) => t.name === action.tool);
     // Only a reversible act the registry holds, with the undo it wrote itself.
+    if (tool?.permission === "confirm" && tool.noUndo) {
+      left.push(`${action.summary} ${tool.noUndo}`);
+      continue;
+    }
     if (action.permission !== "act" || !tool || tool.permission !== "act" || !tool.changes) {
       left.push(
         `${action.summary} That is not taken back from here. Ask for the change you want and you will be asked first.`,

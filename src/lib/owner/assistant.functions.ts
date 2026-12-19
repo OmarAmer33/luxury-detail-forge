@@ -2,6 +2,7 @@
 // assistant's brain. It proves who is asking, hands the brain a plain
 // AssistantIncoming, and returns the reply. Nothing about the brain is here.
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner, crmFromEnv } from "@/server/owner/guard.server";
@@ -10,7 +11,8 @@ import { assistantTurn } from "@/server/assistant/brain.server";
 import { gatewayModel } from "@/server/assistant/model.server";
 import { liveReads } from "@/server/assistant/reads.server";
 import { dbStore } from "@/server/assistant/store.server";
-import { liveActs, liveCalendar } from "@/server/assistant/writes.server";
+import { liveActs, liveCalendar, liveSends } from "@/server/assistant/writes.server";
+import { dashboardToken } from "@/server/owner/crm-token.server";
 
 export const APP_CHAT = "app_chat";
 /** A conversation left longer than this is not reopened; the next message starts a new one. */
@@ -48,6 +50,15 @@ export const ownerAssistantSay = createServerFn({ method: "POST" })
     // The owner is checked above. Only the server can write the action and
     // confirmation ledger: a browser must never be able to invent an undo.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Where this request is running decides whether anything can be sent at all.
+    let host: string | null = null;
+    try {
+      host = new URL(getRequest().url).hostname;
+    } catch {
+      host = null;
+    }
+    const repliesFlag = process.env["REPLIES_SEND_ENABLED"];
+    const quotesFlag = process.env["QUOTES_SEND_ENABLED"];
     try {
       const reply = await assistantTurn(
         {
@@ -59,9 +70,21 @@ export const ownerAssistantSay = createServerFn({ method: "POST" })
         {
           model: gatewayModel,
           store: dbStore(supabaseAdmin, context.userId),
-          reads: liveReads(context.supabase, crmFromEnv),
+          reads: liveReads(context.supabase, crmFromEnv, {
+            repliesFlag,
+            quotesFlag,
+            host,
+          }),
           acts: liveActs(context.supabase, crmFromEnv),
           calendar: liveCalendar(crmFromEnv),
+          sends: liveSends({
+            ownerId: context.userId,
+            token: dashboardToken,
+            repliesFlag,
+            quotesFlag,
+            host,
+            admin: supabaseAdmin,
+          }),
         },
       );
       return { ok: true, reply };

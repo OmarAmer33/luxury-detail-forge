@@ -104,6 +104,7 @@ import {
   type GateEnv,
   type RefusalRecord,
   type SmsPass,
+  sendWaveEstimate,
 } from "../src/server/outbound/send-gate.server";
 import { sendOwnerBookingSms } from "../src/server/booking/owner-sms.server";
 // eslint-disable-next-line no-restricted-imports -- the gate's own test of every send path
@@ -939,8 +940,61 @@ describe("nothing reaches a message provider except through the gate", () => {
     expect(holding(/twilio|sendgrid|mailgun|postmark|api\.mailchannels|smtp:\/\//i)).toEqual([]);
   });
 
-  test("Wave's own send mutations are not used anywhere yet; when they are, it is in the gate", () => {
-    expect(holding(/\b(estimate|invoice)Send\b/).filter((f) => f !== GATE)).toEqual([]);
+  test("Wave's own send mutations are named in the gate and nowhere else, and only the quote one is used", () => {
+    expect(holding(/\b(estimate|invoice)Send\b/)).toEqual([GATE]);
+    const gate = readFileSync(join(ROOT, GATE), "utf8");
+    expect(gate).not.toMatch(/invoiceSend|ReceiptSend|AcceptanceCustomerEmail/);
+    // Wave emails a quote only after the same list check as every other email.
+    const fn = gate.slice(
+      gate.indexOf("export async function sendWaveEstimate"),
+      gate.indexOf("The shop app's sign-in email"),
+    );
+    expect(fn.indexOf("clearEmail(")).toBeGreaterThan(-1);
+    expect(fn.indexOf("if (cleared.refused) return cleared;")).toBeLessThan(fn.indexOf("WAVE_URL"));
+    expect(holding(/sendWaveEstimate/)).toEqual([GATE, "src/server/owner/quote-send.server.ts"]);
+  });
+
+  test("a quote to an address off the list is refused before Wave is called at all", async () => {
+    let calls = 0;
+    const out = await sendWaveEstimate(
+      {
+        kind: "quote",
+        estimateId: "e1",
+        to: "stranger@example.com",
+        lovableKey: "k",
+        connectionKey: "c",
+        timeoutMs: 1000,
+        fetch: (async () => {
+          calls++;
+          return new Response("{}");
+        }) as unknown as typeof fetch,
+      },
+      { allowlist: "owner@example.com", record: async () => {} },
+    );
+    expect(out).toMatchObject({ refused: true, reason: "not_listed" });
+    expect(calls).toBe(0);
+    const ok = await sendWaveEstimate(
+      {
+        kind: "quote",
+        estimateId: "e1",
+        to: "Owner@Example.com",
+        lovableKey: "k",
+        connectionKey: "c",
+        timeoutMs: 1000,
+        fetch: (async (_url: unknown, init?: RequestInit) => {
+          calls++;
+          expect(JSON.parse(String(init?.body)).variables.input).toEqual({
+            estimateId: "e1",
+            to: ["Owner@Example.com"],
+            attachPDF: true,
+          });
+          return new Response("{}");
+        }) as unknown as typeof fetch,
+      },
+      { allowlist: "owner@example.com", record: async () => {} },
+    );
+    expect(ok).toBeInstanceOf(Response);
+    expect(calls).toBe(1);
   });
 
   test("exactly these files send through the gate; a new one must be added here on purpose", () => {
@@ -951,6 +1005,8 @@ describe("nothing reaches a message provider except through the gate", () => {
       .sort();
     expect(users).toEqual([
       "src/routes/api/public/send-booking-email.ts",
+      // The assistant's texts and quotes, each only after the owner's recorded yes.
+      "src/server/assistant/writes.server.ts",
       "src/server/booking/owner-sms.server.ts",
       "src/server/booking/quote-request.server.ts",
       "src/server/messaging/customer-sms.server.ts",
@@ -971,6 +1027,8 @@ describe("nothing reaches a message provider except through the gate", () => {
     expect(vouching).toEqual([
       // The number the CRM saved for the contact, or what the customer typed.
       "src/routes/api/public/send-booking-email.ts",
+      // The contact read again in the same run, after his yes (the question is re-checked first).
+      "src/server/assistant/writes.server.ts",
       // The shop's own number, from OWNER_SMS_NUMBER.
       "src/server/booking/owner-sms.server.ts",
       // Passes on what its caller gave it.

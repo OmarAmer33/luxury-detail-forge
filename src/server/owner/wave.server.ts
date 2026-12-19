@@ -213,6 +213,26 @@ export async function readWaveCatalogUnnoted(): Promise<Record<string, CatalogPr
   return loadWaveCatalog(depsFromEnv());
 }
 
+export type WaveCustomer = { id: string; name: string; email: string | null; phone: string | null };
+const CUSTOMERS = `customers(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id name email phone mobile }}}`;
+
+/** His customers in Wave, with no health note left behind. Reads only. */
+export async function readWaveCustomersUnnoted(): Promise<WaveCustomer[]> {
+  const rows = await readAll<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    mobile: string | null;
+  }>("customers", CUSTOMERS, depsFromEnv());
+  return rows.map((c) => ({
+    id: c.id,
+    name: (c.name ?? "").trim() || "No name",
+    email: c.email?.trim() || null,
+    phone: c.phone?.trim() || c.mobile?.trim() || null,
+  }));
+}
+
 /** The same read of his estimates and payments with no health note left behind. Reads only. */
 export async function readWaveBooksUnnoted(): Promise<WaveBooks> {
   return loadWaveBooks(depsFromEnv());

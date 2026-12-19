@@ -15,7 +15,13 @@ import type {
   StoredMessage,
   ToolCallRecord,
 } from "../src/server/assistant/store.server";
-import type { ActWrites, CalendarWrites } from "../src/server/assistant/writes.server";
+import type {
+  ActWrites,
+  CalendarWrites,
+  CustomerSends,
+  SendEnd,
+} from "../src/server/assistant/writes.server";
+import type { SendOutcome, SendRecord } from "../src/server/assistant/store.server";
 import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
 import type { MapRow } from "../src/lib/owner/quotes";
 import type { Conversation } from "../src/lib/owner/inbox";
@@ -156,11 +162,31 @@ export function fakeCalendar(
     ...over,
   };
 }
+/** Sends that only remember. Anything in `log` means something was handed over to go to a customer. */
+export function fakeSends(
+  over: { text?: (name: string) => SendEnd; quote?: () => SendEnd } = {},
+): CustomerSends & { log: string[] } {
+  const log: string[] = [];
+  return {
+    log,
+    text: async (m) => {
+      log.push(`text ${m.contactId} ${m.phone} ${m.body}`);
+      return over.text?.(m.name) ?? { state: "sent" };
+    },
+    quote: async (q) => {
+      log.push(
+        `quote ${q.email} ${q.lines.map((l) => `${l.productId}:${l.unitCents}:${l.taxId}`).join(",")}`,
+      );
+      return over.quote?.() ?? { state: "sent", waveId: "est-1", number: "107" };
+    },
+  };
+}
 export const ports = (over: Partial<ToolPorts> = {}): ToolPorts => ({
   now: NOW,
   reads: fakeReads(),
   acts: fakeActs(),
   calendar: fakeCalendar(),
+  sends: fakeSends(),
   ...over,
 });
 
@@ -185,6 +211,16 @@ export function fakeReads(
     unconfirmed: async () => [
       appt("r2", "Ana Ruiz", "2026-12-10T16:00:00Z"),
       appt("r1", "Jeffrey Stone", "2026-12-21T16:00:00Z"),
+    ],
+    consent: async () => [],
+    sendCheck: async () => ({
+      textsOn: true,
+      quotesOn: true,
+      phoneClear: () => true,
+      emailClear: () => true,
+    }),
+    waveCustomers: async () => [
+      { id: "wc-maria", name: "Maria Lopez", email: "maria@example.com", phone: "(908) 555-0101" },
     ],
     priceMap: async () => MAP,
     holds: async () => [],
@@ -221,8 +257,11 @@ export type Memory = AssistantStore & {
     at: number;
   }[];
   keptRows: (KeptItem & { ownerId: string; removed: boolean })[];
+  sends: (SendRecord & { id: string; outcome: SendOutcome | "started"; waveId: string | null })[];
   /** Makes the next writes of one kind fail, to prove what happens when the record can't be kept. */
-  failing: Partial<Record<"action" | "undone" | "ask" | "answer" | "keep", boolean>>;
+  failing: Partial<
+    Record<"action" | "undone" | "ask" | "answer" | "keep" | "send" | "sendEnd", boolean>
+  >;
   fail: Partial<Record<"message" | "reply" | "call" | "request", boolean>>;
   /** When a question was asked, for the freshness rule. Tests move it. */
   clock: () => number;
@@ -239,6 +278,21 @@ export function memory(): Memory {
     actions: [],
     questions: [],
     keptRows: [],
+    sends: [],
+    async startSend(row) {
+      if (m.failing.send) throw new Error("send record down");
+      const r = { ...row, id: id(), waveId: null };
+      m.sends.push(r);
+      return r.id;
+    },
+    async finishSend(sendId, _owner, end) {
+      if (m.failing.sendEnd) throw new Error("send outcome down");
+      const r = m.sends.find((x) => x.id === sendId && x.outcome === "started");
+      if (!r) throw new Error("no started send");
+      r.outcome = end.outcome;
+      r.reason = end.reason;
+      r.waveId = end.waveId ?? null;
+    },
     failing: {},
     fail: {},
     clock: () => NOW,
@@ -392,6 +446,7 @@ export const ask = (
     reads?: AssistantReads;
     acts?: ActWrites;
     calendar?: CalendarWrites;
+    sends?: CustomerSends;
     tools?: readonly AnyTool[];
     now?: number;
   },
@@ -406,6 +461,7 @@ export const ask = (
       reads: deps.reads ?? fakeReads(),
       acts: deps.acts ?? fakeActs(),
       calendar: deps.calendar ?? fakeCalendar(),
+      sends: deps.sends ?? fakeSends(),
       now: () => deps.now ?? NOW,
       ...(deps.tools ? { tools: deps.tools } : {}),
     },

@@ -5,6 +5,7 @@
 // a removal does the same is not established. Each tool has a preview that only looks, and an execute
 // the registry runs after his yes and at no other time.
 import { z } from "zod";
+import { CUSTOMER_MESSAGED } from "@/lib/assistant/contract";
 import { validCalendarDate } from "@/lib/owner/calendar";
 import { nyInstant, nyWall } from "@/lib/owner/time";
 import type { ConfirmTool, LookContext } from "../registry.server";
@@ -70,6 +71,7 @@ export const bookTool: ConfirmTool<z.infer<typeof bookArgs>, BookPlan> = {
   description:
     "Book a named customer who is already on file into the calendar, with the service, the day, the start time and how many hours the job takes.",
   permission: "confirm",
+  footer: CUSTOMER_MESSAGED,
   schema: bookArgs,
   parameters: {
     type: "object",
@@ -125,6 +127,7 @@ export const moveTool: ConfirmTool<z.infer<typeof moveArgs>, MovePlan> = {
   description:
     "Move a named customer's appointment that is still to come to another day and start time. It keeps its length and whether it is confirmed.",
   permission: "confirm",
+  footer: CUSTOMER_MESSAGED,
   schema: moveArgs,
   parameters: {
     type: "object",
@@ -173,6 +176,7 @@ export const cancelTool: ConfirmTool<z.infer<typeof cancelArgs>, CancelPlan> = {
   description:
     "Cancel a named customer's appointment that is still to come. It is removed from the calendar so its time is free again.",
   permission: "confirm",
+  footer: CUSTOMER_MESSAGED,
   schema: cancelArgs,
   parameters: {
     type: "object",

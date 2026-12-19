@@ -39,4 +39,24 @@ export const NEVER_TOOLS: readonly NeverTool[] = [
     "Delete a customer or their record. Never done: call it to get the reason to give him.",
     "A customer is never deleted from here. Their messages, appointments and history go with them and cannot be brought back.",
   ),
+  never(
+    "issue_invoice",
+    "Turn a quote into an invoice, or write or send an invoice. Never done: call it to get the reason to give him.",
+    "An invoice is never issued from here. It asks a customer for money, so you issue it yourself from the job's screen or in Wave.",
+  ),
+  never(
+    "take_deposit",
+    "Ask a customer for a deposit, or record one as taken. Never done: call it to get the reason to give him.",
+    "A deposit is never asked for or recorded from here. Money coming in is recorded by you on the job's screen, where you can see the amount.",
+  ),
+  never(
+    "charge_card",
+    "Charge a customer's card or take a payment. Never done: call it to get the reason to give him.",
+    "A card is never charged from here. Taking a payment is yours to do, with the customer in front of you or in Wave.",
+  ),
+  never(
+    "refund_customer",
+    "Refund a customer in full or in part. Never done: call it to get the reason to give him.",
+    "A refund is never made from here. It is money going out, and you make it in Wave, where you can see exactly what leaves.",
+  ),
 ];

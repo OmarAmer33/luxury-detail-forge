@@ -42,7 +42,14 @@ export type ActionRecord = {
   undo: unknown;
 };
 /** One change he was asked to confirm: the tool, its arguments, and the line he was shown. */
-export type HeldAction = { tool: string; arguments: unknown; line: string; plan: unknown };
+export type HeldAction = {
+  tool: string;
+  arguments: unknown;
+  line: string;
+  plan: unknown;
+  /** Words he gave for a customer, checked for figures before he is asked. Not part of what is compared. */
+  words?: string;
+};
 export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
 
 export type KeptKind = "note" | "reminder" | "draft";
@@ -77,7 +84,35 @@ export type RequestRecord = {
 };
 
 /** Every method throws when the row could not be written or read. */
+/** One text or quote, written down before it is attempted. */
+export type SendRecord = {
+  conversationId: string;
+  messageId: string | null;
+  ownerId: string;
+  kind: "text" | "quote";
+  channel: "sms" | "email";
+  recipientName: string;
+  /** The phone number or the email address. */
+  recipient: string;
+  /** The exact words, or the quote's lines and total. */
+  body: string;
+  /** What the send is permitted under. Null when it was skipped for having none. */
+  basis: "open_quote" | "website_booking" | "owner_sent_quote" | null;
+  /** "started" for one about to be attempted; anything else is final from the start. */
+  outcome: SendOutcome | "started";
+  reason: string | null;
+};
+export type SendOutcome = "sent" | "held" | "off" | "skipped" | "failed" | "unsure";
+
 export type AssistantStore = {
+  /** Writes a send down. Returns the row's id. */
+  startSend(row: SendRecord): Promise<string>;
+  /** How a started send ended. */
+  finishSend(
+    id: string,
+    ownerId: string,
+    end: { outcome: SendOutcome; reason: string | null; waveId?: string | null },
+  ): Promise<void>;
   startConversation(ownerId: string, channel: string): Promise<string>;
   ownsConversation(conversationId: string, ownerId: string): Promise<boolean>;
   saveMessage(
@@ -198,6 +233,46 @@ export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): A
         .maybeSingle();
       if (error) throw new Error(`conversation not read: ${error.message}`);
       return data?.id ?? null;
+    },
+    async startSend(row) {
+      own(row.ownerId);
+      const { data, error } = await db
+        .from("assistant_sends")
+        .insert({
+          conversation_id: row.conversationId,
+          message_id: row.messageId,
+          owner_id: row.ownerId,
+          kind: row.kind,
+          channel: row.channel,
+          recipient_name: row.recipientName,
+          recipient: row.recipient,
+          body: row.body,
+          basis: row.basis,
+          outcome: row.outcome,
+          reason: row.reason,
+          finished_at: row.outcome === "started" ? null : new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error(`send not recorded: ${error?.message ?? "no row"}`);
+      return data.id;
+    },
+    async finishSend(id, ownerId, end) {
+      own(ownerId);
+      const { data, error } = await db
+        .from("assistant_sends")
+        .update({
+          outcome: end.outcome,
+          reason: end.reason,
+          wave_id: end.waveId ?? null,
+          finished_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .eq("owner_id", ownerId)
+        .eq("outcome", "started")
+        .select("id");
+      if (error || data?.length !== 1)
+        throw new Error(`send outcome not recorded: ${error?.message ?? "no row"}`);
     },
     async recordToolCall(row) {
       own(row.ownerId);

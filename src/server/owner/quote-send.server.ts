@@ -1,16 +1,65 @@
-// THE ONLY place a quote may ever be sent from. Imported by nothing yet:
-// tests/owner-quotes.test.ts and ESLint forbid every import of this module, so
-// no webhook, reconciliation or scheduled job can reach it. When sending is
-// built, exactly one owner-authenticated server function will be allowed.
-import { quoteHash, sendBlockers, type QuoteLine } from "@/lib/owner/quotes";
-import { clearEmail } from "@/server/outbound/send-gate.server";
+// THE ONLY place a quote may ever be sent from. One importer is allowed and
+// nothing else (ESLint + tests/owner-quotes.test.ts): the assistant's confirm
+// bridge, src/server/assistant/writes.server.ts, which runs it only after the
+// owner's recorded yes to a question that showed the lines, the total and the
+// address. No webhook, reconciliation or scheduled job may reach this file.
+//
+// Order, and none of it may move:
+//   1. the switch (QUOTES_SEND_ENABLED on topeliteauto.com), before anything
+//   2. the blockers: every line priced from his list, State Tax only, no hold
+//   3. the send gate's list, so a refused address creates nothing in Wave
+//   4. the single-use token, bound to the owner and the exact quote
+//   5. find the customer in Wave, or add them
+//   6. write the quote in Wave as a draft, with no deposit asked for
+//   7. Wave emails it, through the send gate
+// An unclear answer from Wave is "unsure" and nothing is ever sent again for
+// it. A draft that was written and then not sent is taken out again.
+//
+// This file can create a customer and a quote and remove its own unsent
+// quote. It has no invoice, payment, deposit, refund or product call and must
+// never gain one.
+import { STATE_TAX_ID, quoteHash, sendBlockers, type QuoteLine } from "@/lib/owner/quotes";
+import type { ServiceHold } from "@/lib/owner/holds";
+import { clearEmail, isRefused, sendWaveEstimate } from "@/server/outbound/send-gate.server";
 import { quoteSendingEnabled } from "./quote-switch.server";
 import { consumeSendToken, type TokenStore } from "./quote-token.server";
+import { WAVE_BUSINESS_ID, WAVE_TIMEOUT_MS, waveRead } from "./wave.server";
 
-export type SendResult = {
-  sent: false;
-  reason: "disabled" | "blocked" | "held_back" | "bad_token" | "not_connected";
+const GATEWAY = "https://connector-gateway.lovable.dev/waveapps/graphql/public";
+
+export type SendResult =
+  | { sent: true; estimateId: string; number: string | null }
+  | {
+      sent: false;
+      reason:
+        | "disabled"
+        | "blocked"
+        | "held_back"
+        | "bad_token"
+        | "not_connected"
+        | "failed"
+        | "unsure";
+      /** Plain words for the owner: what Wave said, or what may be left behind. */
+      detail?: string;
+    };
+
+/** refused: Wave definitely did not do it. unclear: no way to tell. */
+type Changed<T> =
+  | { kind: "ok"; data: T }
+  | { kind: "refused"; reason: string }
+  | { kind: "unclear"; reason: string };
+
+/** Everything this file asks of Wave. Tests hand in their own. */
+export type QuoteWave = {
+  /** The id of the Wave customer with this email address, or null. Throws when Wave can't be read. */
+  findCustomer(email: string): Promise<string | null>;
+  change<T>(document: string, variables: Record<string, unknown>): Promise<Changed<T>>;
+  /** Wave emails the quote. Goes through the send gate. */
+  email(estimateId: string, to: string): Promise<"sent" | "held_back" | "failed" | "unclear">;
 };
+
+type Errs = { message?: string | null }[] | null | undefined;
+const said = (errors: Errs, fallback: string) => errors?.[0]?.message?.trim() || fallback;
 
 export async function sendQuote(input: {
   store: TokenStore;
@@ -18,11 +67,18 @@ export async function sendQuote(input: {
   token: string;
   lines: QuoteLine[];
   email: string;
+  customerName: string;
+  holds: readonly ServiceHold[];
   flag: string | undefined;
   host: string | null;
+  wave?: QuoteWave;
 }): Promise<SendResult> {
   if (!quoteSendingEnabled(input.flag, input.host)) return { sent: false, reason: "disabled" };
-  if (sendBlockers(input.lines, input.email).length) return { sent: false, reason: "blocked" };
+  if (sendBlockers(input.lines, input.email, input.holds).length)
+    return { sent: false, reason: "blocked" };
+  // Only lines from his own price list: each must name the product it came from.
+  if (input.lines.some((l) => !l.productId || l.source !== "catalog"))
+    return { sent: false, reason: "blocked" };
   // The send gate, before the token is used up: a refusal is not a send.
   const cleared = await clearEmail({ kind: "quote", to: [input.email] });
   if (cleared.refused) return { sent: false, reason: "held_back" };
@@ -33,9 +89,237 @@ export async function sendQuote(input: {
     quoteHash: hash,
   });
   if (!ok) return { sent: false, reason: "bad_token" };
-  // Wave is not linked: there is deliberately no Wave call here yet. When one
-  // is added it must go out through send-gate.server.ts like every other send. When it
-  // succeeds, clear the draft with clearDraftIfAllowed(..., "sent"), which keeps
-  // any draft holding a price he typed.
-  return { sent: false, reason: "not_connected" };
+  const wave = input.wave ?? liveWave();
+  if (!wave) return { sent: false, reason: "not_connected" };
+
+  let customerId: string | null;
+  try {
+    customerId = await wave.findCustomer(input.email);
+  } catch {
+    return { sent: false, reason: "failed", detail: "Wave couldn't be read. Nothing was changed." };
+  }
+  if (!customerId) {
+    const made = await wave.change<{
+      customerCreate: { didSucceed: boolean; inputErrors: Errs; customer: { id: string } | null };
+    }>(
+      "mutation($input:CustomerCreateInput!){ customerCreate(input:$input){ didSucceed inputErrors{ message } customer{ id } } }",
+      { input: { businessId: WAVE_BUSINESS_ID, name: input.customerName, email: input.email } },
+    );
+    if (made.kind === "unclear")
+      return {
+        sent: false,
+        reason: "unsure",
+        detail: `Wave gave no clear answer. ${input.customerName} may have been added to Wave as a customer. No quote was written.`,
+      };
+    if (made.kind === "refused" || !made.data.customerCreate.didSucceed)
+      return {
+        sent: false,
+        reason: "failed",
+        detail:
+          made.kind === "refused"
+            ? made.reason
+            : said(made.data.customerCreate.inputErrors, "Wave would not add the customer."),
+      };
+    customerId = made.data.customerCreate.customer?.id ?? null;
+    if (!customerId)
+      return {
+        sent: false,
+        reason: "failed",
+        detail: "Wave added no customer. No quote was written.",
+      };
+  }
+
+  const wrote = await wave.change<{
+    estimateCreate: {
+      didSucceed: boolean;
+      inputErrors: Errs;
+      estimate: { id: string; estimateNumber: string | null } | null;
+    };
+  }>(
+    "mutation($input:EstimateCreateInput!){ estimateCreate(input:$input){ didSucceed inputErrors{ message } estimate{ id estimateNumber } } }",
+    {
+      input: {
+        businessId: WAVE_BUSINESS_ID,
+        customerId,
+        status: "DRAFT",
+        // No deposit is ever asked for from here.
+        depositStatus: "DISABLED",
+        items: input.lines.map((l) => ({
+          productId: l.productId,
+          quantity: String(l.quantity),
+          unitPrice: ((l.unitCents ?? 0) / 100).toFixed(2),
+          // State Tax or nothing. sendBlockers has already refused any other.
+          taxes: l.taxId === STATE_TAX_ID ? [{ salesTaxId: STATE_TAX_ID }] : [],
+        })),
+      },
+    },
+  );
+  if (wrote.kind === "unclear")
+    return {
+      sent: false,
+      reason: "unsure",
+      detail:
+        "Wave gave no clear answer. An unsent quote may be sitting in Wave. Nothing was emailed.",
+    };
+  if (wrote.kind === "refused" || !wrote.data.estimateCreate.didSucceed)
+    return {
+      sent: false,
+      reason: "failed",
+      detail:
+        wrote.kind === "refused"
+          ? wrote.reason
+          : said(wrote.data.estimateCreate.inputErrors, "Wave would not write the quote."),
+    };
+  const estimate = wrote.data.estimateCreate.estimate;
+  if (!estimate?.id)
+    return {
+      sent: false,
+      reason: "unsure",
+      detail: "Wave wrote the quote but gave no number for it. Nothing was emailed. Check Wave.",
+    };
+
+  const went = await wave.email(estimate.id, input.email);
+  if (went === "sent")
+    return { sent: true, estimateId: estimate.id, number: estimate.estimateNumber ?? null };
+  if (went === "unclear")
+    return {
+      sent: false,
+      reason: "unsure",
+      detail: `Wave gave no clear answer. Quote ${estimate.estimateNumber ?? ""} is in Wave and may or may not have been emailed. Check it in Wave before sending anything again.`,
+    };
+  // Written but not sent: take the unsent quote out again.
+  const gone = await wave.change<{ estimateDelete: { didSucceed: boolean } }>(
+    "mutation($input:EstimateDeleteInput!){ estimateDelete(input:$input){ didSucceed inputErrors{ message } } }",
+    { input: { estimateId: estimate.id } },
+  );
+  const removed = gone.kind === "ok" && gone.data.estimateDelete.didSucceed;
+  return {
+    sent: false,
+    reason: went === "held_back" ? "held_back" : "failed",
+    detail: removed
+      ? "The unsent quote was taken out of Wave again."
+      : `An unsent quote ${estimate.estimateNumber ?? ""} is sitting in Wave. Delete it there.`,
+  };
+}
+
+/** The live link to Wave, or null when it is not linked here. */
+function liveWave(): QuoteWave | null {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["WAVEAPPS_API_KEY"];
+  if (!lovableKey || !connectionKey) return null;
+  // Bound on purpose: the live server refuses a fetch called on another object.
+  const call = globalThis.fetch.bind(globalThis);
+  return {
+    async findCustomer(email) {
+      const want = email.trim().toLowerCase();
+      for (let page = 1; page <= 20; page++) {
+        const data = await waveRead<{
+          business: {
+            customers: {
+              pageInfo: { totalPages: number };
+              edges: { node: { id: string; email: string | null } }[];
+            };
+          };
+        }>(
+          "query($id:ID!,$page:Int!){ business(id:$id){ customers(page:$page,pageSize:100){ pageInfo{totalPages} edges{node{ id email }}}}}",
+          { id: WAVE_BUSINESS_ID, page },
+        );
+        const hit = data.business.customers.edges.find(
+          (e) => e.node.email?.trim().toLowerCase() === want,
+        );
+        if (hit) return hit.node.id;
+        if (page >= data.business.customers.pageInfo.totalPages) break;
+      }
+      return null;
+    },
+    async change<T>(document: string, variables: Record<string, unknown>): Promise<Changed<T>> {
+      let res: Response;
+      try {
+        res = await call(GATEWAY, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${lovableKey}`,
+            "X-Connection-Api-Key": connectionKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ query: document, variables }),
+          signal: AbortSignal.timeout(WAVE_TIMEOUT_MS),
+        });
+      } catch {
+        return { kind: "unclear", reason: "No answer from Wave" };
+      }
+      const text = await res.text().catch(() => "");
+      if (res.status >= 400 && res.status < 500) {
+        console.error(`[quote-send] refused [${res.status}]: ${text.slice(0, 500)}`);
+        return {
+          kind: "refused",
+          reason:
+            res.status === 401 || res.status === 403
+              ? "Wave says this app may not write quotes in your books."
+              : `Wave turned it down (${res.status}).`,
+        };
+      }
+      if (!res.ok) {
+        console.error(`[quote-send] unclear [${res.status}]: ${text.slice(0, 500)}`);
+        return { kind: "unclear", reason: `Wave had a problem (${res.status})` };
+      }
+      let body: {
+        data?: T;
+        errors?: { message?: string; extensions?: { code?: string } }[];
+      } | null;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        return { kind: "unclear", reason: "Wave's answer couldn't be read" };
+      }
+      if (body?.errors?.length) {
+        console.error(`[quote-send] errors: ${JSON.stringify(body.errors).slice(0, 500)}`);
+        const definite = body.errors.every((e) =>
+          /VALIDATION|BAD_USER_INPUT|UNAUTH|FORBIDDEN/i.test(e.extensions?.code ?? ""),
+        );
+        return definite
+          ? { kind: "refused", reason: body.errors[0]?.message ?? "Wave turned it down." }
+          : { kind: "unclear", reason: "Wave reported a problem part-way" };
+      }
+      if (!body?.data) return { kind: "unclear", reason: "Wave's answer was empty" };
+      return { kind: "ok", data: body.data };
+    },
+    async email(estimateId, to) {
+      let res: Awaited<ReturnType<typeof sendWaveEstimate>>;
+      try {
+        res = await sendWaveEstimate({
+          kind: "quote",
+          estimateId,
+          to,
+          lovableKey,
+          connectionKey,
+          timeoutMs: WAVE_TIMEOUT_MS,
+          ref: estimateId,
+          fetch: call,
+        });
+      } catch {
+        return "unclear";
+      }
+      if (isRefused(res)) return "held_back";
+      const text = await res.text().catch(() => "");
+      if (res.status >= 500) return "unclear";
+      if (!res.ok) {
+        console.error(`[quote-send] email refused [${res.status}]: ${text.slice(0, 500)}`);
+        return "failed";
+      }
+      try {
+        const body = JSON.parse(text) as {
+          data?: Record<string, { didSucceed?: boolean } | null> | null;
+          errors?: unknown[];
+        };
+        // One field comes back: the send's own answer.
+        const answer = Object.values(body.data ?? {})[0];
+        if (answer?.didSucceed === true) return "sent";
+        console.error(`[quote-send] email not sent: ${text.slice(0, 500)}`);
+        return body.errors?.length || answer ? "failed" : "unclear";
+      } catch {
+        return "unclear";
+      }
+    },
+  };
 }

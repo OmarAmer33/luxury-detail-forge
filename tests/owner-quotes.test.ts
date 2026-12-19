@@ -203,12 +203,12 @@ test("the switch is off by default and always off in previews", () => {
   expect(quoteSendingEnabled("true", "www.topeliteauto.com")).toBe(true);
 });
 
-test("the send module never sends: off by switch, and even when on it has no Wave call", async () => {
+test("the send module: off by switch without using the token, and with Wave not linked nothing is called", async () => {
   const s = memStore();
   const lines = buildDraftLines("Full Detail", "car", MAP);
   const email = "a@example.com";
   const token = await mintSendToken(s, "o", await quoteHash(lines, email));
-  const base = { store: s, ownerId: "o", token, lines, email };
+  const base = { store: s, ownerId: "o", token, lines, email, customerName: "A Person", holds: [] };
   expect(await sendQuote({ ...base, flag: undefined, host: "topeliteauto.com" })).toEqual({
     sent: false,
     reason: "disabled",
@@ -219,6 +219,9 @@ test("the send module never sends: off by switch, and even when on it has no Wav
   });
   expect(s.rows.get(token)?.used).toBe(false); // switch off does not burn the token
   const realFetch = globalThis.fetch;
+  const keys = [process.env["LOVABLE_API_KEY"], process.env["WAVEAPPS_API_KEY"]];
+  delete process.env["LOVABLE_API_KEY"];
+  delete process.env["WAVEAPPS_API_KEY"];
   let calls = 0;
   globalThis.fetch = (async () => {
     calls++;
@@ -235,6 +238,8 @@ test("the send module never sends: off by switch, and even when on it has no Wav
     });
   } finally {
     globalThis.fetch = realFetch;
+    if (keys[0] !== undefined) process.env["LOVABLE_API_KEY"] = keys[0];
+    if (keys[1] !== undefined) process.env["WAVEAPPS_API_KEY"] = keys[1];
   }
   expect(calls).toBe(0);
 });
@@ -302,7 +307,7 @@ function srcFiles(): string[] {
   return out;
 }
 
-test("nothing in the app imports the send module", () => {
+test("one file imports the send module: the assistant's confirm bridge, and nothing else", () => {
   const hits = srcFiles()
     .filter((f) => !f.endsWith("quote-send.server.ts"))
     .filter((f) =>
@@ -311,7 +316,7 @@ test("nothing in the app imports the send module", () => {
       ),
     )
     .map((f) => relative(ROOT, f));
-  expect(hits).toEqual([]);
+  expect(hits).toEqual(["src/server/assistant/writes.server.ts"]);
 });
 
 // Wave is now read. One file may name the Wave connection, and it may only
@@ -321,19 +326,39 @@ const WAVE_READER = "src/server/owner/wave.server.ts";
 // payment module (tests/owner-jobs.test.tsx covers it). Everything else still
 // cannot, and no file anywhere can create, change, send or delete a quote.
 const WAVE_WRITER = "src/server/owner/wave-write.server.ts";
-test("no owner code can write to Wave except the one locked payment module, and nothing touches a quote", () => {
+// Since 19 Dec there is one more: the quote send module, which can add a
+// customer, write a quote and remove its own unsent quote, and nothing else.
+const QUOTE_WRITER = "src/server/owner/quote-send.server.ts";
+test("no owner code can write to Wave except the payment module and the quote module, each with its own short list", () => {
   for (const f of srcFiles().filter((f) => /src\/(server|lib|components)\/owner\//.test(f))) {
     const s = readFileSync(f, "utf8");
     const reader = relative(ROOT, f) === WAVE_READER;
     const writer = relative(ROOT, f) === WAVE_WRITER;
+    const quotes = relative(ROOT, f) === QUOTE_WRITER;
     expect({
       f,
       quote:
+        !quotes &&
         /gql\.waveapps|estimateSend|estimateCreate|estimatePatch|estimateDelete|estimateDeposit/.test(
           s,
         ),
-      mutates: !writer && /\bmutation\s*[{(A-Za-z]/.test(s),
-      names: !reader && !writer && /waveapps/.test(s),
+      mutates: !writer && !quotes && /\bmutation\s*[{(A-Za-z]/.test(s),
+      names: !reader && !writer && !quotes && /waveapps/.test(s),
     }).toEqual({ f, quote: false, mutates: false, names: false });
   }
+  // The quote module: exactly these three changes, and no money, invoice or price-list call.
+  const q = readFileSync(join(ROOT, QUOTE_WRITER), "utf8");
+  expect([...q.matchAll(/"mutation\(\$input:\w+!\)\{ (\w+)\(/g)].map((m) => m[1])).toEqual([
+    "customerCreate",
+    "estimateCreate",
+    "estimateDelete",
+  ]);
+  expect(q.match(/\bmutation\b/g)?.length).toBe(3);
+  expect(q.replace(/^\s*\/\/.*$/gm, "")).not.toMatch(
+    /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Approve|Clone|MarkSent|MarkAccepted|Deposit)|moneyTransaction/i,
+  );
+  // The payment module still has no quote call.
+  expect(readFileSync(join(ROOT, WAVE_WRITER), "utf8")).not.toMatch(
+    /estimateCreate|estimateSend|estimateDelete|customerCreate/,
+  );
 });

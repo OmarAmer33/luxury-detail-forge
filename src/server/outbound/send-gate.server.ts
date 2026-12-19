@@ -222,6 +222,46 @@ export async function sendEmail(
   });
 }
 
+const WAVE_URL = "https://connector-gateway.lovable.dev/waveapps/graphql/public";
+
+/**
+ * The one request that makes Wave email a quote to a customer, after the same
+ * check as every other email. One attempt. The quote must already exist in
+ * Wave; this file creates nothing. Its only caller is the quote send module
+ * (src/server/owner/quote-send.server.ts).
+ */
+export async function sendWaveEstimate(
+  req: {
+    kind: string;
+    estimateId: string;
+    to: string;
+    lovableKey: string;
+    connectionKey: string;
+    timeoutMs: number;
+    ref?: string | null;
+    /** A stand-in for tests; the global fetch otherwise. */
+    fetch?: typeof fetch;
+  },
+  env: GateEnv = {},
+): Promise<Response | Refused> {
+  const cleared = await clearEmail({ kind: req.kind, to: [req.to], ref: req.ref ?? null }, env);
+  if (cleared.refused) return cleared;
+  return (req.fetch ?? fetch)(WAVE_URL, {
+    method: "POST",
+    signal: AbortSignal.timeout(req.timeoutMs),
+    headers: {
+      Authorization: `Bearer ${req.lovableKey}`,
+      "X-Connection-Api-Key": req.connectionKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      query:
+        "mutation($input:EstimateSendInput!){ estimateSend(input:$input){ didSucceed inputErrors{ message } } }",
+      variables: { input: { estimateId: req.estimateId, to: [req.to], attachPDF: true } },
+    }),
+  });
+}
+
 /**
  * The shop app's sign-in email, and nothing else. It DELIBERATELY SKIPS
  * SEND_ALLOWLIST: held back, the owner could not get into his own app whenever

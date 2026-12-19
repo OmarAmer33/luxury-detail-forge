@@ -615,8 +615,14 @@ describe("Wave's payment notices", () => {
         ),
       }).toEqual({ f, bad: false });
     }
+    // The quote send module writes "no deposit" on a new quote. It never reads one.
+    const quoteSend = readFileSync(join(ROOT, "src/server/owner/quote-send.server.ts"), "utf8");
+    expect(quoteSend.match(/deposit\w*/gi)?.filter((w) => /^deposit[A-Z]/.test(w))).toEqual([
+      "depositStatus",
+    ]);
+    expect(quoteSend).toContain('depositStatus: "DISABLED"');
     for (const f of sourceFiles(join(ROOT, "src")).filter(
-      (f) => !/wave-map\.ts$|types\.ts$/.test(f),
+      (f) => !/wave-map\.ts$|types\.ts$|quote-send\.server\.ts$/.test(f),
     )) {
       const s = readFileSync(f, "utf8").replace(/\/\/.*$/gm, "");
       expect({ f, reads: /depositPaymentStatus|depositStatus|depositTotal/.test(s) }).toEqual({

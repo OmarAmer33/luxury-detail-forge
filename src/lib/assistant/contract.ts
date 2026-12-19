@@ -99,9 +99,45 @@ export const stoppedAfter = (done: readonly string[]): string =>
   `That didn't finish. Before it stopped: ${done.join(" ")} Say undo to take that back.`;
 
 /** One question for everything held in one message. The lines are the app's, not the model's. */
-export function askOnce(lines: readonly string[]): string {
-  if (lines.length === 1) return `${lines[0]}\n\n${CUSTOMER_MESSAGED}\n\nSay yes to go ahead.`;
-  return `That is ${lines.length} changes:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${CUSTOMER_MESSAGED}\n\nSay yes to do all ${lines.length}.`;
+export function askOnce(
+  lines: readonly string[],
+  footers: readonly string[] = [CUSTOMER_MESSAGED],
+): string {
+  const under = [...new Set(footers)].join("\n\n");
+  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\nSay yes to go ahead.`;
+  return `That is ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\nSay yes to do all ${lines.length}.`;
+}
+
+/** Said under a question about texts. The shop pays for each one. */
+export const TEXTS_CHARGED = "Each text is charged, and a sent text can't be taken back.";
+/** Said under a question about a quote. */
+export const QUOTE_GOES =
+  "Wave emails the quote to the customer. Once sent it can't be taken back from here.";
+/** What undo says about a send. */
+export const SENT_STAYS_SENT =
+  "It was sent and can't be unsent. If it was wrong, the customer needs to hear that from you.";
+/** Replaces a reply that says something was sent when nothing was. */
+export const NOTHING_SENT =
+  "Nothing was sent. I only send after you say yes to a question that shows who gets what.";
+/** A text he worded carried a figure that came from neither him nor the records. */
+export const FIGURE_IN_TEXT =
+  "That text had a figure I didn't read from the records and you didn't give me, so I haven't put it forward. Nothing was sent.";
+/** The most messages one yes can send. */
+export const MAX_SENDS_PER_YES = 10;
+
+/** How many charged parts a text is: 160 characters, or 153 each once it runs over; fewer with unusual characters. */
+export function textParts(body: string): number {
+  // eslint-disable-next-line no-control-regex -- the plain text-message alphabet
+  const plainOnly = /^[\x0a\x0d\x20-\x7e£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ¡ÄÖÑÜ§¿äöñüà€]*$/.test(body);
+  const [one, each] = plainOnly ? [160, 153] : [70, 67];
+  return body.length <= one ? 1 : Math.ceil(body.length / each);
+}
+
+/** A reply in which the assistant says, in the first person, that it sent something. */
+export function claimsSent(reply: string): boolean {
+  return /\bI(?:'ve| have)?\s+(?:just\s+|now\s+|already\s+)?(?:sent|texted|emailed|messaged)\b/i.test(
+    reply.replace(/[’‘]/g, "'"),
+  );
 }
 
 const plain = (said: string) =>
