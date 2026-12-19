@@ -139,29 +139,18 @@ Decisions for you, not him:
 
 ## Build order
 
-1. Read the live host as the switches see it. Read one real estimate's deposit and payment settings.
-2. Migration: `assistant_sends`.
-3. `send_message`, offline tests.
-4. Quote path: customer read, create, send via the gate, read-back, compensation.
-5. `send_quote`.
-6. Never list additions, instructions, wording.
-7. Fence, then break each rule.
-8. Reviews, only if the Google login is connected by then.
+Live host and estimate-settings reads; the `assistant_sends` migration; `send_message`; the quote path; `send_quote`; never list and wording; fence and rule-breaking; reviews only if the Google login is connected by then.
 
 ## Fence: rules broken on purpose, one at a time
 
-- an act tool reaches the send gate
-- the brain or a look-up reaches the send gate or the quote module
-- a send runs without a recorded yes
-- a yes for 3 recipients is used for 4, or for different words
+- an act tool, a look-up or the brain reaches the send gate or the quote module
+- a send runs without a recorded yes, or a yes for 3 recipients is used for 4 or for other words
 - a recipient with no consent is sent to
 - a gate refusal is reported as sent
 - a send with no record row
-- a second importer of `quote-send.server.ts`
-- a quote line priced from the snapshot, or from a figure he said
-- an unpriced line sent
+- a second importer of `quote-send.server.ts`, or a Wave quote call outside it and the gate
+- a quote line priced from the snapshot or from a figure he said; an unpriced line sent
 - a tax other than State Tax, or a deposit field set
-- a Wave quote call outside the quote module and the gate
 - a never tool given something to run
 - an appointment write outside its module (existing, re-checked)
 
@@ -171,9 +160,3 @@ Decisions for you, not him:
 - Preview reads contacts, consent rows and the test list (`parseAllowlist`, read-only) and builds the plan; execute re-checks each recipient and the plan hash.
 - Quote writes copy `runWrite`: claim, read, write, store id, read back; unclear is "unsure" and is never resent.
 - Tests offline with fakes, `SEND_ALLOWLIST` unset; 870 today.
-
-## What I will not be able to prove without a live step
-
-- A real text or quote leaving. Both are off in previews.
-- The first real Wave estimate. It is a write to his books and needs a test customer and your go-ahead.
-- Whether the CRM contact's consent fields can be read with the app's token.
