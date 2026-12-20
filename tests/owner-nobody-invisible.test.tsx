@@ -86,7 +86,7 @@ describe("nobody still waiting is invisible", () => {
     expect(groups.hiddenStale).toBe((await listRequests(stub, NOW)).length);
     const html = renderToStaticMarkup(
       <TodayView
-      allOpen
+        allOpen
         needs={t.needs}
         today={[]}
         conversations={[]}

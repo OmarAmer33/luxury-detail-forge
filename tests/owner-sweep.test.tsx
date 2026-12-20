@@ -229,7 +229,7 @@ describe("Today's order: what he can still act on, by how soon it stops being ac
   test("the screen renders in that order, with elapsed requests last", () => {
     const html = renderToStaticMarkup(
       <TodayView
-      allOpen
+        allOpen
         needs={makeDemoRequests(NOW)}
         today={makeDemoJobs(NOW)}
         conversations={makeDemoConversations(NOW)}

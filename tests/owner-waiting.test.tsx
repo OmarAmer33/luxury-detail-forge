@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuotesOutView } from "../src/components/owner/QuotesOutView";
+import { TodayView } from "../src/components/owner/TodayView";
 import { WaitingView } from "../src/components/owner/WaitingView";
 import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
 import {
@@ -284,6 +285,13 @@ describe("the Waiting screen", () => {
     for (const b of price.match(build) ?? []) expect(b).toContain('disabled=""');
     expect(price.match(build)?.length).toBeGreaterThan(0);
   });
+  test("a link to build a quote is not used up while the builder is still loading", () => {
+    const src = readFileSync("src/components/owner/WaitingView.tsx", "utf8");
+    expect(src).toContain("(builder.ready || builderFailed)");
+    expect(src).not.toContain("builder.ready || !!builderNote");
+    const page = readFileSync("src/routes/app.waiting.tsx", "utf8");
+    expect(page).toContain("builderFailed={builderFailed}");
+  });
   test("one search control, under the title, and it cannot act on anyone", () => {
     expect([...html.matchAll(/data-list-search/g)].length).toBe(1);
     const src = readFileSync("src/components/owner/WaitingView.tsx", "utf8");
@@ -338,5 +346,33 @@ describe("sent quotes, on Money", () => {
     expect(html).toContain("Nothing is sent to");
     const src = readFileSync("src/components/owner/QuotesOutView.tsx", "utf8");
     expect(src).not.toMatch(/quote-send|ownerSendReply|sendQuote|prepareSend/);
+  });
+});
+
+describe("Today names the tab's number, unknown included", () => {
+  const today = (waitingTotal: number | null) =>
+    renderToStaticMarkup(
+      <TodayView
+        needs={[]}
+        today={[]}
+        waitingTotal={waitingTotal}
+        fetchedAt={NOW}
+        status="success"
+        offline={false}
+        actions={noop}
+        onRefresh={() => {}}
+      />,
+    );
+  test("a group that did not load is never read as nothing waiting", () => {
+    const unknown = today(null);
+    expect(unknown).toContain("Waiting count not loaded");
+    expect(unknown).not.toContain("Nothing waiting on you");
+    expect(today(3)).toContain("3 waiting on you");
+    expect(today(0)).toContain("Nothing waiting on you");
+  });
+  test("the real page passes the tab's own number to the headline", () => {
+    expect(readFileSync("src/routes/app.index.tsx", "utf8")).toContain(
+      "waitingTotal={waiting.total}",
+    );
   });
 });

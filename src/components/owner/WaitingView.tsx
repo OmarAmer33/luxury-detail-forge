@@ -91,6 +91,7 @@ export function WaitingView({
   messages,
   builder: builderDeps,
   builderNote,
+  builderFailed = false,
   now: loadedAt,
   offline,
   actions,
@@ -115,6 +116,8 @@ export function WaitingView({
   messages: Loaded<WaitingMessages>;
   /** Null until everything the quote builder prices from has loaded. */
   builder: QuoteBuilderDeps | null;
+  /** What the builder needs could not be loaded: it will not open until a refresh. */
+  builderFailed?: boolean;
   /** Why the builder can't open yet, when it can't. */
   builderNote?: string;
   now: number;
@@ -202,7 +205,7 @@ export function WaitingView({
     inquiry:
       requests.state !== "loading" &&
       inquiries.state !== "loading" &&
-      (builder.ready || !!builderNote),
+      (builder.ready || builderFailed),
   };
   useEffect(() => {
     if (!openConversation || !ready.conversation) return;

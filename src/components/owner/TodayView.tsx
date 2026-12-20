@@ -148,8 +148,16 @@ export function TodayView({
   onOpenQuiet,
   onOpenAccepted,
   waitingLink,
+  waitingTotal,
   allOpen = false,
 }: {
+  /**
+   * The number on the Waiting tab, from the same read: the headline names it.
+   * Null when a group could not be loaded, so the headline never says he is
+   * clear while the tab reads unknown. Left out, the headline counts what this
+   * screen was given.
+   */
+  waitingTotal?: number | null;
   /** Start with every row open. */
   allOpen?: boolean;
   /** Opens Money on the accepted quotes that need a day agreed. */
@@ -313,7 +321,9 @@ export function TodayView({
         <header className="flex flex-col gap-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
             <h1 className="min-w-0 text-3xl font-bold">
-              {needs ? waitingLine(actionCount) : "Today"}
+              {needs
+                ? waitingLine(waitingTotal === undefined ? actionCount : waitingTotal)
+                : "Today"}
             </h1>
             {help}
           </div>

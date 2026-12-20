@@ -578,6 +578,7 @@ function DemoPage() {
                     search: (p) => ({ ...p, screen: "money", show: "accepted", at: "money" }),
                   })
                 }
+                waitingTotal={waitingTotal}
                 waitingLink={
                   <button
                     type="button"

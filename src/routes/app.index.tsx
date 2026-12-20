@@ -265,6 +265,7 @@ function TodayPage() {
               See older requests →
             </Link>
           }
+          waitingTotal={waiting.total}
           waitingLink={
             <Link
               to="/app/waiting"

@@ -120,12 +120,13 @@ function WaitingPage() {
           onPutAway: (q) => putAway.mutate(q.id),
         }
       : null;
-  const builderNote =
-    map.status === "error" || drafts.status === "error" || settings.status === "error"
-      ? "Couldn't load what the quote builder needs. Pull down to try again."
-      : builder
-        ? undefined
-        : "Loading your price list…";
+  const builderFailed =
+    map.status === "error" || drafts.status === "error" || settings.status === "error";
+  const builderNote = builderFailed
+    ? "Couldn't load what the quote builder needs. Pull down to try again."
+    : builder
+      ? undefined
+      : "Loading your price list…";
 
   const requestsState: Loaded<NonNullable<typeof requests.data>> = requests.data
     ? { state: "ok", data: requests.data }
@@ -171,6 +172,7 @@ function WaitingPage() {
       messages={messagesState}
       builder={builder}
       {...(builderNote ? { builderNote } : {})}
+      builderFailed={builderFailed}
       vehiclesKnown={requests.status === "success"}
       now={Date.now()}
       offline={!online}

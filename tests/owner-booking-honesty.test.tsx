@@ -175,7 +175,7 @@ describe("on Today", () => {
   const html = (rows: BookingOutcomeRow[]) =>
     renderToStaticMarkup(
       <TodayView
-      allOpen
+        allOpen
         needs={[]}
         today={[]}
         bookingProblems={bookingProblems(rows, NOW, SINCE)}
