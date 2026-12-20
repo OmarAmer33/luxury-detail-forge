@@ -1,6 +1,6 @@
 // Phase E: four tabs, one Waiting list, one number. Offline; renders only.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuotesOutView } from "../src/components/owner/QuotesOutView";
 import { TodayView } from "../src/components/owner/TodayView";
@@ -17,7 +17,10 @@ import type { Conversation } from "../src/lib/owner/inbox";
 import { OWNER_TAB_PATHS, ownerLocationTitle, ownerTabForPath } from "../src/lib/owner/navigation";
 import { requestToInquiry } from "../src/lib/owner/quotes";
 import {
+  MISSED_AFTER_MS,
+  MISSED_HEADING,
   WAITING_HEADINGS,
+  isMissed,
   shortWhen,
   waitedShort,
   waitingBadge,
@@ -40,7 +43,7 @@ const inbox = {
 const requests = makeDemoRequests(NOW);
 const inquiries = makeDemoInquiries(NOW);
 const conversations = makeDemoConversations(NOW);
-const lists = waitingLists({ requests, inquiries, conversations });
+const lists = waitingLists({ requests, inquiries, conversations }, NOW);
 
 function view(extra: Partial<Parameters<typeof WaitingView>[0]> = {}) {
   return renderToStaticMarkup(
@@ -103,21 +106,87 @@ describe("four tabs", () => {
 });
 
 describe("one definition of waiting", () => {
-  test("three groups, each with whoever has waited longest on top", () => {
-    const asked = lists.confirm.map((r) => Date.parse(r.createdAt ?? r.startTime));
-    expect(asked).toEqual([...asked].sort((a, b) => a - b));
+  test("bookings by the time asked for, soonest first; prices and replies by longest wait", () => {
+    const starts = lists.confirm.map((r) => Date.parse(r.startTime));
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
     const received = lists.price.map((q) => Date.parse(q.receivedAt));
     expect(received).toEqual([...received].sort((a, b) => a - b));
     const since = lists.reply.map((x) => Date.parse(x.since));
     expect(since).toEqual([...since].sort((a, b) => a - b));
-    expect(lists.confirm.length).toBe(requests.length);
+    // Every request is in exactly one of the two lists.
+    expect(lists.confirm.length + lists.missed.length).toBe(requests.length);
+  });
+  const booking = (id: string, startHours: number, askedDays: number) => ({
+    id,
+    name: id,
+    service: "Full Detail",
+    vehicle: null,
+    phone: null,
+    startTime: new Date(NOW + startHours * 3_600_000).toISOString(),
+    endTime: new Date(NOW + (startHours + 0.5) * 3_600_000).toISOString(),
+    createdAt: new Date(NOW - askedDays * 86_400_000).toISOString(),
+  });
+  const only = (rs: ReturnType<typeof booking>[]) =>
+    waitingLists({ requests: rs, inquiries: [], conversations: [] }, NOW);
+  test("tomorrow morning is never below something asked weeks ago for a later day", () => {
+    const l = only([booking("next-week", 7 * 24, 40), booking("tomorrow", 20, 0.1)]);
+    expect(l.confirm.map((r) => r.id)).toEqual(["tomorrow", "next-week"]);
+  });
+  test("the line between live and missed is one constant: 48 hours after the time asked for", () => {
+    expect(MISSED_AFTER_MS).toBe(48 * 3_600_000);
+    const l = only([
+      booking("gone-47h", -47, 3),
+      booking("gone-49h", -49, 3),
+      booking("gone-6w", -42 * 24, 50),
+      booking("gone-5w", -35 * 24, 56),
+      booking("ahead", 5, 1),
+    ]);
+    expect(l.confirm.map((r) => r.id)).toEqual(["gone-47h", "ahead"]);
+    // Missed: asked longest ago first, whatever day each was for.
+    expect(l.missed.map((r) => r.id)).toEqual(["gone-5w", "gone-6w", "gone-49h"]);
+    expect(isMissed({ startTime: new Date(NOW - MISSED_AFTER_MS).toISOString() }, NOW)).toBe(false);
+    expect(isMissed({ startTime: new Date(NOW - MISSED_AFTER_MS - 1).toISOString() }, NOW)).toBe(
+      true,
+    );
+    // A time that cannot be read stays counted rather than dropping out of sight.
+    expect(isMissed({ startTime: "not a date" }, NOW)).toBe(false);
+    // The number is written once.
+    const src = ["src/lib/owner", "src/components/owner", "src/routes", "src/server/owner"]
+      .flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`))
+      .filter((f) => /\.tsx?$/.test(f) && readFileSync(f, "utf8").includes("isMissed("));
+    expect(src.sort()).toEqual(["src/lib/owner/waiting.ts"]);
+    expect(readFileSync("src/lib/owner/today-work.ts", "utf8")).not.toMatch(/48 \* 60/);
+  });
+  test("missed requests are outside the number: with nothing live it reads zero", () => {
+    const l = only([booking("gone-6w", -42 * 24, 50), booking("gone-5w", -35 * 24, 56)]);
+    const counts = waitingCounts({ confirm: l.confirm, price: l.price, reply: l.reply });
+    expect(waitingTotal(counts)).toBe(0);
+    expect(waitingBadge(waitingTotal(counts))).toBe("0");
+    expect(waitingLine(waitingTotal(counts))).toBe("Nothing waiting on you");
+    expect(l.missed).toHaveLength(2);
+  });
+  test("a read that failed is still unknown, never a confident zero", () => {
+    // Requests did not load: nothing can be called missed or live, so no number.
+    expect(waitingTotal(waitingCounts({ confirm: null, price: null, reply: [] }))).toBeNull();
+    expect(waitingBadge(null)).toBe("?");
+    const hook = readFileSync("src/lib/owner/use-waiting.ts", "utf8");
+    expect(hook).toContain("confirm: requests.data ? lists.confirm : null");
+    expect(hook).toContain("reply: conversations ? lists.reply : null");
+    const failed = view({ requests: { state: "failed", why: "Couldn't load booking requests." } });
+    expect(failed).not.toContain('data-waiting-count="confirm"');
+    expect(failed).not.toContain("data-missed-count");
+    expect(failed).not.toContain("Nothing waiting on you");
+    expect(failed).toContain("The count isn&#x27;t complete yet");
   });
   test("a booking request is counted once, under confirm, even when it is also offered for a quote", () => {
-    const both = waitingLists({
-      requests,
-      inquiries: [...inquiries, ...requests.map(requestToInquiry)],
-      conversations,
-    });
+    const both = waitingLists(
+      {
+        requests,
+        inquiries: [...inquiries, ...requests.map(requestToInquiry)],
+        conversations,
+      },
+      NOW,
+    );
     expect(both.price.length).toBe(lists.price.length);
   });
   test("someone who only asked for a time on the website is the booking, not a second item under reply", () => {
@@ -144,7 +213,7 @@ describe("one definition of waiting", () => {
       lastDirection: "inbound",
       standing: { ...asked.standing!, ask: "wrote", notice: false },
     };
-    const l = waitingLists({ requests: [], inquiries: [], conversations: [asked, wrote] });
+    const l = waitingLists({ requests: [], inquiries: [], conversations: [asked, wrote] }, NOW);
     expect(l.reply.map((x) => x.c.id)).toEqual(["c-wrote"]);
   });
   test("the number is the three groups added up, and is not given while any group is unknown", () => {
@@ -204,10 +273,23 @@ describe("the Waiting screen", () => {
     expect(count("reply")).toBe(lists.reply.length);
     const total = lists.confirm.length + lists.price.length + lists.reply.length;
     expect(html).toContain(`${total} waiting on you`);
-    for (const g of ["confirm", "price", "reply"] as const)
+    for (const g of ["confirm", "price", "reply", "missed"] as const)
       expect([...html.matchAll(new RegExp(`data-waiting="${g}"`, "g"))].length).toBe(
         lists[g].length,
       );
+  });
+  test("a fourth list under the three: missed requests to close out, with every action, not in the count", () => {
+    const at = (words: string) => html.indexOf(`>${words}<`);
+    expect(at(MISSED_HEADING)).toBeGreaterThan(at(WAITING_HEADINGS.reply));
+    expect(lists.missed.length).toBeGreaterThan(0);
+    expect(Number(/data-missed-count[^>]*>(\d+)</.exec(html)?.[1])).toBe(lists.missed.length);
+    expect(html).toContain("Not in the count");
+    const open = view({ allOpen: true });
+    const row = open.slice(open.indexOf('data-waiting="missed"'));
+    const end = row.indexOf("</li>");
+    // A time that has gone by cannot be confirmed as it stands: move it, or decline.
+    for (const b of ["Reschedule appointment", "Decline request"])
+      expect(row.slice(0, end)).toContain(b);
   });
   test("a row is one line that cannot wrap, at least 56px tall, and closed until he taps it", () => {
     const row = readFileSync("src/components/owner/Row.tsx", "utf8");
@@ -359,7 +441,6 @@ describe("Today names the tab's number, unknown included", () => {
         fetchedAt={NOW}
         status="success"
         offline={false}
-        actions={noop}
         onRefresh={() => {}}
       />,
     );
@@ -369,6 +450,27 @@ describe("Today names the tab's number, unknown included", () => {
     expect(unknown).not.toContain("Nothing waiting on you");
     expect(today(3)).toContain("3 waiting on you");
     expect(today(0)).toContain("Nothing waiting on you");
+  });
+  test("Today repeats nothing that is on Waiting: the number, and the way across", () => {
+    const html = renderToStaticMarkup(
+      <TodayView
+        allOpen
+        needs={requests}
+        today={[]}
+        conversations={conversations}
+        inquiries={inquiries}
+        waitingLink={<a href="/app/waiting">across</a>}
+        fetchedAt={NOW}
+        status="success"
+        offline={false}
+        onRefresh={() => {}}
+      />,
+    );
+    expect(html).not.toMatch(/Needs you|data-need=|data-work=|Confirm appointment|older missed/);
+    for (const r of requests) expect(html).not.toContain(r.name);
+    expect(html).toContain("data-waiting-line");
+    const src = readFileSync("src/components/owner/TodayView.tsx", "utf8");
+    expect(src).not.toMatch(/RequestCard|RequestSheet|useUndoableDecline/);
   });
   test("the real page passes the tab's own number to the headline", () => {
     expect(readFileSync("src/routes/app.index.tsx", "utf8")).toContain(

@@ -20,7 +20,7 @@ import { ownerBookingProblems } from "@/lib/owner/booking-health.functions";
 import { ownerSendList } from "@/lib/owner/send-list.functions";
 import { ownerQuoteRequests } from "@/lib/owner/shop-settings.functions";
 import { ownerWatchStatus } from "@/lib/owner/watch.functions";
-import { todayGaps, type TodayWorkItem } from "@/lib/owner/today-work";
+import { todayGaps } from "@/lib/owner/today-work";
 import { ownerWaveBooks } from "@/lib/owner/wave.functions";
 import { appStartQuery } from "@/lib/owner/app-start";
 import { useWaitingCount } from "@/lib/owner/use-waiting";
@@ -218,7 +218,6 @@ function TodayPage() {
           fetchedAt={q.dataUpdatedAt || null}
           status={q.status}
           offline={!online}
-          actions={actions}
           onRefresh={() =>
             Promise.all([
               q.refetch(),
@@ -232,38 +231,11 @@ function TodayPage() {
             ])
           }
           onOpenCustomer={openCustomer}
-          onQuote={(r) =>
-            navigate({ to: "/app/waiting", search: { inquiry: r.id }, resetScroll: false })
-          }
-          onOpenWork={(item: TodayWorkItem) => {
-            if (item.kind === "message")
-              navigate({
-                to: "/app/waiting",
-                search: { conversation: item.id },
-                resetScroll: false,
-              });
-            else if (item.kind === "quote")
-              navigate({ to: "/app/waiting", search: { inquiry: item.id }, resetScroll: false });
-            else
-              navigate({
-                to: "/app/money",
-                search: { show: item.kind === "chase" ? "quiet" : "accepted" },
-                resetScroll: false,
-              });
-          }}
           onOpenQuiet={() =>
             navigate({ to: "/app/money", search: { show: "quiet" }, resetScroll: false })
           }
           onOpenAccepted={() =>
             navigate({ to: "/app/money", search: { show: "accepted" }, resetScroll: false })
-          }
-          requestsLink={
-            <Link
-              to="/app/waiting"
-              className="inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              See older requests →
-            </Link>
           }
           waitingTotal={waiting.total}
           waitingLink={

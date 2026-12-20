@@ -30,7 +30,7 @@ const noop: RequestActions = {
   decline: async () => {},
 };
 
-test("Today headline equals every actionable card across requests, messages and quotes", () => {
+test("Today headline is the Waiting number: live requests, messages and jobs to price, and no rows of its own", () => {
   const requests = makeDemoRequests(NOW);
   const html = renderToStaticMarkup(
     <TodayView
@@ -44,35 +44,26 @@ test("Today headline equals every actionable card across requests, messages and 
       fetchedAt={NOW}
       status="success"
       offline={false}
-      actions={noop}
       onRefresh={() => {}}
     />,
   );
-  const requestCards = [...html.matchAll(/data-need="/g)].length;
-  // An accepted quote to book is listed, but is none of the three kinds the count covers.
-  const otherCards = [...html.matchAll(/data-work-kind="(?!accepted)/g)].length;
-  // Older missed requests are a count pointing at Waiting, where they are listed.
-  const older = Number(/(\d+) older missed/.exec(html)?.[1] ?? 0);
-  expect(html).toContain(`${requestCards + older + otherCards} waiting on you`);
-  // The same number the Waiting tab carries.
-  const lists = waitingLists({
-    requests,
-    inquiries: makeDemoInquiries(NOW),
-    conversations: makeDemoConversations(NOW),
-  });
-  expect(requestCards + older + otherCards).toBe(
-    lists.confirm.length + lists.price.length + lists.reply.length,
+  // The headline is the number on the Waiting tab and nothing else.
+  const lists = waitingLists(
+    { requests, inquiries: makeDemoInquiries(NOW), conversations: makeDemoConversations(NOW) },
+    NOW,
   );
-  expect(requestCards).toBe(8); // three-day-old Jamal is listed on Waiting, counted here
-  expect(older).toBe(1);
-  expect(otherCards).toBe(7); // 3 messages + 4 standalone inquiries
-  expect(html).toContain("1 accepted quote to book"); // listed on Today, named beside the count
+  const total = lists.confirm.length + lists.price.length + lists.reply.length;
+  expect(html).toContain(`${total} waiting on you`);
+  expect(lists.confirm.length).toBe(8);
+  expect(lists.missed.map((r) => r.id)).toEqual(["demo-8"]); // three days gone: listed, not counted
+  expect(lists.price.length + lists.reply.length).toBe(7); // 3 messages + 4 standalone inquiries
+  // Today repeats none of it: what needs him is on Waiting.
+  expect(html).not.toMatch(/data-need=|data-work=|Needs you|older missed/);
+  expect(html).toContain("1 accepted quote to book"); // named beside the count, listed on Money
   // A quote gone quiet is not waiting on him: its own line, a count, never dollars.
-  expect(html).not.toContain('data-work-kind="chase"');
   const quiet = /data-quiet-line[^>]*>(?:<svg.*?<\/svg>)?([^<]*)</.exec(html)?.[1];
   expect(quiet).toBe("1 quote gone quiet");
   expect(quietLine(8)).toBe("8 quotes gone quiet");
-  expect(html).toContain("1 older missed request is kept in Waiting");
 });
 
 test("Quotes action count includes all and only actionable groups, with no truncation", () => {

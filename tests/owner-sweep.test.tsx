@@ -20,7 +20,7 @@ import {
 } from "../src/lib/owner/decline-undo";
 import { vehicleOnFile, withVehiclesOnFile } from "../src/lib/owner/customer";
 import { timeOfDay } from "../src/lib/owner/time";
-import { orderToday, todayGaps, type TodayWorkItem } from "../src/lib/owner/today-work";
+import { todayGaps } from "../src/lib/owner/today-work";
 import { sendLockWords } from "../src/lib/owner/inbox";
 import { WRITES_OFF, failureLine } from "../src/lib/owner/jobs";
 
@@ -71,7 +71,7 @@ describe("Requests: what he can still act on comes first", () => {
   });
 });
 
-describe("a button says what it sends", () => {
+describe("Today holds no customer buttons for what is waiting", () => {
   const html = renderToStaticMarkup(
     <TodayView
       allOpen
@@ -84,27 +84,16 @@ describe("a button says what it sends", () => {
       fetchedAt={NOW}
       status="success"
       offline={false}
-      actions={noop}
       onRefresh={() => {}}
-      onQuote={() => {}}
     />,
   );
-  const cards = html.split("<article").slice(1);
-  test("every card with a reply, quote, booking or chase button says underneath that nothing is sent by the tap", () => {
-    const work = cards.filter((c) => c.includes('data-work="'));
-    expect(work).toHaveLength(8);
-    for (const c of work) expect(c).toMatch(/Nothing is sent|No customer message is sent/);
-    for (const c of cards.filter((x) => x.includes("Build a quote for")))
-      expect(c).toContain("Opens the quote builder. Nothing is sent until you review it.");
+  test("Today offers no reply, quote, confirm or decline button: those are on Waiting", () => {
+    expect(html).not.toMatch(/data-work=|data-need=|<article/);
+    expect(html).not.toMatch(/Build a quote for|Reply to |Confirm appointment|Decline request/);
   });
-  test("an accepted quote is not offered as a booking button: he is told to call", () => {
+  test("an accepted quote is not offered as a booking button: one line, pointing at Money", () => {
     expect(html).not.toContain("Book accepted job");
-    expect(html).toContain("Accepted — book it");
-    expect(html).toContain("No customer message is sent. Call Marcus to agree a day.");
-  });
-  test("every card that commits him to something names the car, or says there is none", () => {
-    for (const c of cards.filter((x) => /data-(need|work|job)="/.test(x)))
-      expect(c).toMatch(/\b(19|20)\d\d [A-Z]|Vehicle not given|No vehicle on file/);
+    expect(html).toContain("1 accepted quote to book");
   });
 });
 
@@ -169,64 +158,8 @@ describe("undo on Decline", () => {
   });
 });
 
-describe("Today's order: what he can still act on, by how soon it stops being actionable", () => {
-  const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
-  const req = (id: string, min: number) =>
-    ({
-      id,
-      name: id,
-      service: "s",
-      vehicle: null,
-      phone: null,
-      startTime: at(min),
-      endTime: at(min + 30),
-      createdAt: null,
-    }) as const;
-  const work = (id: string, kind: TodayWorkItem["kind"], agoMin: number): TodayWorkItem => ({
-    id,
-    kind,
-    name: id,
-    vehicle: null,
-    phone: null,
-    service: "s",
-    at: at(-agoMin),
-  });
-  test("next day, then replies longest-waiting first, accepted, further out, needs a price, chase", () => {
-    const order = orderToday(
-      [
-        req("in-6-days", 6 * 1440),
-        req("in-20-hours", 20 * 60),
-        req("in-90-min", 90),
-        req("in-2-days", 2880),
-      ],
-      [
-        work("price-a", "quote", 30),
-        work("chase", "chase", 5000),
-        work("waited-20m", "message", 20),
-        work("accepted", "accepted", 200),
-        work("waited-2d", "message", 2880),
-        work("price-b", "quote", 600),
-      ],
-      NOW,
-    ).map((e) => (e.type === "request" ? e.r.id : e.item.id));
-    expect(order).toEqual([
-      "in-90-min",
-      "in-20-hours",
-      "waited-2d",
-      "waited-20m",
-      "accepted",
-      "in-2-days",
-      "in-6-days",
-      "price-a",
-      "price-b",
-      "chase",
-    ]);
-  });
-  test("a time that has gone by is never in this list, and nothing is dropped or doubled", () => {
-    const order = orderToday([req("gone", -10), req("soon", 10)], [work("m", "message", 5)], NOW);
-    expect(order.map((e) => (e.type === "request" ? e.r.id : e.item.id))).toEqual(["soon", "m"]);
-  });
-  test("the screen renders in that order, with elapsed requests last", () => {
+describe("Today names the count and lists none of it", () => {
+  test("no waiting rows on Today; the headline leaves out the request whose time is long gone", () => {
     const html = renderToStaticMarkup(
       <TodayView
         allOpen
@@ -239,25 +172,12 @@ describe("Today's order: what he can still act on, by how soon it stops being ac
         fetchedAt={NOW}
         status="success"
         offline={false}
-        actions={noop}
         onRefresh={() => {}}
       />,
     );
-    const rank: Record<string, number> = {
-      soon: 0,
-      message: 1,
-      accepted: 2,
-      later: 3,
-      quote: 4,
-      chase: 5,
-      past: 6,
-    };
-    const seen = [
-      ...html.matchAll(/data-need="[^"]+" data-state="(\w+)"|data-work-kind="(\w+)"/g),
-    ].map((m) => rank[(m[1] ?? m[2])!]!);
-    expect(seen).toHaveLength(16);
-    expect(seen).toEqual([...seen].sort((a, b) => a - b));
-    expect(html).toContain("16 waiting on you");
+    expect(html).not.toMatch(/data-need=|data-work-kind=/);
+    // 8 live requests + 3 messages + 4 jobs to price; the three-day-old request is not in it.
+    expect(html).toContain("15 waiting on you");
     expect(html).toContain("1 quote gone quiet");
     expect(html).not.toContain("data-today-gap");
   });

@@ -150,7 +150,7 @@ describe("offline", () => {
     );
     for (const b of actions) expect(b).toEqual({ ...b, disabled: false });
   });
-  test("Today: every needs-you row is disabled", () => {
+  test("Today: every button under a row is disabled", () => {
     const html = renderToStaticMarkup(
       <TodayView
         allOpen
@@ -159,12 +159,12 @@ describe("offline", () => {
         fetchedAt={now}
         status="success"
         offline
-        actions={noop}
+        onOpenJob={() => {}}
         onRefresh={() => {}}
       />,
     );
     const controls = buttons(html).filter((b) => !b.row);
-    expect(controls.length).toBeGreaterThan(16);
+    expect(controls.length).toBeGreaterThan(0);
     for (const control of controls) expect(control.disabled).toBe(true);
   });
 });
@@ -203,7 +203,7 @@ test("iOS walkthrough never shows inside the installed app", () => {
 });
 
 // ---- Today ordering -----------------------------------------------------------
-test("Today puts next requests above elapsed requests and today's jobs", () => {
+test("Today lists the jobs in the diary and none of what is waiting on him", () => {
   const now = Date.parse("2026-12-07T15:00:00Z");
   const html = renderToStaticMarkup(
     <TodayView
@@ -213,21 +213,12 @@ test("Today puts next requests above elapsed requests and today's jobs", () => {
       fetchedAt={now}
       status="success"
       offline={false}
-      actions={noop}
       onRefresh={() => {}}
     />,
   );
-  const needsAt = html.indexOf('id="needs-you"');
-  const todayAt = html.indexOf('id="today-jobs"');
-  expect(needsAt).toBeGreaterThan(-1);
-  expect(needsAt).toBeLessThan(todayAt);
-  const needIds = [...html.matchAll(/data-need="([^"]+)"/g)];
-  const jobIds = [...html.matchAll(/data-job="([^"]+)"/g)];
-  const lastNeed = Math.max(...needIds.map((m) => m.index ?? 0));
-  const firstJob = Math.min(...jobIds.map((m) => m.index ?? 0));
-  expect(lastNeed).toBeLessThan(firstJob);
-  expect(needIds.slice(0, 2).map((m) => m[1])).toEqual(["demo-9", "demo-1"]); // next first
-  expect(needIds.some((m) => m[1] === "demo-8")).toBe(false); // several days stale: Requests only
+  expect(html).toContain('id="today-jobs"');
+  expect(html).not.toMatch(/id="needs-you"|data-need=|data-work=/);
+  expect(html).not.toContain("Confirm appointment");
   expect([...html.matchAll(/data-job-state="([^"]+)"/g)].map((m) => m[1])).toEqual([
     "now",
     "next",
@@ -245,11 +236,10 @@ test("empty day says so plainly", () => {
       fetchedAt={now}
       status="success"
       offline={false}
-      actions={noop}
       onRefresh={() => {}}
     />,
   );
-  expect(html).toContain("You&#x27;re clear — go work");
+  expect(html).toContain("Nothing waiting on you");
   expect(html).toContain("Nothing booked today");
 });
 

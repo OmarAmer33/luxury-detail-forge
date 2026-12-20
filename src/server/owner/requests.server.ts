@@ -119,10 +119,9 @@ export async function listToday(
   crm: Crm,
   now = Date.now(),
 ): Promise<{ needs: OwnerRequest[]; today: OwnerRequest[]; fetchedAt: number }> {
-  // The same reach as Requests, so "N older missed requests are kept in
-  // Requests" is the number he finds there. Today's own rule
-  // (partitionTodayRequests: nothing that went by over 48 hours ago) is what
-  // keeps old requests out of its cards and its headline, not this window.
+  // The same reach as the Waiting screen's read, so both see the same
+  // requests. The rule that keeps long-gone ones out of the count is
+  // waiting.ts (isMissed), not this window.
   const events = await crm.listEvents(now - REQUESTS_BACK_DAYS * DAY, now + 120 * DAY);
   const today = nyWall(now).date;
   const needsEv = customerEvents(events).filter(isUnconfirmed);

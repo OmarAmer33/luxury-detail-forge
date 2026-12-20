@@ -66,7 +66,10 @@ async def run(p, width):
         await expect(job.locator("[data-row-lead]")).to_have_text(re.compile(r"^\d{1,2}:\d\d [AP]M$"))
         await edge(page, "today closed"); await targets(page, "today closed")
         await page.screenshot(path=str(OUT / f"today-{width}.png"))
-        row = page.locator('[data-row^="need:"]').first
+        # Today repeats nothing that is on Waiting: no rows for it, only the number and the way across.
+        await expect(page.locator('[data-row^="need:"], article[data-work], article[data-need]')).to_have_count(0)
+        await expect(page.get_by_role("heading", name="Needs you", exact=True)).to_have_count(0)
+        row = job
         before = await row.bounding_box()
         await row.get_by_role("button").first.click()
         await expect(row.locator("[data-row-detail]")).to_be_visible()
@@ -86,7 +89,13 @@ async def run(p, width):
             await expect(page.locator(f'[data-waiting="{g}"]')).to_have_count(counts[g])
         assert sum(counts.values()) == total, (counts, total)
         heads = await page.locator("h2").evaluate_all("els => els.map(e => e.childNodes[0].textContent.trim())")
-        assert heads[:3] == ["Confirm a booking", "Price a job", "Reply"], heads
+        assert heads[:4] == ["Confirm a booking", "Price a job", "Reply", "Missed — close these out"], heads
+        # The missed list is on the screen and outside the number.
+        missed = int(await page.locator("[data-missed-count]").inner_text())
+        await expect(page.locator('[data-waiting="missed"]')).to_have_count(missed)
+        assert missed >= 1, missed
+        await expect(page.locator("[data-missed-line]")).to_contain_text(f"{missed} missed to close out")
+        await expect(page.locator("[data-waiting-total]")).to_have_text(f"{total} waiting on you")
         print(f"[{width}] ok 3: Waiting groups {counts} add up to the badge {total}")
 
         # Every row is one line of the same height; oldest wait first in each group.
@@ -95,12 +104,18 @@ async def run(p, width):
         await edge(page, "waiting closed"); await targets(page, "waiting closed")
         await page.screenshot(path=str(OUT / f"waiting-{width}.png"))
         unit = {"now": 0, "new": 0, "m": 1, "h": 60, "d": 1440}
-        for g in ["confirm", "price", "reply"]:
+        # Bookings to confirm go by the time asked for: gone by, then soon, then further off.
+        chips = await page.locator('[data-waiting="confirm"] [data-row-chip]').all_inner_texts()
+        rank = [0 if c == "Missed" else 1 if c == "Soon" else 2 for c in chips if c != "Clash"]
+        assert rank == sorted(rank), chips
+        lead0 = await page.locator('[data-waiting="confirm"] [data-row-lead]').first.inner_text()
+        assert re.search(r"\d{1,2}:\d\d", lead0), lead0
+        for g in ["price", "reply", "missed"]:
             leads = await page.locator(f'[data-waiting="{g}"] [data-row-lead]').all_inner_texts()
             mins = [0 if t in unit else int(t[:-1]) * unit[t[-1]] for t in leads]
             assert mins == sorted(mins, reverse=True), (g, leads)
         # Open one of each kind: the row stays put and the actions are underneath.
-        for g, words in [("confirm", "Confirm appointment"), ("price", "Build a quote for"), ("reply", "Review exact text")]:
+        for g, words in [("confirm", "appointment"), ("price", "Build a quote for"), ("reply", "Review exact text"), ("missed", "Decline request")]:
             r = page.locator(f'[data-waiting="{g}"]').first
             await r.scroll_into_view_if_needed()
             y0 = (await r.bounding_box())["y"]
@@ -152,6 +167,7 @@ async def run(p, width):
         await page.goto(BASE + "/app/demo?screen=today&day=empty", wait_until="domcontentloaded")
         await expect(page.locator('[data-waiting-badge="0"]')).to_be_visible()
         await expect(page.locator("[data-waiting-line]")).to_contain_text("Nothing waiting on you")
+        await expect(page.get_by_role("heading", name="Nothing waiting on you")).to_be_visible()
         await page.locator("nav").screenshot(path=str(OUT / f"nav-clear-{width}.png"))
         print(f"[{width}] ok 7: with nothing waiting the tab reads 0")
 

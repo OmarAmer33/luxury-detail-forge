@@ -1016,7 +1016,6 @@ describe("when the check itself stops", () => {
           fetchedAt={now}
           status="success"
           offline={false}
-          actions={noop}
           onRefresh={() => undefined}
         />,
       );

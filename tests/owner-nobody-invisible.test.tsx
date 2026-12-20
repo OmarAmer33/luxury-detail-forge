@@ -29,7 +29,7 @@ import { moneySummary } from "../src/lib/owner/money";
 import type { SentQuote } from "../src/lib/owner/quotes";
 import { MoneyView } from "../src/components/owner/MoneyView";
 import { TodayView } from "../src/components/owner/TodayView";
-import { partitionTodayRequests } from "../src/lib/owner/today-work";
+import { waitingLists } from "../src/lib/owner/waiting";
 import {
   REQUESTS_BACK_DAYS,
   findAppointment,
@@ -77,13 +77,14 @@ describe("nobody still waiting is invisible", () => {
     expect(asked).toEqual([90]);
     expect(REQUESTS_BACK_DAYS).toBe(90);
   });
-  test("the older ones never reach Today's cards: they are a count that matches Waiting, and the headline is the Waiting number", async () => {
+  test("the older ones are never on Today or in its headline: Waiting lists every one under Missed", async () => {
     const { stub } = crm();
     const t = await listToday(stub, NOW);
-    const groups = partitionTodayRequests(t.needs, NOW);
-    expect(groups.next).toEqual([]);
-    expect(groups.elapsed).toEqual([]);
-    expect(groups.hiddenStale).toBe((await listRequests(stub, NOW)).length);
+    const all = await listRequests(stub, NOW);
+    const lists = waitingLists({ requests: all, inquiries: [], conversations: [] }, NOW);
+    // Every one of them is on the Waiting screen: under Missed, outside the count.
+    expect(lists.confirm).toEqual([]);
+    expect(lists.missed.map((r) => r.id).sort()).toEqual(all.map((r) => r.id).sort());
     const html = renderToStaticMarkup(
       <TodayView
         allOpen
@@ -96,19 +97,11 @@ describe("nobody still waiting is invisible", () => {
         fetchedAt={NOW}
         status="success"
         offline={false}
-        actions={
-          {
-            confirm: async () => ({ ok: true }),
-            decline: async () => ({ ok: true }),
-            reschedule: async () => ({ ok: true }),
-          } as never
-        }
         onRefresh={() => {}}
       />,
     );
-    // The headline is the number on the Waiting tab, which lists all four.
-    expect(html).toContain("4 waiting on you");
-    expect(html).toContain("4 older missed requests are kept in Waiting");
+    // Long gone: not what he has to do today, so not in the headline.
+    expect(html).toContain("Nothing waiting on you");
     expect(html).not.toContain("data-need=");
     expect(html).not.toContain("Person d46");
   });

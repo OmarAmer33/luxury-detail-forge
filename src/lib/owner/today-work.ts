@@ -2,9 +2,6 @@ import type { Conversation } from "./inbox";
 import { unansweredSince } from "./inbox";
 import { needsBooking, quoteState, type Inquiry, type SentQuote } from "./quotes";
 import type { OwnerRequest } from "./types";
-import { slotState } from "./urgency";
-
-export const TODAY_ELAPSED_LIMIT_MS = 48 * 60 * 60 * 1000;
 
 export type TodayWorkItem = {
   id: string;
@@ -17,17 +14,6 @@ export type TodayWorkItem = {
   at: string;
   totalCents?: number;
 };
-
-export function partitionTodayRequests(requests: OwnerRequest[], now: number) {
-  const recent = requests.filter((r) => now - Date.parse(r.startTime) <= TODAY_ELAPSED_LIMIT_MS);
-  const next = recent
-    .filter((r) => Date.parse(r.startTime) > now)
-    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-  const elapsed = recent
-    .filter((r) => Date.parse(r.startTime) <= now)
-    .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
-  return { next, elapsed, hiddenStale: requests.length - recent.length };
-}
 
 /** Every counted item is returned as a card; duplicate request inquiries count once. */
 export function todayWorkItems(
@@ -97,45 +83,6 @@ export function quietLine(count: number): string {
  */
 export function acceptedLine(count: number): string {
   return `${count} accepted ${count === 1 ? "quote" : "quotes"} to book`;
-}
-
-export type TodayEntry =
-  | { type: "request"; r: OwnerRequest }
-  | { type: "work"; item: TodayWorkItem };
-
-/**
- * What he can still act on, by how soon it stops being actionable:
- * anyone arriving within the next day; people waiting on a reply, longest
- * first; accepted quotes he needs to call about; requests further out, soonest
- * first; quotes needing a price; quotes to chase. Times that have gone by are
- * not in this list: they come last, under their own heading.
- */
-export function orderToday(
-  upcoming: OwnerRequest[],
-  work: TodayWorkItem[],
-  now: number,
-): TodayEntry[] {
-  const byStart = [...upcoming]
-    .filter((r) => slotState(r.startTime, now) !== "past")
-    .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-  const requests = (soon: boolean): TodayEntry[] =>
-    byStart
-      .filter((r) => (slotState(r.startTime, now) === "soon") === soon)
-      .map((r) => ({ type: "request", r }));
-  const of = (kind: TodayWorkItem["kind"]): TodayEntry[] =>
-    work.filter((w) => w.kind === kind).map((item) => ({ type: "work", item }));
-  const waiting = work
-    .filter((w) => w.kind === "message")
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
-    .map((item): TodayEntry => ({ type: "work", item }));
-  return [
-    ...requests(true),
-    ...waiting,
-    ...of("accepted"),
-    ...requests(false),
-    ...of("quote"),
-    ...of("chase"),
-  ];
 }
 
 export type SourceState = "ok" | "loading" | "failed";

@@ -301,6 +301,7 @@ function DemoPage() {
     empty
       ? { requests: [], inquiries: [], conversations: [] }
       : { requests, inquiries, conversations },
+    checkedAt,
   );
   const waitingTotal =
     waitingNow.confirm.length + waitingNow.price.length + waitingNow.reply.length;
@@ -551,7 +552,6 @@ function DemoPage() {
                 fetchedAt={checkedAt}
                 status="success"
                 offline={!online}
-                actions={actions}
                 onRefresh={() => undefined}
                 onOpenCustomer={openCustomer}
                 onOpenJob={(r) => {
@@ -560,12 +560,6 @@ function DemoPage() {
                     search: (p) => ({ ...p, screen: "job", job: r.id }),
                   });
                 }}
-                onQuote={(r) =>
-                  navigate({
-                    resetScroll: false,
-                    search: (p) => ({ ...p, screen: "waiting", inquiry: r.id }),
-                  })
-                }
                 onOpenQuiet={() =>
                   navigate({
                     resetScroll: false,
@@ -587,38 +581,6 @@ function DemoPage() {
                   >
                     {waitingLine(waitingTotal)} →
                   </button>
-                }
-                onOpenWork={(item) => {
-                  if (item.kind === "message")
-                    navigate({
-                      resetScroll: false,
-                      search: (p) => ({ ...p, screen: "waiting", conversation: item.id }),
-                    });
-                  else if (item.kind === "quote")
-                    navigate({
-                      resetScroll: false,
-                      search: (p) => ({ ...p, screen: "waiting", inquiry: item.id }),
-                    });
-                  else
-                    navigate({
-                      resetScroll: false,
-                      search: (p) => ({
-                        ...p,
-                        screen: "money",
-                        show: item.kind === "chase" ? "quiet" : "accepted",
-                        at: "money",
-                      }),
-                    });
-                }}
-                requestsLink={
-                  <Link
-                    to="/app/demo"
-                    resetScroll={false}
-                    search={(p) => ({ ...p, screen: "waiting" })}
-                    className="inline-flex min-h-11 items-center underline underline-offset-4"
-                  >
-                    See older requests →
-                  </Link>
                 }
               />
             )}

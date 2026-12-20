@@ -183,7 +183,6 @@ describe("on Today", () => {
         fetchedAt={NOW}
         status="success"
         offline={false}
-        actions={{ confirm: async () => {}, reschedule: async () => {}, decline: async () => {} }}
         onRefresh={() => undefined}
       />,
     );

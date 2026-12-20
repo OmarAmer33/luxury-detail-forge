@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { waitingLists } from "../src/lib/owner/waiting";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   bookingProblemDetail,
@@ -112,7 +113,6 @@ const today = (problems = makeDemoBookingProblems(NOW), failed = false) =>
       fetchedAt={NOW}
       status="success"
       offline={false}
-      actions={noop}
       onRefresh={() => undefined}
     />,
   );
@@ -250,7 +250,7 @@ test("a clashing card is marked as a clash and shows both appointments", async (
   expect(plain).not.toContain("Clash");
 });
 
-test("the clash shows on the Requests screen and on Today", async () => {
+test("the clash shows on the request, wherever it is listed", async () => {
   const requests = await listRequests(clashCrm(), NOW);
   const onRequests = renderToStaticMarkup(
     <RequestsView
@@ -263,20 +263,9 @@ test("the clash shows on the Requests screen and on Today", async () => {
     />,
   );
   expect(onRequests).toContain("Clash — this time is already taken");
-  const onToday = renderToStaticMarkup(
-    <TodayView
-      allOpen
-      needs={requests}
-      today={[]}
-      fetchedAt={NOW}
-      status="success"
-      offline={false}
-      actions={noop}
-      onRefresh={() => undefined}
-    />,
-  );
-  expect(onToday).toContain("Clash — this time is already taken");
-  expect(onToday).toContain("Person job");
+  // Today repeats nothing that is waiting on him: the clash is on Waiting.
+  const lists = waitingLists({ requests, inquiries: [], conversations: [] }, NOW);
+  expect([...lists.confirm, ...lists.missed].some((r) => r.clashesWith?.length)).toBe(true);
 });
 
 // ---- A5: what Confirm writes -----------------------------------------------

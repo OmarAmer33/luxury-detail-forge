@@ -404,13 +404,6 @@ describe("Today with Wave quotes", () => {
       fetchedAt={NOW}
       status="success"
       offline={false}
-      actions={
-        {
-          confirm: async () => ({ ok: true }),
-          decline: async () => ({ ok: true }),
-          reschedule: async () => ({ ok: true }),
-        } as never
-      }
       onRefresh={() => {}}
     />,
   );
@@ -420,15 +413,13 @@ describe("Today with Wave quotes", () => {
     expect(html).toContain("1 accepted quote to book");
     expect(html).toContain("2 quotes gone quiet");
     expect(html).not.toContain('data-work-kind="chase"');
-    const line = html.slice(html.indexOf("data-quiet-line"), html.indexOf("Needs you"));
+    const line = html.slice(html.indexOf("data-quiet-line"), html.indexOf('id="today-jobs"'));
     expect(line).not.toContain("$");
   });
-  test("a card from Wave says nothing about a car it has no way of knowing, and uses the label whole", () => {
-    const card = html.split("<article")[1] ?? "";
-    expect(card).toContain("Accepted — book it");
-    expect(card).not.toContain("No vehicle on file");
-    expect(card).not.toContain("Vehicle not given");
-    expect(card).toContain("Call Garden State Motors LLC to agree a day.");
+  test("an accepted quote is a line pointing at Money, not a card on Today", () => {
+    expect(html).not.toContain("<article");
+    expect(html).not.toContain("No vehicle on file");
+    expect(html).not.toContain("Vehicle not given");
   });
 });
 

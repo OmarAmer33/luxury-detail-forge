@@ -18,10 +18,29 @@ export const WAITING_HEADINGS: Record<WaitingGroup, string> = {
   reply: "Reply",
 };
 
+/** The heading of the fourth list: requests whose time is long gone. Never counted. */
+export const MISSED_HEADING = "Missed — close these out";
+
+/**
+ * The line between live and dead. A booking request whose asked-for time went
+ * by longer ago than this is no longer something to do today: it leaves the
+ * count and is listed under MISSED_HEADING to be closed out. Two days, so a
+ * Saturday-morning request is still live when the shop reopens on Monday
+ * (Sunday is closed). The only place this number is written.
+ */
+export const MISSED_AFTER_MS = 48 * 60 * 60 * 1000;
+
+/** Past the line. A time that cannot be read is never missed: it stays counted. */
+export function isMissed(r: Pick<OwnerRequest, "startTime">, now: number): boolean {
+  return now - Date.parse(r.startTime) > MISSED_AFTER_MS;
+}
+
 export type WaitingReply = { c: Conversation; since: string };
 
 export type WaitingLists = {
   confirm: OwnerRequest[];
+  /** Outside the count: see MISSED_AFTER_MS. */
+  missed: OwnerRequest[];
   price: Inquiry[];
   reply: WaitingReply[];
 };
@@ -33,22 +52,37 @@ export function askedAt(r: Pick<OwnerRequest, "createdAt" | "startTime">): strin
 
 const oldestFirst = (a: string, b: string) => Date.parse(a) - Date.parse(b);
 
+const soonestFirst = (a: OwnerRequest, b: OwnerRequest) =>
+  (Date.parse(a.startTime) || 0) - (Date.parse(b.startTime) || 0);
+
 /**
- * The three groups, each with whoever has waited longest on top.
- * - confirm: every booking request not yet confirmed, however old.
+ * The three counted groups, in the order each needs doing, and the missed list.
+ * - confirm: a booking request not yet confirmed whose time has not long gone
+ *   (isMissed). By the time asked for, soonest first, so tomorrow morning is
+ *   never under something further off.
+ * - missed: the rest of the unconfirmed requests, asked longest ago first.
+ *   Listed, never counted.
  * - price: a quote asked for that has no price yet. A booking request is
- *   counted once, under confirm, even though a quote can be built for it.
+ *   listed once, as the request, even though a quote can be built for it.
+ *   Asked longest ago first.
  * - reply: someone who wrote and no person has answered. A website request
- *   that only automatic notices answered is already under confirm.
+ *   that only automatic notices answered is already listed as the request.
+ *   Waiting longest first.
  */
-export function waitingLists(input: {
-  requests: OwnerRequest[];
-  inquiries: Inquiry[];
-  conversations: Conversation[];
-}): WaitingLists {
+export function waitingLists(
+  input: {
+    requests: OwnerRequest[];
+    inquiries: Inquiry[];
+    conversations: Conversation[];
+  },
+  now: number,
+): WaitingLists {
   const requestIds = new Set(input.requests.map((r) => r.id));
   return {
-    confirm: [...input.requests].sort((a, b) => oldestFirst(askedAt(a), askedAt(b))),
+    confirm: input.requests.filter((r) => !isMissed(r, now)).sort(soonestFirst),
+    missed: input.requests
+      .filter((r) => isMissed(r, now))
+      .sort((a, b) => oldestFirst(askedAt(a), askedAt(b))),
     price: input.inquiries
       .filter((q) => !requestIds.has(q.id))
       .sort((a, b) => oldestFirst(a.receivedAt, b.receivedAt)),

@@ -23,6 +23,7 @@ import { slotState, type SlotState } from "@/lib/owner/urgency";
 import { useAttention } from "@/lib/owner/use-attention";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import {
+  MISSED_HEADING,
   WAITING_HEADINGS,
   askedAt,
   shortWhen,
@@ -47,6 +48,7 @@ import {
   RequestCard,
   RequestSheet,
   STATE_LABEL,
+  fmtSlot,
   type RequestActions,
   type SheetKind,
 } from "./RequestsView";
@@ -81,9 +83,11 @@ export function requestChip(
 }
 
 /**
- * Everything that needs him, in one list: bookings to confirm, jobs to price,
- * people to answer. Whoever has waited longest is on top of each group. A row
- * is one line; what he can do about it opens underneath, in place.
+ * Everything that needs him, in one list: bookings to confirm (soonest time
+ * first), jobs to price and people to answer (longest wait first), then the
+ * requests whose time is long gone, which are listed to be closed out and are
+ * not in the count. A row is one line; what he can do about it opens
+ * underneath, in place.
  */
 export function WaitingView({
   requests,
@@ -148,11 +152,14 @@ export function WaitingView({
 
   const allRequests = requests.state === "ok" ? requests.data.filter((r) => !undo.hides(r.id)) : [];
   const allConversations = messages.state === "ok" ? messages.data.conversations : [];
-  const lists = waitingLists({
-    requests: allRequests,
-    inquiries: inquiries.state === "ok" ? inquiries.data : [],
-    conversations: allConversations,
-  });
+  const lists = waitingLists(
+    {
+      requests: allRequests,
+      inquiries: inquiries.state === "ok" ? inquiries.data : [],
+      conversations: allConversations,
+    },
+    now,
+  );
   const counts = waitingCounts({
     confirm: requests.state === "ok" ? lists.confirm : null,
     price: inquiries.state === "ok" && requests.state === "ok" ? lists.price : null,
@@ -179,6 +186,7 @@ export function WaitingView({
     { id: "confirm", label: WAITING_HEADINGS.confirm, count: lists.confirm.length },
     { id: "price", label: WAITING_HEADINGS.price, count: lists.price.length },
     { id: "reply", label: WAITING_HEADINGS.reply, count: lists.reply.length },
+    { id: "missed", label: "Missed", count: lists.missed.length },
     { id: "other", label: OTHER_MESSAGES, count: others.length },
   ];
   const filter = activeFilter(search, filters);
@@ -188,15 +196,26 @@ export function WaitingView({
     confirm: lists.confirm.filter((r) => matchesSearch(search.q, r)),
     price: lists.price.filter((q) => matchesSearch(search.q, q)),
     reply: lists.reply.filter(({ c }) => matchesSearch(search.q, { ...c, text: c.preview })),
+    missed: lists.missed.filter((r) => matchesSearch(search.q, r)),
     other: others.filter((c) => matchesSearch(search.q, { ...c, text: c.preview })),
   };
-  const everything = lists.confirm.length + lists.price.length + lists.reply.length + others.length;
+  const everything =
+    lists.confirm.length +
+    lists.price.length +
+    lists.reply.length +
+    lists.missed.length +
+    others.length;
   const matched =
-    found.confirm.length + found.price.length + found.reply.length + found.other.length;
+    found.confirm.length +
+    found.price.length +
+    found.reply.length +
+    found.missed.length +
+    found.other.length;
   const listed =
     (on("confirm") ? found.confirm.length : 0) +
     (on("price") ? found.price.length : 0) +
     (on("reply") ? found.reply.length : 0) +
+    (on("missed") ? found.missed.length : 0) +
     (on("other") ? found.other.length : 0);
 
   // A link from another screen opens one thing, once.
@@ -288,6 +307,64 @@ export function WaitingView({
     );
   };
 
+  // One booking request, live or missed: the same detail and the same actions.
+  // A live one leads with the time asked for, which is what orders that list;
+  // a missed one leads with how long ago it was asked.
+  const bookingRow = (r: OwnerRequest, missed: boolean) => {
+    const id = `c:${r.id}`;
+    const state = slotState(r.startTime, now);
+    const chip = missed
+      ? { word: STATE_LABEL.past.word, tone: "quiet" as const }
+      : requestChip(r, state, now);
+    return (
+      <ExpandRow
+        key={id}
+        rowId={id}
+        {...(missed
+          ? {
+              lead: waitedShort(askedAt(r), now),
+              leadLabel: `Asked ${formatAgo(askedAt(r), now)}`,
+              what: `${shortWhen(r.startTime, now)} · ${r.service}`,
+            }
+          : {
+              wide: true,
+              lead: shortWhen(r.startTime, now),
+              leadLabel: `Asked for ${fmtSlot(r.startTime)}, asked ${formatAgo(askedAt(r), now)}`,
+              what: r.service,
+            })}
+        who={r.name}
+        chip={chip.word}
+        tone={chip.tone}
+        open={rows.isOpen(id)}
+        onToggle={() => {
+          if (!rows.isOpen(id)) attention.mark(itemKey.request(r.id));
+          rows.toggle(id);
+        }}
+        attrs={{ "data-waiting": missed ? "missed" : "confirm" }}
+      >
+        <RequestCard
+          embedded
+          r={r}
+          state={state}
+          now={now}
+          offline={offline}
+          onOpen={(kind) => setSheet({ kind, r })}
+          {...(builder.ready ? { onQuote: (x) => builder.start(requestToInquiry(x)) } : {})}
+          {...(onOpenCustomer ? { onOpenCustomer } : {})}
+        />
+        {isQuoteOnly(r.service) && (
+          <p className="mt-3 text-sm font-semibold">
+            Booked into a 30-minute slot before the website changed. This job needs days: agree them
+            with the customer.
+          </p>
+        )}
+        {!builder.ready && builderNote && (
+          <p className="mt-3 text-sm text-section-dark-fg/70">{builderNote}</p>
+        )}
+      </ExpandRow>
+    );
+  };
+
   const body: ReactNode = (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Waiting</h1>
@@ -298,6 +375,11 @@ export function WaitingView({
             ? `${waitingLine(0)}. You're clear.`
             : waitingLine(total)}
       </p>
+      {requests.state === "ok" && lists.missed.length > 0 && (
+        <p data-missed-line className="text-base text-section-dark-fg/70">
+          {lists.missed.length} missed to close out, further down. Not in the count.
+        </p>
+      )}
       <ListSearch
         screen="Waiting"
         search={search}
@@ -322,51 +404,7 @@ export function WaitingView({
           {requests.state === "ok" && lists.confirm.length === 0 && none("No bookings to confirm.")}
           {found.confirm.length > 0 && (
             <RowList label={WAITING_HEADINGS.confirm}>
-              {found.confirm.map((r) => {
-                const id = `c:${r.id}`;
-                const state = slotState(r.startTime, now);
-                const chip = requestChip(r, state, now);
-                return (
-                  <ExpandRow
-                    key={id}
-                    rowId={id}
-                    lead={waitedShort(askedAt(r), now)}
-                    leadLabel={`Asked ${formatAgo(askedAt(r), now)}`}
-                    who={r.name}
-                    what={`${shortWhen(r.startTime, now)} · ${r.service}`}
-                    chip={chip.word}
-                    tone={chip.tone}
-                    open={rows.isOpen(id)}
-                    onToggle={() => {
-                      if (!rows.isOpen(id)) attention.mark(itemKey.request(r.id));
-                      rows.toggle(id);
-                    }}
-                    attrs={{ "data-waiting": "confirm" }}
-                  >
-                    <RequestCard
-                      embedded
-                      r={r}
-                      state={state}
-                      now={now}
-                      offline={offline}
-                      onOpen={(kind) => setSheet({ kind, r })}
-                      {...(builder.ready
-                        ? { onQuote: (x) => builder.start(requestToInquiry(x)) }
-                        : {})}
-                      {...(onOpenCustomer ? { onOpenCustomer } : {})}
-                    />
-                    {isQuoteOnly(r.service) && (
-                      <p className="mt-3 text-sm font-semibold">
-                        Booked into a 30-minute slot before the website changed. This job needs
-                        days: agree them with the customer.
-                      </p>
-                    )}
-                    {!builder.ready && builderNote && (
-                      <p className="mt-3 text-sm text-section-dark-fg/70">{builderNote}</p>
-                    )}
-                  </ExpandRow>
-                );
-              })}
+              {found.confirm.map((r) => bookingRow(r, false))}
             </RowList>
           )}
         </section>
@@ -477,6 +515,25 @@ export function WaitingView({
               })}
             </RowList>
           )}
+        </section>
+      )}
+
+      {requests.state === "ok" && on("missed") && found.missed.length > 0 && (
+        <section aria-labelledby="waiting-missed" className="mt-8">
+          <h2 id="waiting-missed" className="flex items-baseline gap-2 text-xl font-bold">
+            {MISSED_HEADING}
+            <span
+              data-missed-count
+              className="text-lg font-semibold text-section-dark-fg/70 tabular-nums"
+            >
+              {lists.missed.length}
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-section-dark-fg/60">
+            The time they asked for went by more than two days ago. Not in the count. Call to agree
+            a new time, or decline. Asked longest ago first.
+          </p>
+          <RowList label={MISSED_HEADING}>{found.missed.map((r) => bookingRow(r, true))}</RowList>
         </section>
       )}
 
