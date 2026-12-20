@@ -114,7 +114,7 @@ export async function waveRead<T>(
 }
 
 const PAYMENT = "id amount paymentDate createdAt active state transactionType";
-const ESTIMATES = `estimates(page:$page,pageSize:${PAGE},sort:CREATED_AT_DESC){ pageInfo{totalPages} edges{node{ id estimateNumber status estimateDate dueDate createdAt lastSentAt lastViewedAt total{value} customer{name email phone mobile} items{product{name}} history{state timestamp} payments{${PAYMENT}} }}}`;
+const ESTIMATES = `estimates(page:$page,pageSize:${PAGE},sort:CREATED_AT_DESC){ pageInfo{totalPages} edges{node{ id estimateNumber status estimateDate dueDate createdAt lastSentAt lastViewedAt viewUrl total{value} customer{name email phone mobile} items{product{name}} history{state timestamp} payments{${PAYMENT}} }}}`;
 const INVOICES = `invoices(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id payments{${PAYMENT} origin} }}}`;
 const PRODUCTS = `products(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id name unitPrice isSold isArchived defaultSalesTaxes{id} }}}`;
 const doc = (field: string) => `query($id:ID!,$page:Int!){ business(id:$id){ name ${field} }}`;

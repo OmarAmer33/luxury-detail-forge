@@ -10,6 +10,7 @@
 // Every outcome is an audit row. A change gets a "started" row before it is
 // attempted. No row, no result.
 import { z } from "zod";
+import { markReplaced } from "@/lib/owner/quotes";
 import { NOTHING_TO_UNDO, UNDO, type Permission, type Stated } from "@/lib/assistant/contract";
 import type { AssistantReads } from "./reads.server";
 import type {
@@ -22,7 +23,14 @@ import type {
   SendRecord,
 } from "./store.server";
 import type { ActWrites, CalendarWrites, CustomerSends, SendEnd } from "./writes.server";
-import { sendMessageTool, sendQuoteAgainTool, sendQuoteTool } from "./tools/send.server";
+import {
+  replaceQuoteTool,
+  sendMessageTool,
+  sendQuoteAgainTool,
+  sendQuoteTool,
+} from "./tools/send.server";
+import { callsTool, logCallTool } from "./tools/call.server";
+import { standingTool } from "./tools/standing.server";
 import { bookTool, cancelTool, moveTool } from "./tools/appointments.server";
 import { blockTool } from "./tools/block.server";
 import { calendarTool } from "./tools/calendar.server";
@@ -40,6 +48,14 @@ export type LookContext = {
   now: number;
   reads: AssistantReads;
   kept(kind: KeptKind): Promise<KeptItem[]>;
+  /**
+   * True the first time a suggestion is asked about for what currently lies
+   * under it (`about` names exactly that: the ids, the count), and false ever
+   * after until that changes. Asking uses it up: the assistant's own record,
+   * nothing else. False when the record can't be read or kept, so a doubt is
+   * never a repeat.
+   */
+  offerOnce(key: string, about: string): Promise<boolean>;
 };
 /** What a reversible change gets on top: the internal writes, and nothing that reaches a customer. */
 export type ActContext = LookContext & {
@@ -112,6 +128,10 @@ export type ConfirmTool<Args, Plan> = Base<Args> & {
   footer: string;
   /** What undo says about it afterwards, when it can never be taken back. */
   noUndo?: string;
+  /** Finishes "Say the word and …" when this is the only thing held: "it goes to their email". */
+  closing?: string;
+  /** "quote": what is held is a whole quote, so the question links to a page that lays it out. */
+  shows?: "quote";
   preview(
     args: Args,
     ctx: LookContext,
@@ -138,6 +158,7 @@ export type AnyTool = LookTool<any> | ActTool<any, any> | ConfirmTool<any, any> 
 
 /** Every tool the assistant has. */
 export const TOOLS: readonly AnyTool[] = [
+  standingTool,
   calendarTool,
   unconfirmedTool,
   priceTool,
@@ -150,6 +171,8 @@ export const TOOLS: readonly AnyTool[] = [
   noteTool,
   reminderTool,
   draftTool,
+  logCallTool,
+  callsTool,
   finishJobTool,
   blockTool,
   bookTool,
@@ -158,6 +181,7 @@ export const TOOLS: readonly AnyTool[] = [
   sendMessageTool,
   sendQuoteTool,
   sendQuoteAgainTool,
+  replaceQuoteTool,
   ...NEVER_TOOLS,
 ];
 
@@ -227,8 +251,34 @@ const badArgs = (error: z.ZodError): string =>
 function contexts(turn: ToolTurn, ports: ToolPorts, store: AssistantStore) {
   const look: LookContext = {
     now: ports.now,
-    reads: ports.reads,
+    reads: {
+      ...ports.reads,
+      // A quote a later one was sent in place of reads as replaced to every tool.
+      // If that record can't be read the look-up fails: a replaced quote is never chased on a guess.
+      async books() {
+        const [books, pairs] = await Promise.all([ports.reads.books(), store.replacedQuotes()]);
+        return { ...books, quotes: markReplaced(books.quotes, pairs) };
+      },
+    },
     kept: (kind) => store.kept(turn.ownerId, kind),
+    async offerOnce(key, about) {
+      try {
+        const made = await store.kept(turn.ownerId, "offer");
+        if (made.some((o) => o.customerKey === key && o.body === about)) return false;
+        await store.keep({
+          ownerId: turn.ownerId,
+          conversationId: turn.conversationId,
+          kind: "offer",
+          customerKey: key,
+          customerName: null,
+          body: about,
+          dueAt: null,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
   };
   const act: ActContext = {
     ...look,

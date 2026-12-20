@@ -11,7 +11,6 @@
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
-  ASK_MARK,
   CHANGED_SINCE_ASKED,
   CONFIRM_FRESH_MS,
   FIGURE_IN_TEXT,
@@ -30,8 +29,11 @@ import {
   NO_RECORD,
   NO_RECORD_CHANGED,
   STALE_YES,
+  QUOTE_VIEW,
   askOnce,
   isNo,
+  isQuestion,
+  quoteViewPath,
   isYes,
   saysNoted,
   stoppedAfter,
@@ -229,7 +231,7 @@ export async function assistantTurn(
     const history = await store.history(conversationId, HISTORY_MESSAGES);
     for (let i = history.length - 1; i >= 0; i--) {
       const m = history[i];
-      if (!m || (m.role === "assistant" && m.body.includes(ASK_MARK))) break;
+      if (!m || (m.role === "assistant" && isQuestion(m.body))) break;
       if (m.role === "owner") ownerSaid.push(m.body);
     }
     const items: ModelItem[] = history.map((m) => ({ kind: m.role, text: m.body }));
@@ -377,23 +379,31 @@ export async function assistantTurn(
       }
       return finish(withDid(figure === "not_his" ? FIGURE_NOT_HIS : NOT_READ_BACK));
     }
+    let questionId: string;
     try {
-      await store.ask({ ...turn, actions: held });
+      questionId = await store.ask({ ...turn, actions: held });
     } catch (e) {
       console.error(`[assistant] question not recorded: ${e instanceof Error ? e.message : e}`);
       return finish(did.length ? stoppedAfter(did) : NO_RECORD);
     }
     asked = true;
-    const footers = held.flatMap((h) => {
+    const confirming = held.flatMap((h) => {
       const tool = tools.find((t) => t.name === h.tool);
-      return tool?.permission === "confirm" ? [tool.footer] : [];
+      return tool?.permission === "confirm" ? [tool] : [];
     });
+    // A quote can be looked at laid out before he answers. The page is built
+    // from this question's own record: nothing exists in Wave until his yes.
+    const notes = confirming.some((t) => t.shows === "quote")
+      ? [`${QUOTE_VIEW} ${quoteViewPath(questionId)}`]
+      : [];
     return finish(
       [
         ...did,
         askOnce(
           held.map((h) => h.line),
-          footers,
+          confirming.map((t) => t.footer),
+          confirming[0]?.closing,
+          notes,
         ),
       ].join("\n\n"),
     );

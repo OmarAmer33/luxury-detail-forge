@@ -25,13 +25,14 @@ export const historyTool: LookTool<z.infer<typeof schema>> = {
   },
   async run(args, ctx) {
     const is = (name: string | null | undefined) => !!name && nameMatches(args.name, name);
-    const [appointments, conversations, books, invoices, jobs, notes] = await Promise.allSettled([
+    const [appointments, conversations, books, invoices, jobs, notes, calls] = await Promise.allSettled([
       ctx.reads.appointments(ctx.now - 365 * DAY, ctx.now + 180 * DAY),
       ctx.reads.conversations(ctx.now),
       ctx.reads.books(),
       ctx.reads.invoices(),
       ctx.reads.jobs(),
       ctx.kept("note"),
+      ctx.kept("call"),
     ]);
     const names = new Set<string>();
     const seen = <T>(rows: T[], nameOf: (r: T) => string) => {
@@ -112,6 +113,12 @@ export const historyTool: LookTool<z.infer<typeof schema>> = {
           ? notes.value
               .filter((n) => is(n.customerName))
               .map((n) => ({ about: n.customerName, note: n.body, written: whenText(n.createdAt) }))
+          : COULD_NOT_READ,
+      callsLogged:
+        calls.status === "fulfilled"
+          ? calls.value
+              .filter((n) => is(n.customerName))
+              .map((n) => ({ from: n.customerName, what: n.body, logged: whenText(n.createdAt) }))
           : COULD_NOT_READ,
     };
     return {

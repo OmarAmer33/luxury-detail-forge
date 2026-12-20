@@ -17,7 +17,13 @@
 // tests/assistant-fence.test.ts reads this file.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { quoteAgainHash, quoteHash, type QuoteDiscount, type QuoteLine } from "@/lib/owner/quotes";
+import {
+  quoteAgainHash,
+  quoteHash,
+  type QuoteDiscount,
+  type QuoteLine,
+  type QuoteReplaces,
+} from "@/lib/owner/quotes";
 import type { ServiceHold } from "@/lib/owner/holds";
 import { refusalWords } from "@/lib/messaging/send-allowlist";
 import type { Crm } from "@/server/owner/crm.server";
@@ -120,6 +126,8 @@ export type CustomerSends = {
     holds: readonly ServiceHold[];
     /** What goes in his "What I sent" record. */
     summary: string;
+    /** The earlier quote this one takes the place of. It is printed on the new one; the earlier one is left as it was sent. */
+    replaces?: QuoteReplaces | null;
   }): Promise<SendEnd>;
   /** Has Wave email a quote the customer already has, once more. Nothing on it changes. */
   again(q: {
@@ -232,7 +240,7 @@ export function liveSends(env: SendEnv): CustomerSends {
         token = await mintSendToken(
           store,
           env.ownerId,
-          await quoteHash(q.lines, q.email, q.discount),
+          await quoteHash(q.lines, q.email, q.discount, q.replaces ?? null),
         );
       } catch {
         return { state: "failed", why: "the quote could not be prepared. Nothing was changed" };
@@ -243,6 +251,7 @@ export function liveSends(env: SendEnv): CustomerSends {
         token,
         lines: q.lines,
         discount: q.discount,
+        replaces: q.replaces ?? null,
         email: q.email,
         customerName: q.name,
         holds: q.holds,

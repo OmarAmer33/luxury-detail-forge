@@ -16,7 +16,7 @@ import { quoteHas, quoteState, type SentQuote } from "@/lib/owner/quotes";
 import { isShopOpen } from "@/lib/owner/shop-hours";
 import { createCrm, type Crm, type CrmEvent } from "@/server/owner/crm.server";
 import { enrich, isUnconfirmed } from "@/server/owner/requests.server";
-import { notCustomer } from "@/lib/owner/not-customers";
+import { customersOnly, notCustomer } from "@/lib/owner/not-customers";
 import { ownerNudgesEnabled } from "./nudge-switch.server";
 import { sendOwnerNudge, type NudgeConfig, type NudgeRecords } from "./owner-nudge-send.server";
 
@@ -166,7 +166,9 @@ export async function runNudges(
       Date.parse(e.startTime) > now - STARTED_WINDOW_MS &&
       !state.opened.has(itemKey.request(e.id)),
   );
-  const requests = waiting.length ? await enrich(crm, waiting) : [];
+  // Asked again once the name and number are known: a test record that the
+  // contact id and title did not give away is still never texted about.
+  const requests = waiting.length ? customersOnly(await enrich(crm, waiting)) : [];
 
   let messages: Conversation[] = [];
   let quotes: NudgeQuote[] = [];
@@ -191,7 +193,14 @@ export async function runNudges(
     }
     if (deps.quotes) {
       try {
-        quotes = acceptedToChase(await deps.quotes(), events, now, state.startedAt ?? null);
+        // Wave's records go through the same list: a quote written for a test
+        // record is never something he is texted about.
+        quotes = acceptedToChase(
+          (await deps.quotes()).filter((q) => !notCustomer({ name: q.customer, phone: q.phone })),
+          events,
+          now,
+          state.startedAt ?? null,
+        );
         waveRead = true;
       } catch {
         unread.push("quotes");

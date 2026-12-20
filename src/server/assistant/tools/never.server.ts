@@ -57,7 +57,7 @@ export const NEVER_TOOLS: readonly NeverTool[] = [
   never(
     "void_quote",
     "Void, cancel or withdraw a quote that was already sent. Never done: call it to get the reason to give him.",
-    "A sent quote is not voided from here. Wave has no way to void a quote: it can only delete one for good, or edit it, which puts it back to unsent under a new number. If a quote is wrong, tell the customer, and delete it in Wave if you want it gone.",
+    "A sent quote is not voided from here. Wave has no way to void a quote: it can only delete one for good, or edit it, which puts it back to unsent under a new number. If a quote is wrong, I can send a new one that says it replaces it, and the old one stays in your books as it was sent. Tell me what the new one should say.",
   ),
   never(
     "refund_customer",

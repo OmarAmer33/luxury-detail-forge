@@ -223,23 +223,47 @@ export function discountProblem(lines: QuoteLine[], discount: QuoteDiscount | nu
  * taxed line and rounded half up, and those are added. Whole cents only.
  */
 export function totals(lines: QuoteLine[], discount: QuoteDiscount | null = null) {
+  const each = lineFigures(lines, discount);
+  const sum = (pick: (f: LineFigure) => number) => each.reduce((a, f) => a + pick(f), 0);
+  const subtotal = sum((f) => f.gross);
+  const net = sum((f) => f.net);
+  const tax = sum((f) => f.tax);
+  return { subtotal, discount: subtotal - net, tax, total: net + tax };
+}
+
+/** One line of a quote as the document shows it, in whole cents. */
+export type LineFigure = {
+  /** Price times quantity, before any discount. */
+  gross: number;
+  /** After this line's share of the discount. */
+  net: number;
+  /** State Tax on `net`, or 0 when the line is not taxed. */
+  tax: number;
+  /** `net` plus `tax`. */
+  total: number;
+};
+
+/**
+ * Each line's own figures, the way Wave works them out: the discount is
+ * spread over the lines in proportion and each line rounded to the cent, then
+ * tax is worked out on that line and rounded half up. The quote's totals are
+ * these added up, and nothing else.
+ */
+export function lineFigures(lines: QuoteLine[], discount: QuoteDiscount | null = null): LineFigure[] {
   const gross = lines.map((l) => (l.unitCents ?? 0) * l.quantity);
   const subtotal = gross.reduce((a, b) => a + b, 0);
   const off = discountProblem(lines, discount) ? null : discount;
-  const after = gross.map((g) => {
-    if (!off || subtotal <= 0) return g;
-    if (off.kind === "percent") {
-      const keep = 10_000 - Math.round(off.percent * 100);
-      return Math.floor((g * keep + 5_000) / 10_000);
-    }
-    return Math.floor((2 * g * (subtotal - off.cents) + subtotal) / (2 * subtotal));
+  return lines.map((l, i) => {
+    const g = gross[i] ?? 0;
+    let net = g;
+    if (off && subtotal > 0)
+      net =
+        off.kind === "percent"
+          ? Math.floor((g * (10_000 - Math.round(off.percent * 100)) + 5_000) / 10_000)
+          : Math.floor((2 * g * (subtotal - off.cents) + subtotal) / (2 * subtotal));
+    const tax = l.taxId === STATE_TAX_ID ? Math.floor((net * 6_625 + 50_000) / 100_000) : 0;
+    return { gross: g, net, tax, total: net + tax };
   });
-  const net = after.reduce((a, b) => a + b, 0);
-  let tax = 0;
-  lines.forEach((l, i) => {
-    if (l.taxId === STATE_TAX_ID) tax += Math.floor(((after[i] ?? 0) * 6_625 + 50_000) / 100_000);
-  });
-  return { subtotal, discount: subtotal - net, tax, total: net + tax };
 }
 
 /** A figure as he might say or type it: "$1,200", "1200", "1,200.50". Cents, or null. */
@@ -275,6 +299,7 @@ export function canonicalQuote(
   lines: QuoteLine[],
   email: string,
   discount: QuoteDiscount | null = null,
+  replaces: QuoteReplaces | null = null,
 ): string {
   const body = lines.map((l) => [
     l.productId ?? "",
@@ -293,7 +318,17 @@ export function canonicalQuote(
         : ["percent", discount.percent]
       : null,
     total: totals(lines, discount).total,
+    // Left out entirely when it replaces nothing, so an ordinary quote hashes as it always did.
+    ...(replaces ? { replaces: [replaces.id, replaces.number] } : {}),
   });
+}
+
+/** The earlier quote a new one takes the place of. The earlier one is never changed or deleted. */
+export type QuoteReplaces = { id: string; number: string; sentOn: string | null };
+
+/** The words printed on a quote that replaces an earlier one. */
+export function replacesNote(r: QuoteReplaces): string {
+  return `This quote replaces quote ${r.number}${r.sentOn ? `, sent ${r.sentOn}` : ""}. Please go by this one and disregard quote ${r.number}.`;
 }
 
 async function sha256(text: string): Promise<string> {
@@ -306,8 +341,9 @@ export function quoteHash(
   lines: QuoteLine[],
   email: string,
   discount: QuoteDiscount | null = null,
+  replaces: QuoteReplaces | null = null,
 ): Promise<string> {
-  return sha256(canonicalQuote(lines, email, discount));
+  return sha256(canonicalQuote(lines, email, discount, replaces));
 }
 
 /** One existing quote going to one address again, at the total he was shown. */
@@ -357,8 +393,24 @@ export type SentQuote = {
   undated?: QuoteEvent["type"][];
   /** The date printed on the estimate, when it differs from the day it was written. */
   printedDate?: string;
+  /** Wave's own link to the quote as the customer sees it. */
+  viewUrl?: string;
+  /** Set when a later quote was sent in its place. Wave still holds it as it was sent. */
+  replacedBy?: string;
 };
-export type QuoteState = "accepted" | "expired" | "quiet" | "viewed" | "sent";
+/**
+ * "saved": written in Wave and never emailed (Wave calls it approved). Nobody
+ * has it, so it is not waiting on a customer and is never chased.
+ * "replaced": a later quote was sent in its place.
+ */
+export type QuoteState =
+  | "accepted"
+  | "expired"
+  | "quiet"
+  | "viewed"
+  | "sent"
+  | "saved"
+  | "replaced";
 
 const DAY = 86_400_000;
 
@@ -372,9 +424,23 @@ export function lastActivity(q: SentQuote): number {
   return Math.max(...q.events.map((e) => Date.parse(e.at)));
 }
 
-/** Invoiced or expired: nothing left for him to do with it. */
+/** Invoiced, expired or replaced by a later quote: nothing left for him to do with it. */
 export function isFinished(q: SentQuote, now: number): boolean {
-  return quoteHas(q, "invoiced") || quoteState(q, now) === "expired";
+  const state = quoteState(q, now);
+  return quoteHas(q, "invoiced") || state === "expired" || state === "replaced";
+}
+
+/** Marks each quote a later one was sent in place of. `pairs` is old Wave id to new Wave id. */
+export function markReplaced(
+  quotes: SentQuote[],
+  pairs: readonly { oldId: string; newId: string }[],
+): SentQuote[] {
+  if (pairs.length === 0) return quotes;
+  const by = new Map(pairs.map((p) => [p.oldId, p.newId]));
+  return quotes.map((q) => {
+    const newId = by.get(q.id);
+    return newId ? { ...q, replacedBy: newId } : q;
+  });
 }
 
 /**
@@ -400,13 +466,24 @@ export function isHistory(q: SentQuote, now: number, startedAt: number | null): 
 export function quoteState(q: SentQuote, now: number): QuoteState {
   const has = (t: QuoteEvent["type"]) => quoteHas(q, t);
   if (has("accepted")) return "accepted";
+  if (q.replacedBy) return "replaced";
   if (has("expired") || Date.parse(`${q.dueDate}T23:59:59-05:00`) < now) return "expired";
+  // Written and never emailed or seen: nobody has it yet.
+  if (!has("sent") && !has("viewed")) return "saved";
   const last = lastActivity(q);
   if (now - last >= QUIET_AFTER_DAYS * DAY) return "quiet";
   return has("viewed") ? "viewed" : "sent";
 }
 
-const ORDER: Record<QuoteState, number> = { accepted: 0, quiet: 1, viewed: 2, sent: 3, expired: 4 };
+const ORDER: Record<QuoteState, number> = {
+  accepted: 0,
+  quiet: 1,
+  viewed: 2,
+  sent: 3,
+  saved: 3,
+  expired: 4,
+  replaced: 4,
+};
 
 /** Live quotes first in action order; invoiced and expired last, newest first. */
 export function sortQuotes(qs: SentQuote[], now: number): SentQuote[] {
@@ -422,7 +499,49 @@ export function chaseList(qs: SentQuote[], now: number): SentQuote[] {
   return qs.filter((q) => quoteState(q, now) === "quiet");
 }
 
+/** Words that are never somebody's first name. */
+const NOT_A_NAME =
+  /^(mr|mrs|ms|miss|mx|dr|sir|the|no|test|tester|customer|client|unknown|n\/?a|none|shop|auto|llc|inc|corp|co|ltd)$/i;
+const BUSINESS = /\b(llc|inc|corp|ltd|company|group|services?|auto|motors?|detailing|dealership)\b|&/i;
+
+/**
+ * A first name to greet somebody by, from the name as it is stored, or null
+ * when the name gives nothing to go on: a business, initials, a test record,
+ * "No name in Wave". "Linares, Martino" is Martino; "pedro antunes" is Pedro.
+ * Null means the greeting is written without a name, never with a wrong one.
+ */
+export function firstName(stored: string): string | null {
+  let name = stored.trim().replace(/\s+/g, " ");
+  if (!name || BUSINESS.test(name) || /\d/.test(name)) return null;
+  const comma = /^([^,]+),\s*(.+)$/.exec(name);
+  if (comma?.[2]) name = comma[2];
+  const word = name
+    .split(" ")
+    .map((w) => w.replace(/\.$/, ""))
+    .find((w) => !/^(mr|mrs|ms|miss|mx|dr|sir)$/i.test(w));
+  if (!word || NOT_A_NAME.test(word)) return null;
+  // Letters only (an apostrophe or hyphen inside is fine), two or more, with a vowel: "ZZ" and "JT" are not names.
+  if (!/^\p{L}[\p{L}'’-]*\p{L}$/u.test(word) || !/[aeiouyáéíóúàèìòùäëïöü]/i.test(word)) return null;
+  const upper = word === word.toUpperCase() || word === word.toLowerCase();
+  return upper ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : word;
+}
+
+/** "Hi Maria, it's Derrick…" or, with no usable name, "Hi, it's Derrick…". */
+const greeting = (customer: string): string => {
+  const first = firstName(customer);
+  return `Hi${first ? ` ${first}` : ""}, it's Derrick at Top Elite Auto.`;
+};
+
+/** The check-in about a quote the customer already has. Service names go as they are written on his price list. */
 export function chaseMessage(q: SentQuote): string {
-  const first = q.customer.split(/\s+/)[0] ?? q.customer;
-  return `Hi ${first}, it's Derrick at Top Elite Auto. Just checking you got the quote for your ${q.service.toLowerCase()} (${formatCents(q.totalCents)}). Happy to answer any questions or find a time that suits you.`;
+  return `${greeting(q.customer)} Just checking you got the quote for ${q.service} (${formatCents(q.totalCents)}). Happy to answer any questions or find a time that suits you.`;
+}
+
+/**
+ * A quote the customer was already emailed, as a link by text. It is a copy
+ * for their phone, not the sending of it: the quote went by email, and this
+ * says so.
+ */
+export function quoteLinkMessage(q: SentQuote, url: string): string {
+  return `${greeting(q.customer)} Here is the quote we emailed you for ${q.service} (${formatCents(q.totalCents)}): ${url}`;
 }

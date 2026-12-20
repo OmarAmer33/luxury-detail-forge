@@ -125,7 +125,16 @@ describe("a Wave estimate on the Quotes screen", () => {
       "accepted",
       false,
     ],
-    ["APPROVED with no history", { status: "APPROVED" }, "accepted", false],
+    ["ACCEPTED with no history", { status: "ACCEPTED" }, "accepted", false],
+    // Wave calls a quote he saved and has not sent "approved". Nobody accepted anything.
+    [
+      "APPROVED, saved and never sent,",
+      { status: "APPROVED", lastSentAt: null, lastViewedAt: null },
+      "saved",
+      false,
+    ],
+    // Edited after it went out: Wave puts it back to approved but it was sent.
+    ["APPROVED, sent before,", { status: "APPROVED", lastViewedAt: null }, "sent", false],
     ["CONVERTED", { status: "CONVERTED" }, "accepted", true],
     ["EXPIRED", { status: "EXPIRED" }, "expired", false],
   ];
@@ -143,7 +152,7 @@ describe("a Wave estimate on the Quotes screen", () => {
     expect(quoteState(q, NOW)).toBe("expired");
   });
   test("a step Wave reports without a time is undated, never given a guessed time", () => {
-    const q = quote({ status: "APPROVED" });
+    const q = quote({ status: "ACCEPTED" });
     expect(q.undated).toEqual(["accepted"]);
     expect(q.events.some((e) => e.type === "accepted")).toBe(false);
     expect(q.events.every((e) => Number.isFinite(Date.parse(e.at)))).toBe(true);
@@ -151,8 +160,24 @@ describe("a Wave estimate on the Quotes screen", () => {
   });
   test("accepted, invoiced and expired estimates are paperwork: none is totalled as money", () => {
     expect(bucketOf(quote({ status: "CONVERTED" }), NOW)).toBeNull();
-    expect(bucketOf(quote({ status: "APPROVED" }), NOW)).toBeNull();
+    expect(bucketOf(quote({ status: "ACCEPTED" }), NOW)).toBeNull();
     expect(bucketOf(quote({ status: "EXPIRED" }), NOW)).toBeNull();
+  });
+  test("a quote saved in Wave and never sent is not accepted, not money, not open and not chased", () => {
+    const saved = quote({ status: "APPROVED", lastSentAt: null, lastViewedAt: null });
+    expect(saved.events.map((e) => e.type)).toEqual(["written"]);
+    expect(saved.undated).toBeUndefined();
+    expect(quoteHas(saved, "accepted")).toBe(false);
+    expect(bucketOf(saved, NOW)).toBeNull();
+    // An "approved" step in Wave's history is the save, never the customer's yes.
+    const withHistory = quote({
+      status: "APPROVED",
+      lastSentAt: null,
+      lastViewedAt: null,
+      history: [{ state: "approved", timestamp: "2026-12-09T01:00:00Z" }],
+    });
+    expect(quoteHas(withHistory, "accepted")).toBe(false);
+    expect(quoteState(withHistory, NOW)).toBe("saved");
   });
   test("drafts, turned-down and deleted estimates are left out and counted", () => {
     const s = skipped();
@@ -186,7 +211,7 @@ describe("a Wave estimate on the Quotes screen", () => {
         lastViewedAt: null,
       }),
       quote({ id: "live", status: "VIEWED" }),
-      quote({ id: "book", status: "APPROVED" }),
+      quote({ id: "book", status: "ACCEPTED" }),
     ];
     expect(sortQuotes(list, NOW).map((q) => q.id)).toEqual([
       "book",
@@ -364,7 +389,7 @@ describe("Money says what Wave cannot answer", () => {
       [
         est({
           id: "a",
-          status: "APPROVED",
+          status: "ACCEPTED",
           createdAt: "2026-10-01T15:00:00Z",
           lastSentAt: null,
           lastViewedAt: null,
@@ -400,7 +425,7 @@ describe("Money says what Wave cannot answer", () => {
       [
         est({
           id: "today",
-          status: "APPROVED",
+          status: "ACCEPTED",
           createdAt: "2026-12-09T16:57:00Z",
           lastSentAt: null,
           lastViewedAt: null,
@@ -811,7 +836,7 @@ describe("Quotes with real estimates", () => {
     renderToStaticMarkup(
       <QuotesView
         inquiries={[]}
-        quotes={[...many, liveQ, quote({ id: "book", estimateNumber: "371", status: "APPROVED" })]}
+        quotes={[...many, liveQ, quote({ id: "book", estimateNumber: "371", status: "ACCEPTED" })]}
         map={MAP}
         catalog={{}}
         now={NOW}
@@ -830,7 +855,7 @@ describe("Quotes with real estimates", () => {
     expect(h).not.toContain("No. 129");
   });
   test("a quote accepted before he started is listed as history, never under Needs you", () => {
-    // The APPROVED estimate carries no acceptance time, so it is placed by the day it was written.
+    // The ACCEPTED estimate carries no acceptance time, so it is placed by the day it was written.
     const started = render();
     expect(started).toContain("Needs you");
     expect(started).not.toContain("accepted before you");

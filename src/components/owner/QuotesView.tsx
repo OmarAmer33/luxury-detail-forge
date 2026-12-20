@@ -89,6 +89,8 @@ export const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls
   viewed: { label: "Viewed", icon: Eye, cls: "border-border-dark" },
   sent: { label: "Sent", icon: Send, cls: "border-border-dark" },
   expired: { label: "Expired", icon: XCircle, cls: "border-border-dark opacity-75" },
+  saved: { label: "Saved, not sent", icon: Hourglass, cls: "border-border-dark opacity-75" },
+  replaced: { label: "Replaced", icon: XCircle, cls: "border-border-dark opacity-75" },
 };
 /** How many invoiced/expired quotes are listed before he asks for the rest. */
 const FINISHED_SHOWN = 10;

@@ -25,6 +25,8 @@ export type WaveEstimate = {
   createdAt: string;
   lastSentAt: string | null;
   lastViewedAt: string | null;
+  /** Wave's own link to the estimate as the customer sees it. */
+  viewUrl?: string | null;
   total: WaveMoney;
   customer: {
     name: string | null;
@@ -54,7 +56,12 @@ export function waveCents(value: string | number | null | undefined): number | n
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
 
-const ACCEPTED = ["ACCEPTED", "APPROVED", "CONVERTED"];
+/**
+ * The statuses that mean the customer said yes. APPROVED is not one of them:
+ * in Wave an "approved" estimate is one he has saved and not yet sent (or has
+ * edited since), and nobody has accepted anything.
+ */
+const ACCEPTED = ["ACCEPTED", "CONVERTED"];
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 type Skipped = { drafts: number; rejected: number; unreadable: number };
@@ -77,11 +84,13 @@ export function estimateToQuote(e: WaveEstimate, skipped: Skipped): SentQuote | 
   const events: QuoteEvent[] = [{ type: "written", at: e.createdAt }];
   const undated: QuoteEvent["type"][] = [];
   if (e.lastSentAt) events.push({ type: "sent", at: e.lastSentAt });
+  // Marked as sent in Wave without Wave emailing it: sent, but with no time.
+  else if (e.status === "SENT") undated.push("sent");
   if (e.lastViewedAt) events.push({ type: "viewed", at: e.lastViewedAt });
   else if (e.status === "VIEWED") undated.push("viewed");
   if (ACCEPTED.includes(e.status)) {
     const when = (e.history ?? [])
-      .filter((h) => (h.state === "accepted" || h.state === "approved") && h.timestamp)
+      .filter((h) => h.state === "accepted" && h.timestamp)
       .map((h) => h.timestamp as string)
       .sort()
       .pop();
@@ -108,6 +117,7 @@ export function estimateToQuote(e: WaveEstimate, skipped: Skipped): SentQuote | 
     dueDate: e.dueDate,
     events,
     ...(undated.length ? { undated } : {}),
+    ...(e.viewUrl?.trim() ? { viewUrl: e.viewUrl.trim() } : {}),
     ...(e.estimateDate && e.estimateDate !== writtenDay ? { printedDate: e.estimateDate } : {}),
   };
 }

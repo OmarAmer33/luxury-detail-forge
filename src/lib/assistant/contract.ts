@@ -68,23 +68,25 @@ export const MAX_STEPS = 6;
 /** How much of the conversation is replayed to the model. */
 export const HISTORY_MESSAGES = 20;
 
-// Fixed sentences. The owner reads these word for word.
-export const NOTED = "I've noted that and passed it on.";
+// Fixed sentences. The owner reads these word for word. Each says what
+// happened, why, and what gets it moving again: a flat "it failed" hides the
+// one thing he needs.
+export const NOTED = "I've written that down and passed it on, so it won't get lost.";
 export const NOT_NOTED =
-  "I couldn't write that down just now. Ask me again in a minute so it isn't lost.";
+  "I couldn't get that written down just now, so it hasn't been passed on. Give it to me again in a minute so it isn't lost.";
 export const NO_FIGURE =
-  "I don't have that figure from the records, so I won't give one. Ask me to look it up again.";
+  "I started to give you a number I hadn't read from your records, so I've held it back. Ask me again and I'll look it up properly.";
 export const NO_RECORD =
-  "I couldn't keep my record of that just now, so I've stopped. Nothing was changed. Ask again in a minute.";
+  "I couldn't save my own record of that, and I don't act without one, so I stopped. Nothing was changed. Try me again in a minute.";
 export const NO_ANSWER =
-  "That didn't go through just now. Nothing was changed. Ask again in a minute.";
+  "I lost the connection part-way through that one. Nothing was changed. Try me again in a minute.";
 
 export const NO_RECORD_CHANGED =
-  "I couldn't keep my record of that, so I've stopped. Something may have been changed before it stopped. Check it on the screen before you rely on it.";
+  "I couldn't save my own record of that, so I stopped part-way. Something may already have changed. Check it on the screen before you rely on it.";
 export const STALE_YES =
-  "That question is closed, so nothing was done. Ask again for the change you want.";
-export const LEFT_AS_WAS = "Left as it was. Nothing was changed.";
-export const NOTHING_TO_UNDO = "Nothing I did in this conversation is left to undo.";
+  "That question's more than ten minutes old, so I've let it go and done nothing. Tell me again what you want and I'll ask fresh.";
+export const LEFT_AS_WAS = "Fine, left it alone. Nothing was changed.";
+export const NOTHING_TO_UNDO = "There's nothing of mine left to undo in this conversation.";
 /**
  * Said under every question about an appointment. Proven on this account: a
  * booking or a move sets off the appointments system's own message to the
@@ -92,54 +94,78 @@ export const NOTHING_TO_UNDO = "Nothing I did in this conversation is left to un
  * A removal is not established either way, so it says "may".
  */
 export const CUSTOMER_MESSAGED =
-  "The customer will be messaged automatically. The appointments system sends its own message within seconds of a booking or a move, and may do the same when one is removed. That can't be switched off from here.";
+  "The customer will be messaged automatically. The appointments system sends its own message within seconds of a booking or a move, and may do the same when one is removed. I can't switch that off from here.";
 
 /** What he is told when part of a message was done and the rest did not finish. */
 export const stoppedAfter = (done: readonly string[]): string =>
-  `That didn't finish. Before it stopped: ${done.join(" ")} Say undo to take that back.`;
+  `I got part-way and then it stopped. Done before that: ${done.join(" ")} Say undo and I'll take that back.`;
 
 /** How every question the app asks him ends. Also marks where one question stops and the next request starts. */
-export const ASK_MARK = "Say yes to";
+export const ASK_MARK = "Say the word and";
+/** How questions ended before 20 Dec 2026. Still recognised, so an older conversation keeps its boundary. */
+const EARLIER_ASK_MARKS = ["Say yes to"] as const;
+/** True for a message that is one of the app's own questions to him. */
+export const isQuestion = (body: string): boolean =>
+  body.includes(ASK_MARK) || EARLIER_ASK_MARKS.some((m) => body.includes(m));
 
-/** One question for everything held in one message. The lines are the app's, not the model's. */
+/**
+ * One question for everything held in one message. The lines are the app's,
+ * not the model's. `closing` finishes "Say the word and …" for a single thing;
+ * `notes` are lines of the app's own shown under what is held.
+ */
 export function askOnce(
   lines: readonly string[],
   footers: readonly string[] = [CUSTOMER_MESSAGED],
+  closing = "it's done",
+  notes: readonly string[] = [],
 ): string {
-  const under = [...new Set(footers)].join("\n\n");
-  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\n${ASK_MARK} go ahead.`;
-  return `That is ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\n${ASK_MARK} do all ${lines.length}.`;
+  const under = [...notes, ...new Set(footers)].join("\n\n");
+  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\n${ASK_MARK} ${closing}.`;
+  return `That's ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\n${ASK_MARK} all ${lines.length} go ahead.`;
 }
 
+/** Shown under a question about a quote: where he can look at it laid out before he answers. */
+export const QUOTE_VIEW = "See it laid out before you answer:";
+/** The page in his own app that shows a quote he has been asked about. Read-only. */
+export const quoteViewPath = (questionId: string): string => `/app/quote/${questionId}`;
+/** Finds that page's address in a reply, so a screen can make it a link. */
+export const QUOTE_VIEW_PATH = /\/app\/quote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+
 /** Said under a question about texts. The shop pays for each one. */
-export const TEXTS_CHARGED = "Each text is charged, and a sent text can't be taken back.";
+export const TEXTS_CHARGED = "Each text is charged, and once it's gone I can't pull it back.";
 /** Said under a question about a quote. */
 export const QUOTE_GOES =
-  "Wave emails the quote to the customer. Once sent it can't be taken back from here.";
+  "Wave emails the quote to the customer. Once it's gone I can't pull it back from here.";
 /** What undo says about a send. */
 export const SENT_STAYS_SENT =
   "What was sent can't be unsent. If it was wrong, the customer needs to hear that from you.";
 /** One yes was for several things and one of them no longer reads as he was shown. */
 export const CHANGED_SINCE_ASKED =
-  "Something has changed since you were asked, so none of it was done. Ask again.";
+  "Something changed between my asking and your yes, so I did none of it. Ask me again and I'll show you how it stands now.";
 /** Replaces a reply that says something was sent when nothing was. */
 export const NOTHING_SENT =
-  "Nothing was sent. I only send after you say yes to a question that shows who gets what.";
+  "Nothing's been sent. I only send after you say yes to a question that shows exactly who gets what.";
 /** A text he worded carried a figure that came from neither him nor the records. */
 export const FIGURE_IN_TEXT =
-  "That text had a figure I didn't read from the records and you didn't give me, so I haven't put it forward. Nothing was sent.";
+  "That text had a dollar figure in it that you didn't give me and I didn't read from your records, so I haven't put it forward. Nothing was sent. Give me the figure and I'll ask again.";
 /** Said on a quote line whose price is his own and not his price list's. */
 export const OWN_FIGURE = "your figure, not from your price list";
 /** Said on a quote's discount line. A discount is only ever one he asked for. */
 export const OWN_DISCOUNT = "the discount you asked for";
 /** Said under a question about a quote that was already sent. */
 export const AGAIN_SAME = "Wave emails the same quote again. Nothing on it changes.";
+/** Said under a question about texting a quote's link. */
+export const LINK_IS_A_COPY =
+  "This is a copy for their phone of the quote they were already emailed. It doesn't change the quote or count as sending it again in Wave.";
+/** Said under a question about a quote that takes the place of an earlier one. */
+export const OLD_ONE_STAYS =
+  "Wave can't void a quote, so the earlier one stays in your books exactly as it was sent. Here it's marked as replaced and I won't chase it.";
 /** A quote carried a price or a discount that is on neither his price list nor in his own words. */
 export const FIGURE_NOT_HIS =
-  "That quote had a price or a discount that is not on your price list and that you did not give me, so I haven't put it forward. Nothing was sent. Tell me the figure and I will ask you again.";
+  "That quote had a price or a discount on it that isn't on your price list and that you didn't give me, so I haven't put it forward. Nothing was sent. Tell me the figure and I'll ask again.";
 /** A figure of his own was on the quote but the question did not say so. */
 export const NOT_READ_BACK =
-  "I could not show you where every figure on that quote came from, so I haven't put it forward. Nothing was sent.";
+  "I couldn't show you where every figure on that quote came from, so I haven't put it forward. Nothing was sent. Ask me again.";
 /** The most messages one yes can send. */
 export const MAX_SENDS_PER_YES = 10;
 

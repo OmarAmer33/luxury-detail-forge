@@ -204,6 +204,13 @@
       "when": 1797792877537,
       "tag": "0028_assistant_sends_detail",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797804460491,
+      "tag": "0029_assistant_kept_calls_offers",
+      "breakpoints": true
     }
   ]
 }

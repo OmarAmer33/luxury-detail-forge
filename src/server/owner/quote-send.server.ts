@@ -13,8 +13,11 @@
 //   4. the single-use token, bound to the owner and the exact quote
 //   5. find the customer in Wave, or add them
 //   6. write the quote in Wave as a draft, with no deposit asked for, dated
-//      today (shop time) and valid for QUOTE_VALID_DAYS; if Wave's total is
-//      not to the cent the total he was shown, the draft comes out again
+//      today (shop time) and valid for QUOTE_VALID_DAYS; then every figure
+//      Wave worked out is compared with what he was shown, line by line: the
+//      price, the amount after any discount, the tax and the line total, then
+//      the discount, the tax and the total. One cent out anywhere and the
+//      draft comes out again (figureMismatch)
 //   7. approve it: Wave refuses to email a draft ("Not a valid status."), and
 //      Wave's own help says a draft must be approved before it can be sent.
 //      Approving takes it out of draft ("Saved" in Wave); it reaches nobody
@@ -34,13 +37,16 @@
 // never gain one.
 import {
   STATE_TAX_ID,
+  lineFigures,
   quoteHash,
   quoteValidDays,
   quoteAgainHash,
+  replacesNote,
   sendBlockers,
   totals,
   type QuoteDiscount,
   type QuoteLine,
+  type QuoteReplaces,
 } from "@/lib/owner/quotes";
 import { addDays, nyWall } from "@/lib/owner/time";
 import type { ServiceHold } from "@/lib/owner/holds";
@@ -111,6 +117,72 @@ const waveCents = (value: string | null | undefined): number | null => {
 };
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
+type Money = { value: string | null } | null | undefined;
+/** What Wave says it wrote, as it comes back from the create. */
+export type WaveWritten = {
+  total?: Money;
+  subtotal?: Money;
+  discountTotal?: Money;
+  taxTotal?: Money;
+  items?:
+    | {
+        unitPrice?: string | null;
+        subtotal?: Money;
+        total?: Money;
+        taxes?: { amount?: Money; salesTax?: { id?: string | null } | null }[] | null;
+      }[]
+    | null;
+};
+
+/**
+ * The first figure on the quote Wave wrote that is not, to the cent, the
+ * figure he was shown, in plain words; or null when every one agrees. Each
+ * line is checked on its own, so a tax worked out wrongly on one line is
+ * caught even when the totals happen to agree. A figure Wave did not give
+ * back counts as not agreeing: nothing is assumed.
+ */
+export function figureMismatch(
+  lines: QuoteLine[],
+  discount: QuoteDiscount | null,
+  wave: WaveWritten,
+): string | null {
+  const shown = totals(lines, discount);
+  const each = lineFigures(lines, discount);
+  const got = (m: Money) => waveCents(m?.value);
+  const say = (c: number | null) => (c === null ? "nothing it would say" : dollars(c));
+  const off = (what: string, wave_: number | null, ours: number) =>
+    wave_ === ours ? null : `Wave has ${what} as ${say(wave_)}, not the ${dollars(ours)} you were shown`;
+  const items = wave.items ?? [];
+  if (items.length !== lines.length)
+    return `Wave wrote ${items.length} ${items.length === 1 ? "line" : "lines"}, not the ${lines.length} you were shown`;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const item = items[i];
+    const ours = each[i];
+    if (!line || !item || !ours) return "Wave's lines could not be read";
+    const name = `the ${line.name} line`;
+    const taxes = item.taxes ?? [];
+    // State Tax or nothing, on every line, as Wave itself wrote it.
+    if (taxes.some((t) => t.salesTax?.id !== STATE_TAX_ID))
+      return `Wave put a tax other than State Tax on ${name}`;
+    const tax = taxes.reduce<number | null>((sum, t) => {
+      const c = got(t.amount);
+      return sum === null || c === null ? null : sum + c;
+    }, 0);
+    const wrong =
+      off(`the price on ${name}`, waveCents(item.unitPrice), line.unitCents ?? 0) ??
+      off(`${name} after the discount`, got(item.subtotal), ours.net) ??
+      off(`the tax on ${name}`, tax, ours.tax) ??
+      off(`the total of ${name}`, got(item.total), ours.total);
+    if (wrong) return wrong;
+  }
+  return (
+    off("the discount", got(wave.discountTotal), shown.discount) ??
+    off("the tax", got(wave.taxTotal), shown.tax) ??
+    off("the total", got(wave.total), shown.total)
+  );
+}
+
 export async function sendQuote(input: {
   store: TokenStore;
   ownerId: string;
@@ -118,6 +190,11 @@ export async function sendQuote(input: {
   lines: QuoteLine[];
   /** Money off, only when he asked for it. */
   discount?: QuoteDiscount | null;
+  /**
+   * The earlier quote this one takes the place of. It is printed on the new
+   * quote; the earlier one is not touched, changed or deleted here.
+   */
+  replaces?: QuoteReplaces | null;
   email: string;
   customerName: string;
   holds: readonly ServiceHold[];
@@ -142,7 +219,8 @@ export async function sendQuote(input: {
   // The send gate, before the token is used up: a refusal is not a send.
   const cleared = await clearEmail({ kind: "quote", to: [input.email] });
   if (cleared.refused) return { sent: false, reason: "held_back" };
-  const hash = await quoteHash(input.lines, input.email, discount);
+  const replaces = input.replaces ?? null;
+  const hash = await quoteHash(input.lines, input.email, discount, replaces);
   const ok = await consumeSendToken(input.store, {
     id: input.token,
     ownerId: input.ownerId,
@@ -201,14 +279,10 @@ export async function sendQuote(input: {
     estimateCreate: {
       didSucceed: boolean;
       inputErrors: Errs;
-      estimate: {
-        id: string;
-        estimateNumber: string | null;
-        total?: { value: string | null } | null;
-      } | null;
+      estimate: ({ id: string; estimateNumber: string | null } & WaveWritten) | null;
     };
   }>(
-    "mutation($input:EstimateCreateInput!){ estimateCreate(input:$input){ didSucceed inputErrors{ message } estimate{ id estimateNumber total{ value } } } }",
+    "mutation($input:EstimateCreateInput!){ estimateCreate(input:$input){ didSucceed inputErrors{ message } estimate{ id estimateNumber items{ unitPrice subtotal{ value } total{ value } taxes{ amount{ value } salesTax{ id } } } subtotal{ value } discountTotal{ value } taxTotal{ value } total{ value } } } }",
     {
       input: {
         businessId: WAVE_BUSINESS_ID,
@@ -218,6 +292,8 @@ export async function sendQuote(input: {
         depositStatus: "DISABLED",
         estimateDate: written,
         dueDate: validUntil,
+        // Said on the quote itself when it takes the place of an earlier one.
+        ...(replaces ? { memo: replacesNote(replaces) } : {}),
         items: input.lines.map((l) => ({
           productId: l.productId,
           quantity: String(l.quantity),
@@ -281,13 +357,13 @@ export async function sendQuote(input: {
       : `An unsent quote${number ? ` ${number}` : ""} is sitting in Wave. Delete it there.`;
   };
 
-  // What Wave says the document comes to has to be what he said yes to.
-  const waveTotal = waveCents(estimate.total?.value);
-  if (waveTotal !== shown.total)
+  // What Wave wrote has to be what he said yes to, line by line and in total.
+  const wrong = figureMismatch(input.lines, discount, estimate);
+  if (wrong)
     return {
       sent: false,
       reason: "failed",
-      detail: `Wave worked the total out as ${waveTotal === null ? "nothing it would say" : dollars(waveTotal)}, not the ${dollars(shown.total)} you were shown, so it was not emailed. ${await takeOut()}`,
+      detail: `${wrong}, so it was not emailed. ${await takeOut()}`,
     };
 
   // Wave will not email a draft. Nothing has been emailed at this point, so

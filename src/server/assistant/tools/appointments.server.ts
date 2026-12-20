@@ -72,6 +72,7 @@ export const bookTool: ConfirmTool<z.infer<typeof bookArgs>, BookPlan> = {
     "Book a named customer who is already on file into the calendar, with the service, the day, the start time and how many hours the job takes.",
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
+  closing: "it's booked",
   schema: bookArgs,
   parameters: {
     type: "object",
@@ -128,6 +129,7 @@ export const moveTool: ConfirmTool<z.infer<typeof moveArgs>, MovePlan> = {
     "Move a named customer's appointment that is still to come to another day and start time. It keeps its length and whether it is confirmed.",
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
+  closing: "it's moved",
   schema: moveArgs,
   parameters: {
     type: "object",
@@ -177,6 +179,7 @@ export const cancelTool: ConfirmTool<z.infer<typeof cancelArgs>, CancelPlan> = {
     "Cancel a named customer's appointment that is still to come. It is removed from the calendar so its time is free again.",
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
+  closing: "it comes off the calendar",
   schema: cancelArgs,
   parameters: {
     type: "object",

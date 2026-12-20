@@ -17,6 +17,8 @@ import {
   OWN_DISCOUNT,
   OWN_FIGURE,
   QUOTE_GOES,
+  QUOTE_VIEW,
+  quoteViewPath,
   saidAmounts,
   saidPercents,
   statedProblem,
@@ -90,7 +92,7 @@ describe("one quote, several lines, a discount, and a price of his own", () => {
     expect(sends.log).toEqual([]);
     expect(r.text).toBe(
       [
-        "Send this quote to Maria Lopez at maria@example.com, by email (Large SUV or truck):",
+        "Got it. Quote for Maria Lopez, to maria@example.com (Large SUV or truck):",
         "Elite Full Detail (3 Row SUVs): $430.00",
         `Ceramic Coating: $1,200.00 — ${OWN_FIGURE}. Your price list says $950.00.`,
         `Discount, 10%: -$163.00 — ${OWN_DISCOUNT}.`,
@@ -98,9 +100,12 @@ describe("one quote, several lines, a discount, and a price of his own", () => {
         "Total: $1,564.19",
         "No deposit is asked for.",
         "",
+        // Where he can look at it laid out. It names the question, and nothing in Wave.
+        `${QUOTE_VIEW} ${quoteViewPath(store.questions[0]!.id)}`,
+        "",
         QUOTE_GOES,
         "",
-        "Say yes to go ahead.",
+        "Say the word and it goes to their email.",
       ].join("\n"),
     );
   });
@@ -159,7 +164,7 @@ describe("one quote, several lines, a discount, and a price of his own", () => {
       reads: reads(),
     });
     expect(r.asked).toBe(true);
-    expect(r.text).toContain("Send this quote to Maria Lopez at maria@example.com, by email:");
+    expect(r.text).toContain("Got it. Quote for Maria Lopez, to maria@example.com:");
     expect(r.text).toContain("Headlight Restoration: $120.00");
     expect(r.text).not.toContain(OWN_FIGURE);
   });
@@ -542,14 +547,14 @@ describe("a quote that has already gone", () => {
     expect(sends.log).toEqual([]);
     expect(first.text).toBe(
       [
-        "Send quote 301 to Maria Lopez at q1@example.com again, by email:",
+        "Quote 301 to Maria Lopez at q1@example.com, again:",
         "Full Detail",
         "Total: $319.88",
         AGAIN_SAME,
         "",
         QUOTE_GOES,
         "",
-        "Say yes to go ahead.",
+        "Say the word and it goes to their email again.",
       ].join("\n"),
     );
     const r = await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
@@ -749,7 +754,7 @@ describe("a check-in for a customer with no number in Wave", () => {
       [person("ct-dan", "Dan Reyes", "(908) 555-0142", "dan@example.com")],
     );
     expect(first.asked).toBe(true);
-    expect(first.text).toContain("Send 1 text, by text message:");
+    expect(first.text).toContain("One text to send:");
     expect(first.text).toContain(
       "Not sending to Eve Park: no phone number on their quote, and nobody in your messages matches their email address or name.",
     );

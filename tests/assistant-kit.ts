@@ -325,6 +325,25 @@ export function memory(): Memory {
     async latestConversation() {
       return m.conversations.at(-1)?.id ?? null;
     },
+    async question(questionId, ownerId) {
+      const asked = m.questions.find(
+        (q) => q.id === questionId && q.ownerId === ownerId && q.kind === "asked",
+      );
+      if (!asked) return null;
+      const answer = m.questions.find((q) => q.answers === questionId)?.kind ?? null;
+      return {
+        id: asked.id,
+        askedAt: new Date(asked.at).toISOString(),
+        actions: asked.actions,
+        answer: answer === "asked" ? null : answer,
+      };
+    },
+    async replacedQuotes() {
+      return m.sends.flatMap((r) => {
+        const old = (r.detail as { replaces?: { id?: string } } | undefined)?.replaces?.id;
+        return r.outcome === "sent" && r.waveId && old ? [{ oldId: old, newId: r.waveId }] : [];
+      });
+    },
     async recordToolCall(row) {
       if (m.fail.call) throw new Error("db down");
       m.calls.push(row);

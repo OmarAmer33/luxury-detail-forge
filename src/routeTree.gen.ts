@@ -44,6 +44,7 @@ import { Route as ApiPublicSendBookingEmailRouteImport } from './routes/api/publ
 import { Route as ApiPublicWaveNoticesRouteImport } from './routes/api/public/wave-notices'
 import { Route as AppCustomersCustomerIdRouteImport } from './routes/app.customers.$customerId'
 import { Route as AppJobsJobIdRouteImport } from './routes/app.jobs.$jobId'
+import { Route as AppQuoteQuestionIdRouteImport } from './routes/app.quote.$questionId'
 import { Route as AppAuthCallbackRouteImport } from './routes/app_.auth.callback'
 
 const IndexRoute = IndexRouteImport.update({
@@ -223,6 +224,11 @@ const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
   path: '/jobs/$jobId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppQuoteQuestionIdRoute = AppQuoteQuestionIdRouteImport.update({
+  id: '/quote/$questionId',
+  path: '/quote/$questionId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAuthCallbackRoute = AppAuthCallbackRouteImport.update({
   id: '/app_/auth/callback',
   path: '/app/auth/callback',
@@ -265,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
+  '/app/quote/$questionId': typeof AppQuoteQuestionIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesByTo {
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
+  '/app/quote/$questionId': typeof AppQuoteQuestionIdRoute
   '/app/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRoutesById {
@@ -341,6 +349,7 @@ export interface FileRoutesById {
   '/api/public/wave-notices': typeof ApiPublicWaveNoticesRoute
   '/app/customers/$customerId': typeof AppCustomersCustomerIdRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
+  '/app/quote/$questionId': typeof AppQuoteQuestionIdRoute
   '/app_/auth/callback': typeof AppAuthCallbackRoute
 }
 export interface FileRouteTypes {
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/public/wave-notices'
     | '/app/customers/$customerId'
     | '/app/jobs/$jobId'
+    | '/app/quote/$questionId'
     | '/app/auth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/api/public/wave-notices'
     | '/app/customers/$customerId'
     | '/app/jobs/$jobId'
+    | '/app/quote/$questionId'
     | '/app/auth/callback'
   id:
     | '__root__'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/api/public/wave-notices'
     | '/app/customers/$customerId'
     | '/app/jobs/$jobId'
+    | '/app/quote/$questionId'
     | '/app_/auth/callback'
   fileRoutesById: FileRoutesById
 }
@@ -732,6 +744,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJobsJobIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/quote/$questionId': {
+      id: '/app/quote/$questionId'
+      path: '/quote/$questionId'
+      fullPath: '/app/quote/$questionId'
+      preLoaderRoute: typeof AppQuoteQuestionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app_/auth/callback': {
       id: '/app_/auth/callback'
       path: '/app/auth/callback'
@@ -756,6 +775,7 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
+  AppQuoteQuestionIdRoute: typeof AppQuoteQuestionIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -772,6 +792,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
+  AppQuoteQuestionIdRoute: AppQuoteQuestionIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

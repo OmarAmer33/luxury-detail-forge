@@ -1,4 +1,6 @@
-import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { Link } from "@tanstack/react-router";
+import { QUOTE_VIEW_PATH } from "@/lib/assistant/contract";
 import { Chip } from "./OwnerShell";
 
 export type AssistantLine = { id: string; role: "owner" | "assistant"; body: string };
@@ -204,8 +206,43 @@ function Bubble({ role, body }: { role: "owner" | "assistant"; body: string }) {
         }`}
       >
         <span className="sr-only">{mine ? "You asked: " : "Answer: "}</span>
-        {body}
+        {mine ? body : <WithQuoteLinks body={body} />}
       </div>
     </li>
+  );
+}
+
+/**
+ * The answer's text, with the address of a quote to look over turned into a
+ * button that opens it. The page only shows the quote: it sends nothing.
+ */
+function WithQuoteLinks({ body }: { body: string }) {
+  const parts: { text: string; questionId?: string }[] = [];
+  let at = 0;
+  for (const m of body.matchAll(QUOTE_VIEW_PATH)) {
+    const start = m.index ?? 0;
+    if (start > at) parts.push({ text: body.slice(at, start) });
+    parts.push({ text: m[0], questionId: m[0].slice(m[0].lastIndexOf("/") + 1) });
+    at = start + m[0].length;
+  }
+  if (at < body.length) parts.push({ text: body.slice(at) });
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.questionId ? (
+          <Link
+            key={i}
+            to="/app/quote/$questionId"
+            params={{ questionId: p.questionId }}
+            data-quote-link
+            className="my-1 flex min-h-12 items-center justify-center rounded-xl border-2 border-section-dark-fg px-4 font-bold underline"
+          >
+            Open the quote
+          </Link>
+        ) : (
+          <Fragment key={i}>{p.text}</Fragment>
+        ),
+      )}
+    </>
   );
 }

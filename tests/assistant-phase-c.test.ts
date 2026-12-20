@@ -104,7 +104,7 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
     expect(r.changes).toBe(0);
     expect(sends.log).toEqual([]);
     expect(store.sends).toEqual([]);
-    expect(r.text).toContain("Send 2 texts, by text message:");
+    expect(r.text).toContain("2 texts to send:");
     expect(r.text).toContain(`Maria Lopez, ends 0101: "${chaseMessage(MARIA)}"`);
     expect(r.text).toContain(`Sam Ortiz, ends 0102: "${chaseMessage(SAM)}"`);
     expect(r.text).toContain(
@@ -113,12 +113,12 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
     expect(r.text).toContain(
       "Not sending to Paul Cho: nobody in your messages has the number on their quote.",
     );
-    expect(r.text).toContain("These run long, so they are charged as 4 parts.");
+    expect(r.text).toContain("These run long, so they are charged as 3 parts.");
     expect(r.text).toContain(TEXTS_CHARGED);
-    expect(r.text).toContain("Say yes to go ahead.");
+    expect(r.text).toContain("Say the word and I'll text them.");
     // One question, not one per customer.
     expect(store.questions.filter((q) => q.kind === "asked")).toHaveLength(1);
-    expect(r.text.match(/Say yes/g)).toHaveLength(1);
+    expect(r.text.match(/Say the word and/g)).toHaveLength(1);
   });
 
   test("his yes sends each once, and every one is written down with who, the channel, the words and what permitted it", async () => {
@@ -286,7 +286,7 @@ describe("permission to text: two cases, kept apart", () => {
       ).model,
     });
     expect(first.asked).toBe(true);
-    expect(first.text).toContain("Send 1 text, by text message:");
+    expect(first.text).toContain("One text to send:");
     expect(first.text).toContain('Maria Lopez, ends 0101: "We are closed Monday."');
     expect(first.text).toContain("Not sending to Sam Ortiz: no permission to text on file.");
     expect(first.text).toContain("That is 1 charged text.");
@@ -353,7 +353,7 @@ describe("a send that does not go is never reported as sent", () => {
       reads: listed,
       sends,
     });
-    expect(first.text).toContain("Send 1 text, by text message:");
+    expect(first.text).toContain("One text to send:");
     expect(first.text).toContain(
       "Not sending to Sam Ortiz: held back, their number isn't on the test list.",
     );
@@ -557,7 +557,7 @@ describe("sending a quote", () => {
     });
     expect(first.asked).toBe(true);
     expect(sends.log).toEqual([]);
-    expect(first.text).toContain("Send this quote to Maria Lopez at maria@example.com, by email");
+    expect(first.text).toContain("Got it. Quote for Maria Lopez, to maria@example.com");
     expect(first.text).toContain(`${lines[0]!.name}: ${formatCents(lines[0]!.unitCents!)}`);
     expect(first.text).toContain(`State tax: ${formatCents(t.tax)}`);
     expect(first.text).toContain(`Total: ${formatCents(t.total)}`);
@@ -665,7 +665,7 @@ describe("sending a quote", () => {
       store: memory(),
     });
     expect(r.asked).toBe(true);
-    expect(r.text).toContain("Dan Reyes is added to Wave as a customer.");
+    expect(r.text).toContain("Dan Reyes gets added to Wave as a customer.");
   });
 
   test("held back by the test list, switched off, or on hold: nothing is put forward", async () => {
@@ -754,10 +754,10 @@ describe("one question for a mixed message", () => {
         ],
       }).model,
     });
-    expect(first.text).toContain("That is 2 things:");
+    expect(first.text).toContain("That's 2 things:");
     expect(first.text.match(/The customer will be messaged automatically/g)).toHaveLength(1);
     expect(first.text.split(TEXTS_CHARGED)).toHaveLength(2);
-    expect(first.text).toContain("Say yes to do all 2.");
+    expect(first.text).toContain("Say the word and all 2 go ahead.");
     await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
     expect(calendar.log).toHaveLength(1);
     expect(sends.log).toHaveLength(1);

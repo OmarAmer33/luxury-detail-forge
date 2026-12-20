@@ -154,6 +154,8 @@ export function bucketOf(q: SentQuote, now: number): Bucket | null {
   const s = quoteState(q, now);
   // Accepted and expired are bookkeeping states, not work: never totalled.
   if (s === "accepted" || s === "expired" || quoteHas(q, "invoiced")) return null;
+  // Saved and never sent: no customer has it. Replaced: a later quote stands in its place.
+  if (s === "saved" || s === "replaced") return null;
   if (s === "quiet") return "quiet";
   return "open";
 }

@@ -54,7 +54,11 @@ export type HeldAction = {
 };
 export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
 
-export type KeptKind = "note" | "reminder" | "draft";
+/**
+ * "call": a phone call he answered, in his words, kept against a person.
+ * "offer": a suggestion already made to him, so it is not made twice.
+ */
+export type KeptKind = "note" | "reminder" | "draft" | "call" | "offer";
 export type KeptItem = {
   id: string;
   kind: KeptKind;
@@ -150,6 +154,16 @@ export type AssistantStore = {
     ownerId: string;
     actions: HeldAction[];
   }): Promise<string>;
+  /** One question by its id, with how it was answered, for showing what was held. Null when it is not his. */
+  question(
+    questionId: string,
+    ownerId: string,
+  ): Promise<(OpenQuestion & { answer: "yes" | "no" | "dropped" | null }) | null>;
+  /**
+   * Quotes a later quote was sent in place of: the earlier quote's Wave id and
+   * the later one's. For the whole shop, not one login: the books are shared.
+   */
+  replacedQuotes(): Promise<{ oldId: string; newId: string }[]>;
   /** The newest question in this conversation for this owner, if nobody has answered it. */
   openQuestion(conversationId: string, ownerId: string): Promise<OpenQuestion | null>;
   /** Records his answer. Fails if the question already has one, so a yes is used once. */
@@ -411,6 +425,41 @@ export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): A
         askedAt: asked.created_at,
         actions: Array.isArray(asked.actions) ? (asked.actions as unknown as HeldAction[]) : [],
       };
+    },
+    async question(questionId, ownerId) {
+      own(ownerId);
+      const { data, error } = await db
+        .from("assistant_confirmations")
+        .select("id, kind, actions, answers, created_at")
+        .eq("owner_id", ownerId)
+        .or(`id.eq.${questionId},answers.eq.${questionId}`)
+        .limit(5);
+      if (error) throw new Error(`question not read: ${error.message}`);
+      const rows = data ?? [];
+      const asked = rows.find((r) => r.id === questionId && r.kind === "asked");
+      if (!asked) return null;
+      const kind = rows.find((r) => r.answers === questionId)?.kind;
+      return {
+        id: asked.id,
+        askedAt: asked.created_at,
+        actions: Array.isArray(asked.actions) ? (asked.actions as unknown as HeldAction[]) : [],
+        answer: kind === "yes" || kind === "no" || kind === "dropped" ? kind : null,
+      };
+    },
+    async replacedQuotes() {
+      const { data, error } = await db
+        .from("assistant_sends")
+        .select("wave_id, detail")
+        .eq("kind", "quote")
+        .eq("outcome", "sent")
+        .not("wave_id", "is", null)
+        .not("detail->replaces", "is", null)
+        .limit(1000);
+      if (error) throw new Error(`replaced quotes not read: ${error.message}`);
+      return (data ?? []).flatMap((r) => {
+        const old = (r.detail as { replaces?: { id?: unknown } } | null)?.replaces?.id;
+        return typeof old === "string" && r.wave_id ? [{ oldId: old, newId: r.wave_id }] : [];
+      });
     },
     async answer(questionId, kind, turn) {
       own(turn.ownerId);
