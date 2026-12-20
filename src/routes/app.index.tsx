@@ -258,7 +258,10 @@ function TodayPage() {
             navigate({ to: "/app/money", search: { show: "accepted" }, resetScroll: false })
           }
           requestsLink={
-            <Link to="/app/waiting" className="inline-flex min-h-11 items-center underline underline-offset-4">
+            <Link
+              to="/app/waiting"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
               See older requests →
             </Link>
           }

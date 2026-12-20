@@ -13,7 +13,7 @@
 - Draft keeping rules live in mayClearDraft (src/lib/owner/quote-drafts.ts); owner-typed prices are also upserted into owner_set_prices, which has no delete policy, so the only record of his own pricing can't be lost.
 - Stale-draft cleanup runs when he opens the drafts list, not on a schedule (no polling).
 - Inbox replies: src/server/owner/inbox-send.server.ts is the only send path, imported solely by ownerSendReply in src/lib/owner/inbox.functions.ts, called only from the Send button (ESLint + tests/owner-inbox.test.ts); it sends once, never retries, and takes the recipient from the conversation, not the browser.
-- The Inbox shows text conversations only and must never present call data: calls do not route through the CRM.
+- Messages show text conversations only and must never present call data: calls do not route through the CRM.
 - Reply sending has the same switch as quotes (reply-switch.server.ts): REPLIES_SEND_ENABLED must be "true" and the host topeliteauto.com, checked in ownerSendReply and again in sendReply before any network call; previews show a locked Send.
 - CRM 401/403 on inbox reads or sends show as "no access", never a generic error, so permissions get checked first.
 - owner_allowlist has two levels: owner rows are Derrick's own addresses, support rows are the agencies' logins (never a second owner) and never set the go-live line; change the list only by a migration so each change is recorded, and review support rows at handover.
@@ -23,7 +23,7 @@
 - First-run orientation is owner-scoped in owner_preferences and guards every authenticated entry path; only the explicit Show me tap marks it seen, then returns to the intended path. localStorage is offline fallback only; Help reopens it.
 - \_\_root.tsx skips the marketing Nav/Footer when isOwnerAppPath (src/lib/owner-path.ts) matches, so the owner app owns the whole document; tests/owner-no-marketing-chrome.test.ts guards it.
 - The Google tag loads only on topeliteauto.com / www, decided in the browser by the one loader in src/lib/marketing-tag.ts (never from a request header), and never on /app; tests/browser/tracking-boundary.py checks every host and aborts all Google hits.
-- Calendar lives inside Today (URL view/date/mode), not a sixth tab. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
+- Calendar lives inside Today (URL view/date/mode), never a tab: tabs are Today, Waiting, Money, Ask. Show Monday–Sunday always: Sunday is normally closed but real jobs can exist, Today must stay reachable, and no Today appointment may be invisible. Only view preference is device-stored, never appointments.
 - Calendar placement/splitting/overlap logic is pure in src/lib/owner/calendar.ts; ownerCalendar authenticates its bounded week read, and calendar actions reuse the owner request actions.
 - owner_sent_activity is the permanent, owner-scoped, read-only What I sent record. Record exact recipient and text once after a confirmed send; never retry a customer send because recording failed. Future quote sends must use it.
 - Sheet-opening address parameters (inquiry, conversation, bucket) are one-shot: stripped with a replace once used and never stored per tab (navigation.ts); tests/browser/quote-drawer.py guards it.

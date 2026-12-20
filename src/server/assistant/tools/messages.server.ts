@@ -6,7 +6,7 @@ import { pickOne } from "./who";
 
 const none = z.object({});
 const LIMIT_NOTE =
-  "Only the most recent conversations are checked, the same ones the Inbox shows. Text messages only: calls are not in here.";
+  "Only the most recent conversations are checked, the same ones Waiting shows. Text messages only: calls are not in here.";
 
 /** Customers still waiting on a person to reply, longest wait first. Looks only. */
 export const waitingTool: LookTool<z.infer<typeof none>> = {

@@ -248,6 +248,7 @@ export function TodayView({
       <ExpandRow
         key={id}
         rowId={id}
+        wide
         lead={shortWhen(r.startTime, now)}
         leadLabel={`Asked for ${fmtSlot(r.startTime)}`}
         who={r.name}
@@ -277,6 +278,7 @@ export function TodayView({
       <ExpandRow
         key={id}
         rowId={id}
+        wide
         lead={shortWhen(item.at, now)}
         leadLabel={`Since ${formatAgo(item.at, now)}`}
         who={item.name}
@@ -539,6 +541,7 @@ export function TodayView({
                   <ExpandRow
                     key={id}
                     rowId={id}
+                    wide
                     lead={fmtTime(j.startTime)}
                     leadLabel={`Starts ${fmtTime(j.startTime)}`}
                     who={j.name}

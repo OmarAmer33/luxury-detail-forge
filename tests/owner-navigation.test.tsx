@@ -108,7 +108,8 @@ test("unknown demo screens fall back to Today, including calendar", () => {
   expect(normalizeDemoScreen("waiting")).toBe("waiting");
   expect(normalizeDemoScreen("ask")).toBe("ask");
   // The three screens that became Waiting still resolve in an old demo link.
-  for (const old of ["requests", "quotes", "inbox"]) expect(normalizeDemoScreen(old)).toBe("waiting");
+  for (const old of ["requests", "quotes", "inbox"])
+    expect(normalizeDemoScreen(old)).toBe("waiting");
 });
 
 describe("read-only customer records", () => {

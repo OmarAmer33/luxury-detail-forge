@@ -305,7 +305,10 @@ describe("sent quotes, on Money", () => {
   const cents = (section: string) =>
     [
       ...html.matchAll(
-        new RegExp(`data-quote-section="${section}"[\\s\\S]*?data-row-lead[^>]*>\\$([\\d,.]+)<`, "g"),
+        new RegExp(
+          `data-quote-section="${section}"[\\s\\S]*?data-row-lead[^>]*>\\$([\\d,.]+)<`,
+          "g",
+        ),
       ),
     ].map((m) => Number((m[1] ?? "").replace(/,/g, "")));
   test("every row leads with the amount", () => {

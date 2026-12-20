@@ -136,7 +136,7 @@ const draftArgs = z.object({
 export const draftTool: ActTool<z.infer<typeof draftArgs>, KeptUndo> = {
   name: "draft_reply",
   description:
-    "Keep the wording of a reply to a named customer without sending it. Nothing is sent; he sends it himself from the Inbox.",
+    "Keep the wording of a reply to a named customer without sending it. Nothing is sent; he sends it himself from Waiting.",
   permission: "act",
   changes: true,
   schema: draftArgs,
@@ -185,7 +185,7 @@ export const draftTool: ActTool<z.infer<typeof draftArgs>, KeptUndo> = {
     });
     return {
       done: true,
-      summary: `Kept a draft reply to ${who.name}. It has not been sent. To send it, open their conversation in the Inbox and send it yourself.`,
+      summary: `Kept a draft reply to ${who.name}. It has not been sent. To send it, open their conversation on Waiting and send it yourself.`,
       undo: { id, about: who.name },
     };
   },

@@ -153,7 +153,7 @@ describe("offline", () => {
   test("Today: every needs-you row is disabled", () => {
     const html = renderToStaticMarkup(
       <TodayView
-      allOpen
+        allOpen
         needs={makeDemoRequests(now)}
         today={makeDemoJobs(now)}
         fetchedAt={now}

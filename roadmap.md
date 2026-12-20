@@ -118,3 +118,11 @@
 - [ ] Not proven live: a multi-line or discounted quote, an own-figure line, sending again from SENT or VIEWED, the chase lookup against real contacts, the model filling the new quote shape.
 - [ ] Test quote in Wave is now number 379 and shows as saved, after the void probe renumbered it.
 - [ ] Left in Wave on purpose: test customer "ZZ TEST - DELETE ME" and its quote (now 379).
+
+## Phase E: four tabs (20 Dec 2026, not published)
+- [x] Today, Waiting, Money, Ask. Waiting is one list in three groups (Confirm a booking, Price a job, Reply), oldest wait first; sent quotes moved to Money; old addresses redirect.
+- [x] One count (src/lib/owner/waiting.ts) on the Waiting tab, Today's headline and Today's bottom line.
+- [x] One-line rows that open in place on Today, Waiting and Money (Row.tsx); demo reworked to the same four tabs.
+- [ ] Owner decisions: older missed bookings in the count; accepted quotes outside it; oldest-first versus soonest-first for bookings (see the Phase E report).
+- [ ] Browser scripts written for the six-tab layout need rewriting: sweep, search, customer-texts, dec13-rules, quote-drawer, attention, money-line, tracking-boundary's path list. tests/browser/four-tabs.py covers the new layout.
+- [ ] RequestsView, InboxView and QuotesView (the old whole screens) are no longer shown anywhere; their cards, sheets and builder are reused. Remove the unused screen shells and move their tests once the layout is accepted.
