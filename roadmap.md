@@ -109,5 +109,12 @@
 - [x] Quote send fixed and proven, 20 Dec: Wave refuses to email a draft, so the quote is approved first; quotes are valid 30 days (QUOTE_VALID_DAYS). Quote 378 to the test customer reads SENT via WAVE.
 - [ ] Not published: the live site still runs the old quote path, which cannot send. Publish only on instruction.
 - [ ] Not proven live: a real text, the switches on a signed-in request on the live site.
-- [ ] Waits on the owner: the app cannot chase a quote it sent to a customer it added, because that Wave customer has no phone. Options were reported 20 Dec.
-- [ ] Left in Wave on purpose: test customer "ZZ TEST - DELETE ME" and its sent quote 378.
+- [x] Chase gap closed (option B): email then whole name in his messages, exactly one match or skipped and named.
+
+## Assistant Phase D (built 20 Dec, not published, no live send)
+- [x] Several lines on one quote, a discount he asked for, a price he states himself (read back as his, recorded per line), totals to Wave's own arithmetic, Wave's total checked before the email.
+- [x] send_quote_again: the same quote emailed once more.
+- [ ] Void: not possible in Wave. The assistant explains. Waits on the owner: offer delete instead, or leave it.
+- [ ] Not proven live: a multi-line or discounted quote, an own-figure line, sending again from SENT or VIEWED, the chase lookup against real contacts, the model filling the new quote shape.
+- [ ] Test quote in Wave is now number 379 and shows as saved, after the void probe renumbered it.
+- [ ] Left in Wave on purpose: test customer "ZZ TEST - DELETE ME" and its quote (now 379).
