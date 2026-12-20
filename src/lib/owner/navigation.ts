@@ -1,21 +1,13 @@
 export const OWNER_APP_VERSION = "1.2.0";
 
-export const OWNER_TAB_PATHS = [
-  "/app",
-  "/app/requests",
-  "/app/quotes",
-  "/app/inbox",
-  "/app/money",
-  "/app/assistant",
-] as const;
+export const OWNER_TAB_PATHS = ["/app", "/app/waiting", "/app/money", "/app/assistant"] as const;
 export type OwnerTabPath = (typeof OWNER_TAB_PATHS)[number];
 
 export type DemoScreen =
   | "today"
-  | "requests"
-  | "quotes"
-  | "inbox"
+  | "waiting"
   | "money"
+  | "ask"
   | "welcome"
   | "sent"
   | "account"
@@ -25,17 +17,17 @@ export type DemoScreen =
 
 const DEMO_TAB: Record<string, OwnerTabPath | undefined> = {
   today: "/app",
-  requests: "/app/requests",
-  quotes: "/app/quotes",
-  inbox: "/app/inbox",
+  waiting: "/app/waiting",
   money: "/app/money",
+  ask: "/app/assistant",
 };
 
 export function normalizeDemoScreen(value: unknown): DemoScreen {
-  return value === "requests" ||
-    value === "quotes" ||
-    value === "inbox" ||
+  // The three screens that became Waiting keep working in an old demo link.
+  if (value === "requests" || value === "quotes" || value === "inbox") return "waiting";
+  return value === "waiting" ||
     value === "money" ||
+    value === "ask" ||
     value === "welcome" ||
     value === "sent" ||
     value === "account" ||
@@ -65,16 +57,14 @@ export function ownerLocationTitle(pathname: string, demo?: DemoScreen, calendar
   if (demo === "install" || pathname === "/app/install") return "Install the app";
   const tab = ownerTabForPath(pathname, demo);
   if (tab === "/app") return calendar ? "Today · Calendar" : "Today";
-  if (tab === "/app/requests") return "Requests";
-  if (tab === "/app/quotes") return "Quotes";
-  if (tab === "/app/inbox") return "Inbox";
+  if (tab === "/app/waiting") return "Waiting";
   if (tab === "/app/money") return "Money";
   if (tab === "/app/assistant") return "Ask";
   return "Shop app";
 }
 
 export function ownerTabClass(active: boolean): string {
-  return `flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 px-1 text-xs ${
+  return `relative flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 px-1 text-xs ${
     active
       ? "border-star-gold bg-star-gold/10 font-extrabold text-star-gold"
       : "border-transparent font-semibold text-section-dark-fg/60"

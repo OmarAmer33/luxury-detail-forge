@@ -668,13 +668,13 @@ describe("the Wave reader can only read", () => {
     expect(fns).not.toContain("quote-send");
   });
   test("the real pages read Wave and the fixture price list stays in the demo only", () => {
-    const quotes = readFileSync("src/routes/app.quotes.tsx", "utf8");
+    // Quotes split in two: pricing a job is on Waiting, sent quotes are on Money.
+    const quotes = readFileSync("src/routes/app.waiting.tsx", "utf8");
     const money = readFileSync("src/routes/app.money.tsx", "utf8");
-    expect(quotes).toContain("ownerWaveBooks");
     expect(quotes).toContain("ownerWaveCatalog");
     expect(money).toContain("ownerWaveBooks");
     for (const s of [quotes, money]) expect(s).not.toMatch(/CATALOG_SNAPSHOT|demo-fixtures/);
-    expect(quotes).not.toContain("quotes={[]}");
+    expect(money).not.toContain("quotes={[]}");
     expect(money).not.toContain("wave: null, bookedCount: null, startedAt: STARTED }, Date.now()");
   });
 });

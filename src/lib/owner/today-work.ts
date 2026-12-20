@@ -91,6 +91,14 @@ export function quietLine(count: number): string {
   return `${count} ${count === 1 ? "quote" : "quotes"} gone quiet`;
 }
 
+/**
+ * An accepted quote needs a day agreed: work, but not one of the three kinds
+ * the Waiting count covers, so it is named on its own line beside that count.
+ */
+export function acceptedLine(count: number): string {
+  return `${count} accepted ${count === 1 ? "quote" : "quotes"} to book`;
+}
+
 export type TodayEntry =
   | { type: "request"; r: OwnerRequest }
   | { type: "work"; item: TodayWorkItem };
@@ -170,7 +178,7 @@ export function todayGaps(src: {
     );
   else if (src.start === "failed")
     out.push(
-      "Couldn't check the day you started using this app, so accepted quotes aren't shown here. They are on the Quotes tab.",
+      "Couldn't check the day you started using this app, so accepted quotes aren't shown here. They are on the Money tab.",
     );
   return out;
 }

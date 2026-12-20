@@ -7,6 +7,7 @@ import { CrmLinkNotice } from "@/components/owner/CrmLinkNotice";
 import { ownerCrmLink } from "@/lib/owner/crm-link.functions";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
 import { AttentionProvider } from "@/lib/owner/use-attention";
+import { useWaitingCount } from "@/lib/owner/use-waiting";
 import { WELCOME_SEEN_KEY, welcomeRequired } from "@/lib/owner/welcome";
 
 export const Route = createFileRoute("/app")({
@@ -57,9 +58,11 @@ function AppLayout() {
   // shown while it is true and goes the moment the connection is there.
   const check = useServerFn(ownerCrmLink);
   const link = useQuery({ queryKey: ["owner", "crm-link"], queryFn: () => check(), retry: 1 });
+  // The count on the Waiting tab, on every screen.
+  const waiting = useWaitingCount();
   return (
     <AttentionProvider>
-      <AppChrome>
+      <AppChrome waiting={waiting.total}>
         <CrmLinkNotice connected={link.data?.connected} />
         <Outlet />
       </AppChrome>

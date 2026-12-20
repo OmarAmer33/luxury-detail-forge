@@ -197,12 +197,13 @@ test("only the owner's send function imports the reply send module", () => {
   expect(hits).toEqual(["src/lib/owner/inbox.functions.ts"]);
 });
 
-test("the send function is called only from the Inbox screen, never from API routes or jobs", () => {
+test("the send function is called only from the Waiting screen, never from API routes or jobs", () => {
   const hits = srcFiles(join(ROOT, "src"))
     .filter((f) => !f.endsWith("inbox.functions.ts") && code(f).includes("ownerSendReply"))
     .map((f) => f.slice(ROOT.length + 1));
-  expect(hits).toEqual(["src/routes/app.inbox.tsx"]);
-  const page = readFileSync(join(ROOT, "src/routes/app.inbox.tsx"), "utf8");
+  // The Inbox became part of Waiting: its page is now the one place the send is wired.
+  expect(hits).toEqual(["src/routes/app.waiting.tsx"]);
+  const page = readFileSync(join(ROOT, "src/routes/app.waiting.tsx"), "utf8");
   expect(page).not.toMatch(/setInterval|setTimeout|useEffect/);
   const view = readFileSync(join(ROOT, "src/components/owner/InboxView.tsx"), "utf8");
   // sendReply runs from the Send button handler only.

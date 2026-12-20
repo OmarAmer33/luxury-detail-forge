@@ -105,7 +105,10 @@ describe("per-tab session position", () => {
 test("unknown demo screens fall back to Today, including calendar", () => {
   for (const value of ["calendar", "unknown", "", null, undefined])
     expect(normalizeDemoScreen(value)).toBe("today");
-  expect(normalizeDemoScreen("requests")).toBe("requests");
+  expect(normalizeDemoScreen("waiting")).toBe("waiting");
+  expect(normalizeDemoScreen("ask")).toBe("ask");
+  // The three screens that became Waiting still resolve in an old demo link.
+  for (const old of ["requests", "quotes", "inbox"]) expect(normalizeDemoScreen(old)).toBe("waiting");
 });
 
 describe("read-only customer records", () => {
@@ -197,13 +200,13 @@ test("Money's destination buttons have distinct accessible names", () => {
 
 test("a tab never remembers a parameter that opens a sheet", () => {
   // Reproduces the stuck drawer: Today sent him to Quotes with an inquiry.
-  saveOwnerTabSearch("/app/quotes", { screen: "quotes", inquiry: "demo-7", bucket: "quiet" });
-  expect(readOwnerTabSearch("/app/quotes")).toEqual({ screen: "quotes" });
-  saveOwnerTabSearch("/app/inbox", { conversation: "c-1" });
-  expect(readOwnerTabSearch("/app/inbox")).toEqual({});
+  saveOwnerTabSearch("/app/waiting", { screen: "waiting", inquiry: "demo-7", bucket: "quiet" });
+  expect(readOwnerTabSearch("/app/waiting")).toEqual({ screen: "waiting" });
+  saveOwnerTabSearch("/app/waiting", { conversation: "c-1" });
+  expect(readOwnerTabSearch("/app/waiting")).toEqual({});
   // A value stored by an older build is cleaned on the way out too.
-  values.set("owner-nav-search-v1:/app/quotes", JSON.stringify({ inquiry: "demo-7", view: "x" }));
-  expect(readOwnerTabSearch("/app/quotes")).toEqual({ view: "x" });
+  values.set("owner-nav-search-v1:/app/waiting", JSON.stringify({ inquiry: "demo-7", view: "x" }));
+  expect(readOwnerTabSearch("/app/waiting")).toEqual({ view: "x" });
   expect(withoutOneShot({ view: "calendar", date: "2026-12-07" })).toEqual({
     view: "calendar",
     date: "2026-12-07",

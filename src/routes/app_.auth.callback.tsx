@@ -35,7 +35,7 @@ function Callback() {
     const finish = () => {
       if (done) return;
       done = true;
-      navigate({ to: "/app/requests", replace: true });
+      navigate({ to: "/app/waiting", replace: true });
     };
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       if (session) finish();

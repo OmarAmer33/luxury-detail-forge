@@ -23,6 +23,8 @@ import { ownerWatchStatus } from "@/lib/owner/watch.functions";
 import { todayGaps, type TodayWorkItem } from "@/lib/owner/today-work";
 import { ownerWaveBooks } from "@/lib/owner/wave.functions";
 import { appStartQuery } from "@/lib/owner/app-start";
+import { useWaitingCount } from "@/lib/owner/use-waiting";
+import { waitingLine } from "@/lib/owner/waiting";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
@@ -53,6 +55,8 @@ function TodayPage() {
   const qc = useQueryClient();
   const online = useOnline();
   const navigate = useNavigate();
+  // The same number the Waiting tab carries, for the line at the bottom.
+  const waiting = useWaitingCount();
   const inbox = useQuery({ queryKey: ["owner", "inbox"], queryFn: () => ownerListConversations() });
   // His quotes in Wave, read only: accepted ones to book and quiet ones to chase.
   // Shares its read with Quotes and Money.
@@ -229,27 +233,47 @@ function TodayPage() {
           }
           onOpenCustomer={openCustomer}
           onQuote={(r) =>
-            navigate({ to: "/app/quotes", search: { inquiry: r.id }, resetScroll: false })
+            navigate({ to: "/app/waiting", search: { inquiry: r.id }, resetScroll: false })
           }
           onOpenWork={(item: TodayWorkItem) => {
             if (item.kind === "message")
-              navigate({ to: "/app/inbox", search: { conversation: item.id }, resetScroll: false });
+              navigate({
+                to: "/app/waiting",
+                search: { conversation: item.id },
+                resetScroll: false,
+              });
             else if (item.kind === "quote")
-              navigate({ to: "/app/quotes", search: { inquiry: item.id } });
-            else navigate({ to: "/app/quotes" });
+              navigate({ to: "/app/waiting", search: { inquiry: item.id }, resetScroll: false });
+            else
+              navigate({
+                to: "/app/money",
+                search: { show: item.kind === "chase" ? "quiet" : "accepted" },
+                resetScroll: false,
+              });
           }}
           onOpenQuiet={() =>
-            navigate({ to: "/app/quotes", search: { show: "to-chase" }, resetScroll: false })
+            navigate({ to: "/app/money", search: { show: "quiet" }, resetScroll: false })
+          }
+          onOpenAccepted={() =>
+            navigate({ to: "/app/money", search: { show: "accepted" }, resetScroll: false })
           }
           requestsLink={
-            <Link to="/app/requests" className="underline underline-offset-4">
+            <Link to="/app/waiting" className="inline-flex min-h-11 items-center underline underline-offset-4">
               See older requests →
+            </Link>
+          }
+          waitingLink={
+            <Link
+              to="/app/waiting"
+              className="flex min-h-12 items-center underline underline-offset-4"
+            >
+              {waitingLine(waiting.total)} →
             </Link>
           }
           help={
             <Link
               to="/app/welcome"
-              className="min-h-10 pt-2 text-sm text-section-dark-fg/60 underline underline-offset-4"
+              className="flex min-h-11 items-center text-sm text-section-dark-fg/60 underline underline-offset-4"
             >
               Help
             </Link>

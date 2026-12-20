@@ -1009,6 +1009,7 @@ describe("when the check itself stops", () => {
     const today = (watch?: Parameters<typeof watchLine>[0]) =>
       renderToStaticMarkup(
         <TodayView
+      allOpen
           needs={makeDemoRequests(now)}
           today={makeDemoJobs(now)}
           {...(watch ? { watch } : {})}

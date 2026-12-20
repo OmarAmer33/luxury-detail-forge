@@ -1,4 +1,5 @@
-import { CheckCircle2, ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatCents } from "@/lib/owner/quotes";
 import {
   BEFORE_START_NOTE,
@@ -75,7 +76,7 @@ function BucketButton({
           </span>
         )}
       </span>
-      <ChevronRight className="h-6 w-6 shrink-0" aria-hidden />
+      <ChevronDown className="h-6 w-6 shrink-0" aria-hidden />
     </button>
   );
 }
@@ -83,7 +84,10 @@ function BucketButton({
 export function MoneyView({
   summary,
   onBucket,
+  children,
 }: {
+  /** The quotes he has sent, listed under the figures that count them. */
+  children?: ReactNode;
   summary: MoneySummary;
   onBucket: (b: Bucket) => void;
 }) {
@@ -202,6 +206,8 @@ export function MoneyView({
           </li>
         ))}
       </ul>
+
+      {children}
 
       {summary.notes.length === 0 && (
         <p className="mt-8 text-base text-section-dark-fg/80">{BEFORE_START_NOTE}</p>

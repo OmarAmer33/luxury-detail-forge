@@ -77,7 +77,7 @@ describe("nobody still waiting is invisible", () => {
     expect(asked).toEqual([90]);
     expect(REQUESTS_BACK_DAYS).toBe(90);
   });
-  test("the older ones never reach Today's headline or cards: they are a count that matches Requests", async () => {
+  test("the older ones never reach Today's cards: they are a count that matches Waiting, and the headline is the Waiting number", async () => {
     const { stub } = crm();
     const t = await listToday(stub, NOW);
     const groups = partitionTodayRequests(t.needs, NOW);
@@ -86,6 +86,7 @@ describe("nobody still waiting is invisible", () => {
     expect(groups.hiddenStale).toBe((await listRequests(stub, NOW)).length);
     const html = renderToStaticMarkup(
       <TodayView
+      allOpen
         needs={t.needs}
         today={[]}
         conversations={[]}
@@ -105,8 +106,10 @@ describe("nobody still waiting is invisible", () => {
         onRefresh={() => {}}
       />,
     );
-    expect(html).toContain("Nothing waiting on you");
-    expect(html).toContain("4 older missed requests are kept in Requests");
+    // The headline is the number on the Waiting tab, which lists all four.
+    expect(html).toContain("4 waiting on you");
+    expect(html).toContain("4 older missed requests are kept in Waiting");
+    expect(html).not.toContain("data-need=");
     expect(html).not.toContain("Person d46");
   });
   test("anything Requests can list can also be opened", async () => {

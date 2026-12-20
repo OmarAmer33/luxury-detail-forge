@@ -74,6 +74,7 @@ describe("Requests: what he can still act on comes first", () => {
 describe("a button says what it sends", () => {
   const html = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={makeDemoRequests(NOW)}
       today={makeDemoJobs(NOW)}
       conversations={makeDemoConversations(NOW)}
@@ -228,6 +229,7 @@ describe("Today's order: what he can still act on, by how soon it stops being ac
   test("the screen renders in that order, with elapsed requests last", () => {
     const html = renderToStaticMarkup(
       <TodayView
+      allOpen
         needs={makeDemoRequests(NOW)}
         today={makeDemoJobs(NOW)}
         conversations={makeDemoConversations(NOW)}
@@ -283,7 +285,7 @@ describe("a line about what isn't loaded is only said while it is true", () => {
       "doesn't have access",
     );
     expect(todayGaps({ messages: "failed", wave: "loading", start: "loading" })).toHaveLength(2);
-    expect(todayGaps({ messages: "ok", wave: "ok", start: "failed" })[0]).toContain("Quotes tab");
+    expect(todayGaps({ messages: "ok", wave: "ok", start: "failed" })[0]).toContain("Money tab");
   });
   test("the locked reply button names the lock he actually has", () => {
     expect(sendLockWords("preview").button).toBe("Replies send only from topeliteauto.com");

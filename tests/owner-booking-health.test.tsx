@@ -104,6 +104,7 @@ test("the line says what it means, counts honestly, and names the CRM he knows b
 const today = (problems = makeDemoBookingProblems(NOW), failed = false) =>
   renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={makeDemoRequests(NOW)}
       today={makeDemoJobs(NOW)}
       bookingProblems={problems}
@@ -264,6 +265,7 @@ test("the clash shows on the Requests screen and on Today", async () => {
   expect(onRequests).toContain("Clash — this time is already taken");
   const onToday = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={requests}
       today={[]}
       fetchedAt={NOW}

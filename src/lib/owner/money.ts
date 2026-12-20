@@ -82,7 +82,7 @@ export const NOT_STARTED = "Starts counting the day you start using this app";
 /** The go-live line. Everything on Money is counted from this day on. */
 export const SINCE_START = "Since you started using this app";
 export const BEFORE_START_NOTE =
-  "Nothing from before you started using this app is counted here. Your older quotes are still on the Quotes tab and in Wave. This app can't tell which of them were paid, so it doesn't put a dollar figure on them.";
+  "Nothing from before you started using this app is counted here. Your older quotes are still listed on this screen and in Wave. This app can't tell which of them were paid, so it doesn't put a dollar figure on them.";
 
 /**
  * The money window: today and the six days before it, from midnight New York.

@@ -3,6 +3,7 @@ import { quietLine } from "../src/lib/owner/today-work";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TodayView } from "../src/components/owner/TodayView";
 import { QuotesView } from "../src/components/owner/QuotesView";
+import { waitingLists } from "../src/lib/owner/waiting";
 import { InboxView } from "../src/components/owner/InboxView";
 import { MoneyView } from "../src/components/owner/MoneyView";
 import { SentView } from "../src/components/owner/SentView";
@@ -33,6 +34,7 @@ test("Today headline equals every actionable card across requests, messages and 
   const requests = makeDemoRequests(NOW);
   const html = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={requests}
       today={makeDemoJobs(NOW)}
       conversations={makeDemoConversations(NOW)}
@@ -47,16 +49,30 @@ test("Today headline equals every actionable card across requests, messages and 
     />,
   );
   const requestCards = [...html.matchAll(/data-need="/g)].length;
-  const otherCards = [...html.matchAll(/data-work="/g)].length;
-  expect(html).toContain(`${requestCards + otherCards} waiting on you`);
-  expect(requestCards).toBe(8); // three-day-old Jamal stays on Requests
-  expect(otherCards).toBe(8); // 3 messages + 4 standalone inquiries + accepted
+  // An accepted quote to book is listed, but is none of the three kinds the count covers.
+  const otherCards = [...html.matchAll(/data-work-kind="(?!accepted)/g)].length;
+  // Older missed requests are a count pointing at Waiting, where they are listed.
+  const older = Number(/(\d+) older missed/.exec(html)?.[1] ?? 0);
+  expect(html).toContain(`${requestCards + older + otherCards} waiting on you`);
+  // The same number the Waiting tab carries.
+  const lists = waitingLists({
+    requests,
+    inquiries: makeDemoInquiries(NOW),
+    conversations: makeDemoConversations(NOW),
+  });
+  expect(requestCards + older + otherCards).toBe(
+    lists.confirm.length + lists.price.length + lists.reply.length,
+  );
+  expect(requestCards).toBe(8); // three-day-old Jamal is listed on Waiting, counted here
+  expect(older).toBe(1);
+  expect(otherCards).toBe(7); // 3 messages + 4 standalone inquiries
+  expect(html).toContain("1 accepted quote to book"); // listed on Today, named beside the count
   // A quote gone quiet is not waiting on him: its own line, a count, never dollars.
   expect(html).not.toContain('data-work-kind="chase"');
   const quiet = /data-quiet-line[^>]*>(?:<svg.*?<\/svg>)?([^<]*)</.exec(html)?.[1];
   expect(quiet).toBe("1 quote gone quiet");
   expect(quietLine(8)).toBe("8 quotes gone quiet");
-  expect(html).toContain("1 older missed request is kept in Requests");
+  expect(html).toContain("1 older missed request is kept in Waiting");
 });
 
 test("Quotes action count includes all and only actionable groups, with no truncation", () => {

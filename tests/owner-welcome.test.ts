@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { safeWelcomeNext, welcomeRequired } from "../src/lib/owner/welcome";
 
 const entries = [
-  ["email-link entry lands on Requests", "/app/requests"],
-  ["six-digit-code entry lands on Requests", "/app/requests"],
+  ["email-link entry lands on Waiting", "/app/waiting"],
+  ["six-digit-code entry lands on Waiting", "/app/waiting"],
+  ["an old Requests link", "/app/requests"],
   ["iOS install-then-continue entry", "/app/install"],
 ] as const;
 

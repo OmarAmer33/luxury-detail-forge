@@ -253,7 +253,10 @@ export function RequestCard({
   onOpen,
   onQuote,
   onOpenCustomer,
+  embedded = false,
 }: {
+  /** Shown under its own row, which already carries the state and the wait: no frame, no repeat. */
+  embedded?: boolean;
   r: OwnerRequest;
   state: SlotState;
   now: number;
@@ -284,7 +287,7 @@ export function RequestCard({
         if ((e.target as HTMLElement).closest("button,a")) attention.mark(key);
       }}
       {...(r.clashesWith?.length ? { "data-clash": "true" } : {})}
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-red" : tone}`}
+      className={`flex min-w-0 flex-col gap-3 ${embedded ? "" : `rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-red" : tone}`}`}
     >
       {r.clashesWith && r.clashesWith.length > 0 && (
         <div role="group" aria-label="Clash" className="rounded-xl border-2 border-red p-3">
@@ -314,7 +317,9 @@ export function RequestCard({
           </p>
         </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+      <div
+        className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 ${embedded ? "hidden" : ""}`}
+      >
         <span
           className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold normal-case ${recentlyMissed ? "bg-red text-primary-foreground" : state === "soon" && !withinThreeHours ? "border border-border-dark" : label.cls}`}
         >

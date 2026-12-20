@@ -9,7 +9,7 @@ import {
   Phone,
   PhoneOff,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { itemKey } from "@/lib/owner/attention";
 import { useAttention } from "@/lib/owner/use-attention";
 import {
@@ -288,7 +288,12 @@ export function InboxView({
   );
 }
 
-function Thread({
+/**
+ * One conversation: the messages, and the reply with its exact-text review.
+ * As a sheet on its own, or `inline` under the customer's row on Waiting.
+ */
+export function Thread({
+  inline = false,
   c,
   now,
   quote,
@@ -300,6 +305,7 @@ function Thread({
   onClose,
   onOpenQuote,
 }: {
+  inline?: boolean;
   vehiclesKnown: boolean;
   sendingLock: SendingLock;
   sendingEnabled: boolean;
@@ -318,6 +324,7 @@ function Thread({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<false | "error" | "denied" | "held">(false);
   const [recordWarning, setRecordWarning] = useState(false);
+  const replyId = useId();
   useEffect(() => {
     let live = true;
     actions.loadThread(c).then(
@@ -365,8 +372,8 @@ function Thread({
       setSending(false);
     }
   }
-  return (
-    <BottomSheet open title={review ? `Review text to ${c.name}` : c.name} onClose={onClose}>
+  const body = (
+    <>
       {review && reply ? (
         <div>
           <p className="text-base text-section-dark-fg/70">To</p>
@@ -460,7 +467,9 @@ function Thread({
             ) : failed === "denied" ? (
               <p className="text-base font-semibold text-section-dark-fg/70">{NO_ACCESS_READ}</p>
             ) : failed ? (
-              <p className="text-base">Couldn't load this conversation. Close and try again.</p>
+              <p className="text-base">
+                Couldn't load this conversation. Close it and open it again.
+              </p>
             ) : msgs === null ? (
               <p className="text-base">Loading…</p>
             ) : msgs.length === 0 ? (
@@ -491,11 +500,11 @@ function Thread({
               The text was sent, but couldn't be added to Sent to customers.
             </p>
           )}
-          <label htmlFor="inbox-reply" className="mt-5 block text-base font-semibold">
+          <label htmlFor={replyId} className="mt-5 block text-base font-semibold">
             Reply by text
           </label>
           <textarea
-            id="inbox-reply"
+            id={replyId}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -531,6 +540,18 @@ function Thread({
           </p>
         </>
       )}
+    </>
+  );
+  if (inline)
+    return (
+      <div data-thread={c.id}>
+        {review && reply && <h3 className="mb-3 text-xl font-bold">Review text to {c.name}</h3>}
+        {body}
+      </div>
+    );
+  return (
+    <BottomSheet open title={review ? `Review text to ${c.name}` : c.name} onClose={onClose}>
+      {body}
     </BottomSheet>
   );
 }

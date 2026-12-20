@@ -83,7 +83,7 @@ export type PrepareSend = (
   email: string,
 ) => Promise<{ token: string | null; sendingEnabled: boolean }>;
 
-const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls: string }> = {
+export const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls: string }> = {
   accepted: { label: "Accepted — book it", icon: CheckCircle2, cls: "border-success" },
   quiet: { label: "Gone quiet — chase", icon: Hourglass, cls: "border-border-dark" },
   viewed: { label: "Viewed", icon: Eye, cls: "border-border-dark" },
@@ -93,7 +93,7 @@ const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls: strin
 /** How many invoiced/expired quotes are listed before he asks for the rest. */
 const FINISHED_SHOWN = 10;
 const BUCKET_SHOWN = 20;
-const EVENT_LABEL: Record<QuoteEvent["type"], string> = {
+export const EVENT_LABEL: Record<QuoteEvent["type"], string> = {
   written: "Written",
   sent: "Sent",
   viewed: "Viewed by customer",
@@ -398,29 +398,7 @@ export function QuotesView({
                     <span className="block text-base text-section-dark-fg/70">
                       {q.vehicle ?? "Vehicle not given"}
                     </span>
-                    {q.source === "website" && (
-                      <span className="mt-1 block text-sm font-semibold">
-                        Asked for a quote on the website. No time is held in your calendar.
-                      </span>
-                    )}
-                    {q.source === "request" && isQuoteOnly(q.service) && (
-                      <span className="mt-1 block text-sm font-semibold">
-                        Booked into a 30-minute slot before the website changed. This job needs
-                        days: agree them with the customer.
-                      </span>
-                    )}
-                    {heldBy(q.service, holds) && (
-                      <span className="mt-1 flex items-start gap-2 text-sm font-bold">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                        {holdLine(heldBy(q.service, holds)!)}
-                      </span>
-                    )}
-                    {!q.email && (
-                      <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
-                        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file
-                        — can't be sent from Wave
-                      </span>
-                    )}
+                    <InquiryNotes q={q} holds={holds} />
                     {local[q.id] ? (
                       <span className="mt-2 flex items-center gap-2 text-sm font-semibold">
                         <FilePen className="h-4 w-4 shrink-0" aria-hidden /> Draft started · saved{" "}
@@ -626,7 +604,7 @@ export function QuotesView({
   );
 }
 
-function ChaseBody({ q }: { q: SentQuote }) {
+export function ChaseBody({ q }: { q: SentQuote }) {
   const [text, setText] = useState(chaseMessage(q));
   const [copied, setCopied] = useState(false);
   return (
@@ -1071,4 +1049,112 @@ function Blockers({ list }: { list: string[] }) {
       ))}
     </ul>
   );
+}
+
+/** What is true of one request for a price, said under it wherever it is listed. */
+export function InquiryNotes({ q, holds }: { q: Inquiry; holds: ServiceHold[] }) {
+  const hold = heldBy(q.service, holds);
+  return (
+    <>
+      {q.source === "website" && (
+        <span className="mt-1 block text-sm font-semibold">
+          Asked for a quote on the website. No time is held in your calendar.
+        </span>
+      )}
+      {q.source === "request" && isQuoteOnly(q.service) && (
+        <span className="mt-1 block text-sm font-semibold">
+          Booked into a 30-minute slot before the website changed. This job needs days: agree them
+          with the customer.
+        </span>
+      )}
+      {hold && (
+        <span className="mt-1 flex items-start gap-2 text-sm font-bold">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {holdLine(hold)}
+        </span>
+      )}
+      {!q.email && (
+        <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file — can't be
+          sent from Wave
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Everything the quote builder prices from. All of it must have loaded before it opens. */
+export type QuoteBuilderDeps = {
+  map: MapRow[];
+  catalog: Record<string, CatalogProduct>;
+  catalogNote?: string;
+  prepareSend?: PrepareSend;
+  drafts: SavedDraft[];
+  saveDraft?: SaveDraft;
+  holds: ServiceHold[];
+  statedPrices: StatedPrice[];
+  /** Takes a website quote request off the list. Sends nothing. */
+  onPutAway?: (inquiry: Inquiry) => void;
+};
+
+/**
+ * The quote builder for a screen that lists people to price: which request it
+ * is open for, the latest draft of each, and the sheet itself. `deps` is null
+ * until the price map, the drafts and the on-hold list have loaded; until then
+ * `start` does nothing, so a held service can never be quoted from a half-loaded screen.
+ */
+export function useQuoteBuilder(deps: QuoteBuilderDeps | null) {
+  const [open, setOpen] = useState<Inquiry | null>(null);
+  const attention = useAttention();
+  // Opening the builder for someone is him seeing that they need a quote.
+  useEffect(() => {
+    if (open) attention.mark(itemKey.quote(open.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const drafts = deps?.drafts;
+  // Latest known draft per request, kept current as he edits so reopening is instant.
+  const [local, setLocal] = useState<Record<string, SavedDraft>>({});
+  useEffect(() => {
+    if (!drafts) return;
+    setLocal((cur) => {
+      const next = { ...cur };
+      for (const d of drafts)
+        if (!next[d.inquiryId] || next[d.inquiryId]!.updatedAt < d.updatedAt) next[d.inquiryId] = d;
+      return next;
+    });
+  }, [drafts]);
+  const onPutAway = deps?.onPutAway;
+  const sheet =
+    open && deps ? (
+      <DraftSheet
+        key={open.id}
+        inquiry={open}
+        map={deps.map}
+        catalog={deps.catalog}
+        catalogNote={deps.catalogNote}
+        prepareSend={deps.prepareSend}
+        draft={local[open.id] ?? null}
+        onSaved={(d) => setLocal((cur) => ({ ...cur, [d.inquiryId]: d }))}
+        saveDraft={deps.saveDraft}
+        holds={deps.holds}
+        statedPrices={deps.statedPrices}
+        {...(onPutAway && open.source === "website"
+          ? {
+              onPutAway: () => {
+                onPutAway(open);
+                setOpen(null);
+              },
+            }
+          : {})}
+        onClose={() => setOpen(null)}
+      />
+    ) : null;
+  return {
+    ready: deps !== null,
+    start: (inquiry: Inquiry) => {
+      if (deps) setOpen(inquiry);
+    },
+    draftOf: (id: string): SavedDraft | null => local[id] ?? null,
+    sheet,
+  };
 }

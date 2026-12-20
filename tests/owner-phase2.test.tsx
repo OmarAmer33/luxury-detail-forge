@@ -112,6 +112,8 @@ const noop: RequestActions = {
 function buttons(html: string) {
   return [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({
     disabled: /\sdisabled=""/.test(m[1] ?? ""),
+    /** A row's own line: opening it to read is allowed offline; what is inside is not. */
+    row: /\saria-expanded=/.test(m[1] ?? ""),
     text: (m[2] ?? "").replace(/<[^>]+>/g, "").trim(),
   }));
 }
@@ -151,6 +153,7 @@ describe("offline", () => {
   test("Today: every needs-you row is disabled", () => {
     const html = renderToStaticMarkup(
       <TodayView
+      allOpen
         needs={makeDemoRequests(now)}
         today={makeDemoJobs(now)}
         fetchedAt={now}
@@ -160,7 +163,7 @@ describe("offline", () => {
         onRefresh={() => {}}
       />,
     );
-    const controls = buttons(html);
+    const controls = buttons(html).filter((b) => !b.row);
     expect(controls.length).toBeGreaterThan(16);
     for (const control of controls) expect(control.disabled).toBe(true);
   });
@@ -204,6 +207,7 @@ test("Today puts next requests above elapsed requests and today's jobs", () => {
   const now = Date.parse("2026-12-07T15:00:00Z");
   const html = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={makeDemoRequests(now)}
       today={makeDemoJobs(now)}
       fetchedAt={now}
@@ -235,6 +239,7 @@ test("empty day says so plainly", () => {
   const now = Date.now();
   const html = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={[]}
       today={[]}
       fetchedAt={now}

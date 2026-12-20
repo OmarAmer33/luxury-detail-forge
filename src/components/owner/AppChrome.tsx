@@ -1,10 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  CalendarCheck,
   CircleUserRound,
   DollarSign,
-  FileText,
-  Inbox,
+  Hourglass,
   MessageCircleQuestion,
   Sun,
   WifiOff,
@@ -29,21 +27,41 @@ import {
   type DemoScreen,
   type OwnerTabPath,
 } from "@/lib/owner/navigation";
+import { waitingBadge, waitingLine } from "@/lib/owner/waiting";
 import {
   IOS_WALKTHROUGH_SEEN_KEY,
   readDevice,
   shouldShowIosWalkthrough,
 } from "@/lib/owner/standalone";
 
+// Four tabs, named for what he wants to know. The same four in the demo: its
+// Ask screen says plainly that asking needs the real records.
 const tabs = [
   { to: "/app", label: "Today", icon: Sun, screen: "today" },
-  { to: "/app/requests", label: "Requests", icon: CalendarCheck, screen: "requests" },
-  { to: "/app/quotes", label: "Quotes", icon: FileText, screen: "quotes" },
-  { to: "/app/inbox", label: "Inbox", icon: Inbox, screen: "inbox" },
+  { to: "/app/waiting", label: "Waiting", icon: Hourglass, screen: "waiting" },
   { to: "/app/money", label: "Money", icon: DollarSign, screen: "money" },
-  // No demo screen: asking needs the real records, so the demo leaves this tab out.
-  { to: "/app/assistant", label: "Ask", icon: MessageCircleQuestion, screen: null },
+  { to: "/app/assistant", label: "Ask", icon: MessageCircleQuestion, screen: "ask" },
 ] as const;
+
+/** The count on the Waiting tab: on every screen, whichever tab is open. */
+function WaitingBadge({ total }: { total: number | null }) {
+  const clear = total === 0;
+  return (
+    <span
+      data-waiting-badge={total === null ? "unknown" : String(total)}
+      aria-label={waitingLine(total)}
+      className={`absolute top-1.5 left-1/2 ml-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-extrabold tabular-nums ${
+        total === null
+          ? "border border-border-dark bg-section-dark text-section-dark-fg/60"
+          : clear
+            ? "border border-success bg-section-dark text-success"
+            : "bg-red text-primary-foreground"
+      }`}
+    >
+      {waitingBadge(total)}
+    </span>
+  );
+}
 
 export type { DemoScreen } from "@/lib/owner/navigation";
 
@@ -69,7 +87,10 @@ export function AppChrome({
   children,
   demo,
   lastFetched,
+  waiting,
 }: {
+  /** Everything waiting on him, across the three groups. Null: not known right now. */
+  waiting: number | null;
   children: ReactNode;
   demo?: { screen: DemoScreen; onScreen: (s: DemoScreen) => void };
   lastFetched?: number | null;
@@ -179,11 +200,11 @@ export function AppChrome({
       </div>
       <nav
         aria-label="Main navigation"
-        className={`grid shrink-0 ${demo ? "grid-cols-5" : "grid-cols-6"} border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]`}
+        className={`grid shrink-0 grid-cols-4 border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]`}
       >
         {tabs.map((t) => {
-          if (demo && !t.screen) return null;
           const screen = t.screen;
+          const badge = t.to === "/app/waiting" ? <WaitingBadge total={waiting} /> : null;
           const active = activeTab === t.to;
           const icon = (
             <t.icon
@@ -194,7 +215,7 @@ export function AppChrome({
               fillOpacity={active ? 0.28 : 0}
             />
           );
-          if (demo && screen) {
+          if (demo) {
             return (
               <button
                 key={t.to}
@@ -207,6 +228,7 @@ export function AppChrome({
               >
                 {icon}
                 {t.label}
+                {badge}
               </button>
             );
           }
@@ -224,6 +246,7 @@ export function AppChrome({
             >
               {icon}
               {t.label}
+              {badge}
             </Link>
           );
         })}

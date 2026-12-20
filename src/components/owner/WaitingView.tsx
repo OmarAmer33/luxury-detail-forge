@@ -1,0 +1,553 @@
+import { useEffect, type ReactNode } from "react";
+import { FilePen } from "lucide-react";
+import { itemKey } from "@/lib/owner/attention";
+import { customerRef, type CustomerRef } from "@/lib/owner/customer";
+import {
+  INBOX_STATES,
+  openQuoteFor,
+  readableText,
+  replyUrgency,
+  sortConversations,
+  standingOf,
+  unansweredSince,
+  type Conversation,
+  type OpenQuote,
+  type SendingLock,
+} from "@/lib/owner/inbox";
+import { calledAs } from "@/lib/owner/names";
+import { requestToInquiry, type Inquiry } from "@/lib/owner/quotes";
+import { matchesSearch, type ListSearch as ListSearchState } from "@/lib/owner/search";
+import { formatAgo } from "@/lib/owner/time";
+import type { OwnerRequest } from "@/lib/owner/types";
+import { slotState, type SlotState } from "@/lib/owner/urgency";
+import { useAttention } from "@/lib/owner/use-attention";
+import { useLiveClock } from "@/lib/owner/use-live-clock";
+import {
+  WAITING_HEADINGS,
+  askedAt,
+  shortWhen,
+  waitedShort,
+  waitingCounts,
+  waitingLine,
+  waitingLists,
+  waitingTotal,
+  type WaitingGroup,
+} from "@/lib/owner/waiting";
+import { isQuoteOnly } from "@/lib/services";
+import { CallButton } from "./CallButton";
+import { CustomerName } from "./CustomerName";
+import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
+import { CallsNotSetUp, Thread, type InboxActions } from "./InboxView";
+import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
+import { BigButton } from "./OwnerShell";
+import { PullToRefresh } from "./PullToRefresh";
+import { InquiryNotes, useQuoteBuilder, type QuoteBuilderDeps } from "./QuotesView";
+import {
+  QUOTE_CAPTION,
+  RequestCard,
+  RequestSheet,
+  STATE_LABEL,
+  type RequestActions,
+  type SheetKind,
+} from "./RequestsView";
+import { ExpandRow, RowList, useOpenRows, type RowTone } from "./Row";
+import { useState } from "react";
+
+/** A list this screen needs: still loading, read, or not readable (with why, in his words). */
+export type Loaded<T> =
+  | { state: "loading" }
+  | { state: "failed"; why: string }
+  | { state: "ok"; data: T };
+
+export type WaitingMessages = {
+  conversations: Conversation[];
+  sendingEnabled: boolean;
+  sendingLock?: SendingLock;
+};
+
+/** The words for the conversations that are not waiting on him, under their own heading. */
+export const OTHER_MESSAGES = "Other messages";
+
+export function requestChip(
+  r: OwnerRequest,
+  state: SlotState,
+  now: number,
+): { word: string; tone: RowTone } {
+  if (r.clashesWith?.length) return { word: "Clash", tone: "urgent" };
+  const word = STATE_LABEL[state].word;
+  if (state === "past")
+    return { word, tone: now - Date.parse(r.startTime) <= 86_400_000 ? "urgent" : "plain" };
+  return { word, tone: state === "soon" ? "watch" : "plain" };
+}
+
+/**
+ * Everything that needs him, in one list: bookings to confirm, jobs to price,
+ * people to answer. Whoever has waited longest is on top of each group. A row
+ * is one line; what he can do about it opens underneath, in place.
+ */
+export function WaitingView({
+  requests,
+  inquiries,
+  messages,
+  builder: builderDeps,
+  builderNote,
+  now: loadedAt,
+  offline,
+  actions,
+  inbox,
+  search: searchProp,
+  onSearch,
+  onOpenCustomer,
+  onOpenSent,
+  onRefresh,
+  openConversation,
+  openInquiry,
+  onOpenUsed,
+  vehiclesKnown = true,
+  notes = [],
+  allOpen = false,
+}: {
+  /** Start with every row open. */
+  allOpen?: boolean;
+  requests: Loaded<OwnerRequest[]>;
+  /** Website requests for a price. A booking request is never repeated here. */
+  inquiries: Loaded<Inquiry[]>;
+  messages: Loaded<WaitingMessages>;
+  /** Null until everything the quote builder prices from has loaded. */
+  builder: QuoteBuilderDeps | null;
+  /** Why the builder can't open yet, when it can't. */
+  builderNote?: string;
+  now: number;
+  offline: boolean;
+  actions: RequestActions;
+  inbox: InboxActions;
+  search?: ListSearchState;
+  onSearch?: (next: ListSearchState) => void;
+  onOpenCustomer?: (customer: CustomerRef) => void;
+  onOpenSent?: () => void;
+  onRefresh?: () => Promise<unknown> | void;
+  /** A conversation to open once, from a link on another screen. */
+  openConversation?: string;
+  /** A request to open the quote builder for once, from a link on another screen. */
+  openInquiry?: string;
+  /** Called once the address's one-shot has been used, so it cannot reopen itself. */
+  onOpenUsed?: () => void;
+  vehiclesKnown?: boolean;
+  notes?: string[];
+}) {
+  const now = useLiveClock(loadedAt);
+  const attention = useAttention();
+  const rows = useOpenRows(allOpen);
+  const undo = useUndoableDecline(actions);
+  const [sheet, setSheet] = useState<{ kind: SheetKind; r: OwnerRequest } | null>(null);
+  const builder = useQuoteBuilder(builderDeps);
+  const holds = builderDeps?.holds ?? [];
+
+  const allRequests = requests.state === "ok" ? requests.data.filter((r) => !undo.hides(r.id)) : [];
+  const allConversations = messages.state === "ok" ? messages.data.conversations : [];
+  const lists = waitingLists({
+    requests: allRequests,
+    inquiries: inquiries.state === "ok" ? inquiries.data : [],
+    conversations: allConversations,
+  });
+  const counts = waitingCounts({
+    confirm: requests.state === "ok" ? lists.confirm : null,
+    price: inquiries.state === "ok" && requests.state === "ok" ? lists.price : null,
+    reply: messages.state === "ok" ? lists.reply : null,
+  });
+  const total = waitingTotal(counts);
+  const replying = new Set(lists.reply.map((x) => x.c.id));
+  const others = sortConversations(allConversations.filter((c) => !replying.has(c.id)));
+
+  // A quote is open for a customer when a draft has been started for their request.
+  const quoteFor = new Map<OpenQuote, Inquiry>();
+  for (const r of allRequests)
+    if (builder.draftOf(r.id))
+      quoteFor.set(
+        { label: `${r.service} (draft)`, email: r.email ?? null, phone: r.phone },
+        requestToInquiry(r),
+      );
+  const openQuotes = [...quoteFor.keys()];
+
+  // The counts in the headings and on the filter buttons are always the real
+  // ones. A search only narrows what is listed under them.
+  const [search, setSearch] = useListSearch(searchProp, onSearch);
+  const filters: SearchFilter[] = [
+    { id: "confirm", label: WAITING_HEADINGS.confirm, count: lists.confirm.length },
+    { id: "price", label: WAITING_HEADINGS.price, count: lists.price.length },
+    { id: "reply", label: WAITING_HEADINGS.reply, count: lists.reply.length },
+    { id: "other", label: OTHER_MESSAGES, count: others.length },
+  ];
+  const filter = activeFilter(search, filters);
+  const narrowed = search.q.trim() !== "" || filter !== null;
+  const on = (id: string) => !filter || filter.id === id;
+  const found = {
+    confirm: lists.confirm.filter((r) => matchesSearch(search.q, r)),
+    price: lists.price.filter((q) => matchesSearch(search.q, q)),
+    reply: lists.reply.filter(({ c }) => matchesSearch(search.q, { ...c, text: c.preview })),
+    other: others.filter((c) => matchesSearch(search.q, { ...c, text: c.preview })),
+  };
+  const everything = lists.confirm.length + lists.price.length + lists.reply.length + others.length;
+  const matched =
+    found.confirm.length + found.price.length + found.reply.length + found.other.length;
+  const listed =
+    (on("confirm") ? found.confirm.length : 0) +
+    (on("price") ? found.price.length : 0) +
+    (on("reply") ? found.reply.length : 0) +
+    (on("other") ? found.other.length : 0);
+
+  // A link from another screen opens one thing, once.
+  const ready = {
+    conversation: messages.state !== "loading",
+    inquiry:
+      requests.state !== "loading" &&
+      inquiries.state !== "loading" &&
+      (builder.ready || !!builderNote),
+  };
+  useEffect(() => {
+    if (!openConversation || !ready.conversation) return;
+    const id = `m:${openConversation}`;
+    if (allConversations.some((c) => c.id === openConversation)) {
+      rows.show(id);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document
+            .querySelector(`[data-row="${CSS.escape(id)}"]`)
+            ?.scrollIntoView({ block: "start" }),
+        ),
+      );
+    }
+    onOpenUsed?.();
+    // only when the requested conversation changes or the messages arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openConversation, ready.conversation]);
+  useEffect(() => {
+    if (!openInquiry || !ready.inquiry) return;
+    const asked =
+      lists.price.find((q) => q.id === openInquiry) ??
+      allRequests.filter((r) => r.id === openInquiry).map(requestToInquiry)[0];
+    if (asked) {
+      rows.show(asked.source === "request" ? `c:${asked.id}` : `p:${asked.id}`);
+      builder.start(asked);
+    }
+    onOpenUsed?.();
+    // only when the requested inquiry changes or what it needs arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openInquiry, ready.inquiry]);
+
+  const heading = (group: WaitingGroup, n: number | null) => (
+    <h2 id={`waiting-${group}`} className="flex items-baseline gap-2 text-xl font-bold">
+      {WAITING_HEADINGS[group]}
+      {n !== null && (
+        <span
+          data-waiting-count={group}
+          className="text-lg font-semibold text-section-dark-fg/70 tabular-nums"
+        >
+          {n}
+        </span>
+      )}
+    </h2>
+  );
+  const stateLine = (l: Loaded<unknown>, loading: string) =>
+    l.state === "loading" ? (
+      <p className="mt-2 text-base text-section-dark-fg/70">{loading}</p>
+    ) : l.state === "failed" ? (
+      <p className="mt-2 text-base font-semibold text-star-gold">{l.why}</p>
+    ) : null;
+  const none = (words: string) => <p className="mt-2 text-base text-section-dark-fg/70">{words}</p>;
+
+  const thread = (c: Conversation) => {
+    const quote = openQuoteFor(c, openQuotes);
+    const inquiry = quote ? quoteFor.get(quote) : undefined;
+    if (messages.state !== "ok") return null;
+    return (
+      <>
+        <CustomerName
+          customer={customerRef(c)}
+          {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+          disabled={offline}
+          className="mb-2 text-xl"
+        />
+        <Thread
+          inline
+          c={c}
+          now={now}
+          quote={quote}
+          actions={inbox}
+          offline={offline}
+          sendingEnabled={messages.data.sendingEnabled}
+          sendingLock={messages.data.sendingLock ?? "preview"}
+          vehiclesKnown={vehiclesKnown}
+          onClose={() => rows.toggle(`m:${c.id}`)}
+          {...(inquiry ? { onOpenQuote: () => builder.start(inquiry) } : {})}
+        />
+      </>
+    );
+  };
+
+  const body: ReactNode = (
+    <div className="mx-auto max-w-xl">
+      <h1 className="text-3xl font-bold">Waiting</h1>
+      <p data-waiting-total className="mt-1 text-lg text-section-dark-fg/70">
+        {total === null
+          ? "The count isn't complete yet: see each list below."
+          : total === 0
+            ? `${waitingLine(0)}. You're clear.`
+            : waitingLine(total)}
+      </p>
+      <ListSearch
+        screen="Waiting"
+        search={search}
+        onChange={setSearch}
+        filters={filters}
+        shown={listed}
+        total={everything}
+        elsewhere={matched - listed}
+        one="item"
+        many="items"
+      />
+      {notes.map((n) => (
+        <p key={n} role="alert" className="mt-3 text-base font-semibold text-star-gold">
+          {n}
+        </p>
+      ))}
+
+      {on("confirm") && (!narrowed || found.confirm.length > 0) && (
+        <section aria-labelledby="waiting-confirm" className="mt-6">
+          {heading("confirm", counts.confirm)}
+          {stateLine(requests, "Loading booking requests…")}
+          {requests.state === "ok" && lists.confirm.length === 0 && none("No bookings to confirm.")}
+          {found.confirm.length > 0 && (
+            <RowList label={WAITING_HEADINGS.confirm}>
+              {found.confirm.map((r) => {
+                const id = `c:${r.id}`;
+                const state = slotState(r.startTime, now);
+                const chip = requestChip(r, state, now);
+                return (
+                  <ExpandRow
+                    key={id}
+                    rowId={id}
+                    lead={waitedShort(askedAt(r), now)}
+                    leadLabel={`Asked ${formatAgo(askedAt(r), now)}`}
+                    who={r.name}
+                    what={`${shortWhen(r.startTime, now)} · ${r.service}`}
+                    chip={chip.word}
+                    tone={chip.tone}
+                    open={rows.isOpen(id)}
+                    onToggle={() => {
+                      if (!rows.isOpen(id)) attention.mark(itemKey.request(r.id));
+                      rows.toggle(id);
+                    }}
+                    attrs={{ "data-waiting": "confirm" }}
+                  >
+                    <RequestCard
+                      embedded
+                      r={r}
+                      state={state}
+                      now={now}
+                      offline={offline}
+                      onOpen={(kind) => setSheet({ kind, r })}
+                      {...(builder.ready
+                        ? { onQuote: (x) => builder.start(requestToInquiry(x)) }
+                        : {})}
+                      {...(onOpenCustomer ? { onOpenCustomer } : {})}
+                    />
+                    {isQuoteOnly(r.service) && (
+                      <p className="mt-3 text-sm font-semibold">
+                        Booked into a 30-minute slot before the website changed. This job needs
+                        days: agree them with the customer.
+                      </p>
+                    )}
+                    {!builder.ready && builderNote && (
+                      <p className="mt-3 text-sm text-section-dark-fg/70">{builderNote}</p>
+                    )}
+                  </ExpandRow>
+                );
+              })}
+            </RowList>
+          )}
+        </section>
+      )}
+
+      {on("price") && (!narrowed || found.price.length > 0) && (
+        <section aria-labelledby="waiting-price" className="mt-8">
+          {heading("price", counts.price)}
+          {stateLine(inquiries, "Loading requests for a price…")}
+          {counts.price === 0 && none("Nothing waiting for a price.")}
+          {found.price.length > 0 && (
+            <RowList label={WAITING_HEADINGS.price}>
+              {found.price.map((q) => {
+                const id = `p:${q.id}`;
+                const draft = builder.draftOf(q.id);
+                return (
+                  <ExpandRow
+                    key={id}
+                    rowId={id}
+                    lead={waitedShort(q.receivedAt, now)}
+                    leadLabel={`Asked ${formatAgo(q.receivedAt, now)}`}
+                    who={q.name}
+                    what={q.service}
+                    chip={draft ? "Draft" : "No price"}
+                    tone={draft ? "watch" : "plain"}
+                    open={rows.isOpen(id)}
+                    onToggle={() => {
+                      if (!rows.isOpen(id)) attention.mark(itemKey.quote(q.id));
+                      rows.toggle(id);
+                    }}
+                    attrs={{ "data-waiting": "price" }}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <CustomerName
+                        customer={customerRef(q)}
+                        {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                        className="min-w-0 text-xl"
+                      />
+                      <CallButton name={q.name} phone={q.phone} />
+                    </div>
+                    <p className="text-base break-words">{q.service}</p>
+                    <p className="text-base text-section-dark-fg/70">
+                      {q.vehicle ?? "Vehicle not given"}
+                    </p>
+                    <InquiryNotes q={q} holds={holds} />
+                    {draft && (
+                      <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
+                        <FilePen className="h-4 w-4 shrink-0" aria-hidden /> Draft started · saved{" "}
+                        {formatAgo(draft.updatedAt, now)}
+                      </p>
+                    )}
+                    <BigButton
+                      className="mt-3"
+                      disabled={!builder.ready}
+                      onClick={() => builder.start(q)}
+                    >
+                      {draft ? "Continue the quote" : `Build a quote for ${calledAs(q.name)}`}
+                    </BigButton>
+                    <p className="mt-1 text-sm text-section-dark-fg/60">
+                      {builder.ready ? QUOTE_CAPTION : (builderNote ?? "Loading your price list…")}
+                    </p>
+                    {builder.ready && q.source === "website" && builderDeps?.onPutAway && (
+                      <p className="mt-2 text-sm text-section-dark-fg/60">
+                        Dealt with it another way? "Done with this request" is at the bottom of the
+                        quote builder. It sends nothing.
+                      </p>
+                    )}
+                  </ExpandRow>
+                );
+              })}
+            </RowList>
+          )}
+        </section>
+      )}
+
+      {on("reply") && (!narrowed || found.reply.length > 0) && (
+        <section aria-labelledby="waiting-reply" className="mt-8">
+          {heading("reply", counts.reply)}
+          {stateLine(messages, "Loading messages…")}
+          {messages.state === "ok" &&
+            lists.reply.length === 0 &&
+            none("Nobody waiting for a reply.")}
+          {found.reply.length > 0 && (
+            <RowList label={WAITING_HEADINGS.reply}>
+              {found.reply.map(({ c, since }) => {
+                const id = `m:${c.id}`;
+                const urgency = replyUrgency(c, now);
+                return (
+                  <ExpandRow
+                    key={id}
+                    rowId={id}
+                    lead={waitedShort(since, now)}
+                    leadLabel={`Wrote ${formatAgo(since, now)}`}
+                    who={c.name}
+                    what={readableText(c.preview) || "(no text)"}
+                    chip={urgency === "urgent" ? "Overdue" : "Waiting"}
+                    tone={urgency === "urgent" ? "urgent" : urgency === "watch" ? "watch" : "plain"}
+                    open={rows.isOpen(id)}
+                    onToggle={() => {
+                      if (!rows.isOpen(id)) attention.mark(itemKey.message(c.id, since));
+                      rows.toggle(id);
+                    }}
+                    attrs={{ "data-waiting": "reply" }}
+                  >
+                    {thread(c)}
+                  </ExpandRow>
+                );
+              })}
+            </RowList>
+          )}
+        </section>
+      )}
+
+      {messages.state === "ok" && on("other") && found.other.length > 0 && (
+        <section aria-labelledby="waiting-other" className="mt-8">
+          <h2 id="waiting-other" className="flex items-baseline gap-2 text-xl font-bold">
+            {OTHER_MESSAGES}
+            <span className="text-lg font-semibold text-section-dark-fg/70 tabular-nums">
+              {others.length}
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-section-dark-fg/60">
+            Not waiting on you, and not in the count. Newest first.
+          </p>
+          <RowList label={OTHER_MESSAGES}>
+            {found.other.map((c) => {
+              const id = `m:${c.id}`;
+              const state = standingOf(c).state;
+              const asked = unansweredSince(c) === null && state === "waiting";
+              return (
+                <ExpandRow
+                  key={id}
+                  rowId={id}
+                  lead={waitedShort(c.lastAt, now)}
+                  leadLabel={`Last message ${formatAgo(c.lastAt, now)}`}
+                  who={c.name}
+                  what={readableText(c.preview) || "(no text)"}
+                  chip={asked ? "Asked to book" : state === "answered" ? "Answered" : "No reply"}
+                  tone={state === "answered" ? "good" : "quiet"}
+                  open={rows.isOpen(id)}
+                  onToggle={() => rows.toggle(id)}
+                  attrs={{ "data-waiting": "other", "data-standing": state }}
+                >
+                  {state !== "answered" && (
+                    <p className="mb-2 text-sm font-semibold text-section-dark-fg/70">
+                      {INBOX_STATES[state]}
+                    </p>
+                  )}
+                  {thread(c)}
+                </ExpandRow>
+              );
+            })}
+          </RowList>
+        </section>
+      )}
+
+      <CallsNotSetUp />
+      {onOpenSent && (
+        <button
+          type="button"
+          onClick={onOpenSent}
+          className="mt-4 min-h-12 px-1 text-base font-semibold underline underline-offset-4"
+        >
+          Sent to customers
+        </button>
+      )}
+
+      {sheet && (
+        <RequestSheet
+          sheet={sheet}
+          actions={undo.actions}
+          offline={offline}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {builder.sheet}
+      <DeclineUndoBar undo={undo} />
+    </div>
+  );
+  return onRefresh ? (
+    <PullToRefresh onRefresh={onRefresh} fetchedAt={loadedAt}>
+      {body}
+    </PullToRefresh>
+  ) : (
+    body
+  );
+}

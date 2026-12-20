@@ -32,6 +32,7 @@ import { Route as AppMoneyRouteImport } from './routes/app.money'
 import { Route as AppQuotesRouteImport } from './routes/app.quotes'
 import { Route as AppRequestsRouteImport } from './routes/app.requests'
 import { Route as AppSentRouteImport } from './routes/app.sent'
+import { Route as AppWaitingRouteImport } from './routes/app.waiting'
 import { Route as AppWelcomeRouteImport } from './routes/app.welcome'
 import { Route as AppDemoRouteImport } from './routes/app_.demo'
 import { Route as AppLoginRouteImport } from './routes/app_.login'
@@ -160,6 +161,11 @@ const AppSentRoute = AppSentRouteImport.update({
   path: '/sent',
   getParentRoute: () => AppRoute,
 } as any)
+const AppWaitingRoute = AppWaitingRouteImport.update({
+  id: '/waiting',
+  path: '/waiting',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWelcomeRoute = AppWelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/sent': typeof AppSentRoute
+  '/app/waiting': typeof AppWaitingRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/sent': typeof AppSentRoute
+  '/app/waiting': typeof AppWaitingRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app/demo': typeof AppDemoRoute
   '/app/login': typeof AppLoginRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/app/quotes': typeof AppQuotesRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/sent': typeof AppSentRoute
+  '/app/waiting': typeof AppWaitingRoute
   '/app/welcome': typeof AppWelcomeRoute
   '/app_/demo': typeof AppDemoRoute
   '/app_/login': typeof AppLoginRoute
@@ -359,6 +368,7 @@ export interface FileRouteTypes {
     | '/app/quotes'
     | '/app/requests'
     | '/app/sent'
+    | '/app/waiting'
     | '/app/welcome'
     | '/app/demo'
     | '/app/login'
@@ -395,6 +405,7 @@ export interface FileRouteTypes {
     | '/app/quotes'
     | '/app/requests'
     | '/app/sent'
+    | '/app/waiting'
     | '/app/welcome'
     | '/app/demo'
     | '/app/login'
@@ -432,6 +443,7 @@ export interface FileRouteTypes {
     | '/app/quotes'
     | '/app/requests'
     | '/app/sent'
+    | '/app/waiting'
     | '/app/welcome'
     | '/app_/demo'
     | '/app_/login'
@@ -636,6 +648,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSentRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/waiting': {
+      id: '/app/waiting'
+      path: '/waiting'
+      fullPath: '/app/waiting'
+      preLoaderRoute: typeof AppWaitingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/welcome': {
       id: '/app/welcome'
       path: '/welcome'
@@ -732,6 +751,7 @@ interface AppRouteChildren {
   AppQuotesRoute: typeof AppQuotesRoute
   AppRequestsRoute: typeof AppRequestsRoute
   AppSentRoute: typeof AppSentRoute
+  AppWaitingRoute: typeof AppWaitingRoute
   AppWelcomeRoute: typeof AppWelcomeRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCustomersCustomerIdRoute: typeof AppCustomersCustomerIdRoute
@@ -747,6 +767,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppQuotesRoute: AppQuotesRoute,
   AppRequestsRoute: AppRequestsRoute,
   AppSentRoute: AppSentRoute,
+  AppWaitingRoute: AppWaitingRoute,
   AppWelcomeRoute: AppWelcomeRoute,
   AppIndexRoute: AppIndexRoute,
   AppCustomersCustomerIdRoute: AppCustomersCustomerIdRoute,

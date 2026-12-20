@@ -29,9 +29,13 @@ import {
   QUOTE_CAPTION,
   RequestCard,
   RequestSheet,
+  fmtSlot,
   type RequestActions,
   type SheetKind,
 } from "./RequestsView";
+import { ExpandRow, RowList, useOpenRows } from "./Row";
+import { requestChip } from "./WaitingView";
+import { shortWhen, waitingLine, waitingLists } from "@/lib/owner/waiting";
 import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
 import { PullToRefresh } from "./PullToRefresh";
 import { BigButton } from "./OwnerShell";
@@ -40,7 +44,7 @@ import { CustomerName } from "./CustomerName";
 import { calledAs } from "@/lib/owner/names";
 import { SendListNotice } from "./SendListNotice";
 import type { SendListStatus } from "@/lib/messaging/send-allowlist";
-import { quietLine } from "@/lib/owner/today-work";
+import { acceptedLine, quietLine } from "@/lib/owner/today-work";
 import { NO_VEHICLE_ON_FILE, customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
   bookingHoldLine,
@@ -142,7 +146,16 @@ export function TodayView({
   onOpenCustomer,
   requestsLink,
   onOpenQuiet,
+  onOpenAccepted,
+  waitingLink,
+  allOpen = false,
 }: {
+  /** Start with every row open. */
+  allOpen?: boolean;
+  /** Opens Money on the accepted quotes that need a day agreed. */
+  onOpenAccepted?: () => void;
+  /** The line at the bottom: the number on the Waiting tab, and the way there. */
+  waitingLink?: ReactNode;
   needs: OwnerRequest[] | undefined;
   today: OwnerRequest[] | undefined;
   conversations?: Conversation[];
@@ -210,8 +223,14 @@ export function TodayView({
   // him: it is counted on its own line and never inside the headline.
   const work = everything.filter((w) => w.kind !== "chase");
   const quiet = everything.length - work.length;
-  const actionCount =
-    (requestGroups.next?.length ?? 0) + (requestGroups.elapsed?.length ?? 0) + work.length;
+  // The headline is the number on the Waiting tab, from the same definition:
+  // every booking to confirm, job to price and person to answer. An accepted
+  // quote is none of those three, so it has its own line and is not in it.
+  const waiting = waitingLists({ requests: needs ?? [], inquiries, conversations });
+  const actionCount = waiting.confirm.length + waiting.price.length + waiting.reply.length;
+  const acceptedCount = work.filter((w) => w.kind === "accepted").length;
+  const entries = orderToday(requestGroups.next ?? [], work, now);
+  const rows = useOpenRows(allOpen);
   const jobs = today
     ? [...today].sort((a, b) => {
         const rank: Record<JobState, number> = { now: 0, next: 1, done: 2 };
@@ -221,17 +240,78 @@ export function TodayView({
       })
     : undefined;
 
+  const requestRow = (r: OwnerRequest) => {
+    const id = `need:${r.id}`;
+    const state = slotState(r.startTime, now);
+    const chip = requestChip(r, state, now);
+    return (
+      <ExpandRow
+        key={id}
+        rowId={id}
+        lead={shortWhen(r.startTime, now)}
+        leadLabel={`Asked for ${fmtSlot(r.startTime)}`}
+        who={r.name}
+        what={r.service}
+        chip={chip.word}
+        tone={chip.tone}
+        open={rows.isOpen(id)}
+        onToggle={() => rows.toggle(id)}
+      >
+        <RequestCard
+          embedded
+          r={r}
+          state={state}
+          now={now}
+          offline={offline}
+          onOpen={(kind) => setSheet({ kind, r })}
+          {...(onQuote ? { onQuote } : {})}
+          {...(onOpenCustomer ? { onOpenCustomer } : {})}
+        />
+      </ExpandRow>
+    );
+  };
+  const workRow = (item: TodayWorkItem) => {
+    const id = `${item.kind}:${item.id}`;
+    const waited = Math.max(0, Math.floor((now - Date.parse(item.at)) / 60000));
+    return (
+      <ExpandRow
+        key={id}
+        rowId={id}
+        lead={shortWhen(item.at, now)}
+        leadLabel={`Since ${formatAgo(item.at, now)}`}
+        who={item.name}
+        what={item.service}
+        chip={item.kind === "message" ? "Reply" : item.kind === "quote" ? "Price" : "Book it"}
+        tone={
+          item.kind === "accepted"
+            ? "good"
+            : item.kind === "message" && waited > 240
+              ? "urgent"
+              : item.kind === "message" && waited > 60
+                ? "watch"
+                : "plain"
+        }
+        open={rows.isOpen(id)}
+        onToggle={() => rows.toggle(id)}
+      >
+        <WorkCard
+          item={item}
+          now={now}
+          offline={offline}
+          onOpen={() => onOpenWork?.(item)}
+          {...(onOpenCustomer ? { onOpenCustomer } : {})}
+        />
+      </ExpandRow>
+    );
+  };
+
   return (
     <PullToRefresh onRefresh={onRefresh} fetchedAt={fetchedAt}>
       <div className="mx-auto flex max-w-xl flex-col gap-6">
         <header className="flex flex-col gap-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
             <h1 className="min-w-0 text-3xl font-bold">
-              {needs
-                ? actionCount === 0
-                  ? "Nothing waiting on you"
-                  : `${actionCount} waiting on you`
-                : "Today"}
+              {needs ? waitingLine(actionCount) : "Today"}
             </h1>
             {help}
           </div>
@@ -254,6 +334,22 @@ export function TodayView({
             ) : (
               <p data-quiet-line className="text-lg font-semibold">
                 {quietLine(quiet)}
+              </p>
+            ))}
+          {acceptedCount > 0 &&
+            (onOpenAccepted ? (
+              <button
+                type="button"
+                data-accepted-line
+                onClick={onOpenAccepted}
+                className="flex min-h-12 items-center gap-2 self-start text-left text-lg font-semibold underline underline-offset-4"
+              >
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
+                {acceptedLine(acceptedCount)}
+              </button>
+            ) : (
+              <p data-accepted-line className="text-lg font-semibold">
+                {acceptedLine(acceptedCount)}
               </p>
             ))}
           {gaps.map((g) => (
@@ -387,7 +483,7 @@ export function TodayView({
           <h2 id="needs-you" className="text-xl font-bold">
             Needs you
           </h2>
-          {needs && actionCount === 0 && (
+          {needs && entries.length === 0 && !requestGroups.elapsed?.length && (
             <div className="rounded-2xl border-2 border-success/60 bg-success/5 p-5 text-center">
               <CheckCircle2 className="mx-auto h-9 w-9 text-success" aria-hidden />
               <h3 className="mt-3 text-xl font-bold">You're clear — go work</h3>
@@ -396,56 +492,26 @@ export function TodayView({
               </p>
             </div>
           )}
-          {orderToday(requestGroups.next ?? [], work, now).map((entry) =>
-            entry.type === "request" ? (
-              <RequestCard
-                key={entry.r.id}
-                r={entry.r}
-                state={slotState(entry.r.startTime, now)}
-                now={now}
-                offline={offline}
-                onOpen={(kind) => setSheet({ kind, r: entry.r })}
-                {...(onQuote ? { onQuote } : {})}
-                {...(onOpenCustomer ? { onOpenCustomer } : {})}
-              />
-            ) : (
-              <WorkCard
-                key={`${entry.item.kind}-${entry.item.id}`}
-                item={entry.item}
-                now={now}
-                offline={offline}
-                onOpen={() => onOpenWork?.(entry.item)}
-                {...(onOpenCustomer ? { onOpenCustomer } : {})}
-              />
-            ),
+          {entries.length > 0 && (
+            <RowList label="Needs you">
+              {entries.map((entry) =>
+                entry.type === "request" ? requestRow(entry.r) : workRow(entry.item),
+              )}
+            </RowList>
           )}
           {requestGroups.elapsed && requestGroups.elapsed.length > 0 && (
-            <section
-              aria-labelledby="elapsed-requests"
-              className="flex flex-col gap-3 border-t border-border-dark pt-4"
-            >
+            <section aria-labelledby="elapsed-requests" className="flex flex-col gap-3 pt-2">
               <h3 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
                 Missed — still needs a new time
               </h3>
-              {requestGroups.elapsed.map((r) => (
-                <RequestCard
-                  key={r.id}
-                  r={r}
-                  state="past"
-                  now={now}
-                  offline={offline}
-                  onOpen={(kind) => setSheet({ kind, r })}
-                  {...(onQuote ? { onQuote } : {})}
-                  {...(onOpenCustomer ? { onOpenCustomer } : {})}
-                />
-              ))}
+              <RowList label="Missed">{requestGroups.elapsed.map(requestRow)}</RowList>
             </section>
           )}
           {requestGroups.hiddenStale > 0 && (
             <div className="rounded-xl border border-border-dark p-3 text-sm text-section-dark-fg/70">
               {requestGroups.hiddenStale} older missed{" "}
-              {requestGroups.hiddenStale === 1 ? "request is" : "requests are"} kept in Requests,
-              not clogging Today.
+              {requestGroups.hiddenStale === 1 ? "request is" : "requests are"} kept in Waiting, not
+              clogging Today.
               {requestsLink && <span className="mt-1 block">{requestsLink}</span>}
             </div>
           )}
@@ -463,65 +529,73 @@ export function TodayView({
               </p>
             </div>
           )}
-          {jobs?.map((j) => {
-            const st = jobState(j, now);
-            const label = JOB_LABEL[st];
-            return (
-              <article
-                key={j.id}
-                data-job={j.id}
-                data-job-state={st}
-                className={`rounded-2xl border-2 p-4 ${st === "now" ? "border-star-gold" : "border-border-dark"} ${st === "done" ? "opacity-70" : ""}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-bold">{fmtTime(j.startTime)}</p>
-                    <p className="text-sm text-section-dark-fg/60">to {fmtTime(j.endTime)}</p>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${label.cls}`}
+          {jobs && jobs.length > 0 && (
+            <RowList label="Today's jobs">
+              {jobs.map((j) => {
+                const st = jobState(j, now);
+                const label = JOB_LABEL[st];
+                const id = `job:${j.id}`;
+                return (
+                  <ExpandRow
+                    key={id}
+                    rowId={id}
+                    lead={fmtTime(j.startTime)}
+                    leadLabel={`Starts ${fmtTime(j.startTime)}`}
+                    who={j.name}
+                    what={j.service}
+                    chip={label.word}
+                    tone={st === "now" ? "watch" : st === "done" ? "quiet" : "plain"}
+                    open={rows.isOpen(id)}
+                    onToggle={() => rows.toggle(id)}
+                    attrs={{ "data-job": j.id, "data-job-state": st }}
                   >
-                    <label.Icon className="h-3.5 w-3.5" aria-hidden />
-                    {label.word}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-start justify-between gap-3">
-                  <CustomerName
-                    customer={customerRef(j)}
-                    {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-                    disabled={offline}
-                    className="min-w-0 text-lg"
-                  />
-                  <CallButton name={j.name} phone={j.phone} />
-                </div>
-                <p className="text-base break-words">{j.service}</p>
-                <p className="text-sm text-section-dark-fg/70">
-                  {j.vehicle ?? "Vehicle not given"}
-                </p>
-                {onOpenJob && (
-                  <button
-                    type="button"
-                    data-open-job={j.id}
-                    disabled={offline}
-                    onClick={async () => {
-                      setJobNote(null);
-                      try {
-                        const note = await onOpenJob(j);
-                        if (note) setJobNote({ id: j.id, text: note });
-                      } catch {
-                        setJobNote({ id: j.id, text: "Couldn't open the job. Try again." });
-                      }
-                    }}
-                    className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-bold disabled:opacity-50"
-                  >
-                    Open job
-                  </button>
-                )}
-                {jobNote?.id === j.id && <p className="mt-2 text-base">{jobNote.text}</p>}
-              </article>
-            );
-          })}
+                    <p className="text-base font-semibold">
+                      {fmtTime(j.startTime)} to {fmtTime(j.endTime)}
+                    </p>
+                    <div className="mt-2 flex items-start justify-between gap-3">
+                      <CustomerName
+                        customer={customerRef(j)}
+                        {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
+                        disabled={offline}
+                        className="min-w-0 text-lg"
+                      />
+                      <CallButton name={j.name} phone={j.phone} />
+                    </div>
+                    <p className="text-base break-words">{j.service}</p>
+                    <p className="text-sm text-section-dark-fg/70">
+                      {j.vehicle ?? "Vehicle not given"}
+                    </p>
+                    {onOpenJob && (
+                      <button
+                        type="button"
+                        data-open-job={j.id}
+                        disabled={offline}
+                        onClick={async () => {
+                          setJobNote(null);
+                          try {
+                            const note = await onOpenJob(j);
+                            if (note) setJobNote({ id: j.id, text: note });
+                          } catch {
+                            setJobNote({ id: j.id, text: "Couldn't open the job. Try again." });
+                          }
+                        }}
+                        className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-bold disabled:opacity-50"
+                      >
+                        Open job
+                      </button>
+                    )}
+                    {jobNote?.id === j.id && <p className="mt-2 text-base">{jobNote.text}</p>}
+                  </ExpandRow>
+                );
+              })}
+            </RowList>
+          )}
         </section>
+        {waitingLink && (
+          <div data-waiting-line className="border-t border-border-dark pt-4 text-lg font-semibold">
+            {waitingLink}
+          </div>
+        )}
         {sheet && (
           <RequestSheet
             sheet={sheet}
@@ -584,7 +658,7 @@ function WorkCard({
       : item.kind === "quote"
         ? `Build a quote for ${calledAs(item.name)}`
         : item.kind === "accepted"
-          ? "See it in Quotes"
+          ? "See it on Money"
           : "Write a chase message";
   const first = calledAs(item.name);
   const fromWave = item.kind === "accepted" || item.kind === "chase";
@@ -605,7 +679,7 @@ function WorkCard({
       onClickCapture={(e) => {
         if (key && (e.target as HTMLElement).closest("button,a")) attention.mark(key);
       }}
-      className={`rounded-2xl border-2 p-4 ${tone}`}
+      className={`border-l-4 pl-3 ${tone}`}
     >
       <p className={`flex items-center gap-2 text-sm font-bold ${accepted ? "text-success" : ""}`}>
         {message ? (

@@ -19,12 +19,13 @@ import {
   type Bucket,
 } from "@/lib/owner/money";
 import { listSearchParams, readListSearch, toListSearch } from "@/lib/owner/search";
-import { RequestsView, type RequestActions } from "@/components/owner/RequestsView";
+import type { RequestActions } from "@/components/owner/RequestsView";
+import { WaitingView } from "@/components/owner/WaitingView";
+import { QuotesOutView } from "@/components/owner/QuotesOutView";
+import { waitingLine, waitingLists } from "@/lib/owner/waiting";
 import { TodayView } from "@/components/owner/TodayView";
 import { StaticAttentionProvider } from "@/lib/owner/use-attention";
 import { itemKey } from "@/lib/owner/attention";
-import { QuotesView } from "@/components/owner/QuotesView";
-import { InboxView } from "@/components/owner/InboxView";
 import { CalendarView } from "@/components/owner/CalendarView";
 import { SentView } from "@/components/owner/SentView";
 import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
@@ -295,6 +296,14 @@ function DemoPage() {
     name,
   );
   const conversationId = customer?.conversations[0]?.id;
+  // The count on the Waiting tab, from the same invented records the screens show.
+  const waitingNow = waitingLists(
+    empty
+      ? { requests: [], inquiries: [], conversations: [] }
+      : { requests, inquiries, conversations },
+  );
+  const waitingTotal =
+    waitingNow.confirm.length + waitingNow.price.length + waitingNow.reply.length;
   const back = () => {
     if (window.history.length > 1) window.history.back();
     else onScreen("today");
@@ -302,7 +311,7 @@ function DemoPage() {
   return (
     // Invented: two requests already tapped into, the rest never opened.
     <StaticAttentionProvider opened={[itemKey.request("demo-2"), itemKey.request("demo-5")]}>
-      <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt}>
+      <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt} waiting={waitingTotal}>
         {screen === "welcome" ? (
           <WelcomeView sending={NOTHING_ON} onDone={() => onScreen("today")} />
         ) : screen === "install" ? (
@@ -391,88 +400,80 @@ function DemoPage() {
                   },
               checkedAt,
             )}
-            onBucket={(b) =>
-              navigate({
-                resetScroll: false,
-                search: (p) => ({ ...p, screen: "quotes", bucket: b }),
-              })
-            }
-          />
-        ) : screen === "inbox" ? (
-          <InboxView
-            {...listSearch}
-            conversations={empty ? [] : conversations}
-            now={checkedAt}
-            openQuotes={quotes
-              .filter(
-                (q) => !q.events.some((e) => ["accepted", "declined", "expired"].includes(e.type)),
-              )
-              .map((q) => ({ label: q.service, email: q.email, phone: q.phone ?? null }))}
-            offline={!online}
-            // The demo is preview-only, where reply sending is always off.
-            sendingEnabled={false}
-            onOpenQuote={() =>
-              navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) })
-            }
-            onOpenSent={() =>
-              navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "sent" }) })
-            }
-            onOpenCustomer={openCustomer}
-            {...(conversation ? { initialOpenId: conversation } : {})}
-            onInitialOpenUsed={() =>
+            onBucket={(b) => {
               navigate({
                 replace: true,
                 resetScroll: false,
-                search: (p) => ({ ...p, conversation: undefined }),
-              })
-            }
-            actions={{
+                search: (p) => ({ ...p, show: b, at: "money" }),
+              });
+              requestAnimationFrame(() =>
+                document.getElementById("money-quotes")?.scrollIntoView({ block: "start" }),
+              );
+            }}
+          >
+            <QuotesOutView
+              {...listSearch}
+              quotes={empty ? [] : quotes}
+              emptyNote="No quotes in Wave yet."
+              now={checkedAt}
+              startedAt={startedAt}
+              onOpenCustomer={openCustomer}
+            />
+          </MoneyView>
+        ) : screen === "waiting" ? (
+          <WaitingView
+            {...listSearch}
+            requests={{ state: "ok", data: empty ? [] : requests }}
+            inquiries={{ state: "ok", data: empty ? [] : inquiries }}
+            messages={{
+              state: "ok",
+              // The demo is preview-only, where reply sending is always off.
+              data: { conversations: empty ? [] : conversations, sendingEnabled: false },
+            }}
+            builder={{
+              map,
+              catalog: CATALOG_SNAPSHOT,
+              holds,
+              statedPrices,
+              drafts: empty ? [] : drafts,
+              saveDraft: async () => undefined,
+            }}
+            now={checkedAt}
+            offline={!online}
+            actions={actions}
+            inbox={{
               // Local only: demo replies never leave the page.
               loadThread: async (c) => ({ access: "ok", messages: threads[c.id] ?? [] }),
               sendReply: async () => ({ sent: false, reason: "disabled" }),
             }}
-          />
-        ) : screen === "quotes" ? (
-          <QuotesView
-            {...listSearch}
-            inquiries={empty ? [] : [...inquiries, ...requests.map(requestToInquiry)]}
-            quotes={empty ? [] : quotes}
-            map={map}
-            catalog={CATALOG_SNAPSHOT}
-            holds={holds}
-            statedPrices={statedPrices}
-            now={checkedAt}
-            startedAt={startedAt}
-            drafts={empty ? [] : drafts}
-            saveDraft={async () => undefined}
+            onOpenSent={() =>
+              navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "sent" }) })
+            }
             onOpenCustomer={openCustomer}
-            {...(inquiry ? { openId: inquiry } : {})}
-            onOpenIdUsed={() =>
+            {...(conversation ? { openConversation: conversation } : {})}
+            {...(inquiry ? { openInquiry: inquiry } : {})}
+            onOpenUsed={() =>
               navigate({
                 replace: true,
                 resetScroll: false,
-                search: (p) => ({ ...p, inquiry: undefined }),
-              })
-            }
-            {...(bucket ? { bucket } : {})}
-            onBucketDone={() =>
-              navigate({
-                replace: true,
-                resetScroll: false,
-                search: (p) => ({ ...p, bucket: undefined }),
+                search: (p) => ({ ...p, conversation: undefined, inquiry: undefined }),
               })
             }
           />
-        ) : screen === "requests" ? (
-          <RequestsView
-            {...listSearch}
-            requests={empty ? [] : requests}
-            status="success"
-            checkedAt={checkedAt}
-            actions={actions}
-            offline={!online}
-            onOpenCustomer={openCustomer}
-          />
+        ) : screen === "ask" ? (
+          // Asking reads the shop's real records, and the demo has none: the tab
+          // is here so the four tabs match the real app, and it says so plainly.
+          <div className="mx-auto max-w-xl">
+            <h1 className="text-3xl font-bold">Ask</h1>
+            <p className="mt-3 text-lg">
+              Ask answers from the shop's real appointments, messages and quotes, so it isn't part
+              of this demo.
+            </p>
+            <p className="mt-3 text-base text-section-dark-fg/70">
+              Nothing can be typed or sent from this screen. Today, Waiting and Money here use
+              invented customers.
+            </p>
+          </div>
         ) : (
           <>
             <TodayViewSwitch
@@ -562,40 +563,58 @@ function DemoPage() {
                 onQuote={(r) =>
                   navigate({
                     resetScroll: false,
-                    search: (p) => ({ ...p, screen: "quotes", inquiry: r.id }),
+                    search: (p) => ({ ...p, screen: "waiting", inquiry: r.id }),
                   })
                 }
                 onOpenQuiet={() =>
                   navigate({
                     resetScroll: false,
-                    search: (p) => ({ ...p, screen: "quotes", show: "to-chase" }),
+                    search: (p) => ({ ...p, screen: "money", show: "quiet", at: "money" }),
                   })
+                }
+                onOpenAccepted={() =>
+                  navigate({
+                    resetScroll: false,
+                    search: (p) => ({ ...p, screen: "money", show: "accepted", at: "money" }),
+                  })
+                }
+                waitingLink={
+                  <button
+                    type="button"
+                    onClick={() => onScreen("waiting")}
+                    className="flex min-h-12 items-center text-left underline underline-offset-4"
+                  >
+                    {waitingLine(waitingTotal)} →
+                  </button>
                 }
                 onOpenWork={(item) => {
                   if (item.kind === "message")
                     navigate({
                       resetScroll: false,
-                      search: (p) => ({ ...p, screen: "inbox", conversation: item.id }),
+                      search: (p) => ({ ...p, screen: "waiting", conversation: item.id }),
                     });
                   else if (item.kind === "quote")
                     navigate({
                       resetScroll: false,
-                      search: (p) => ({ ...p, screen: "quotes", inquiry: item.id }),
-                    });
-                  else if (item.kind === "accepted")
-                    navigate({
-                      resetScroll: false,
-                      search: (p) => ({ ...p, screen: "quotes" }),
+                      search: (p) => ({ ...p, screen: "waiting", inquiry: item.id }),
                     });
                   else
-                    navigate({ resetScroll: false, search: (p) => ({ ...p, screen: "quotes" }) });
+                    navigate({
+                      resetScroll: false,
+                      search: (p) => ({
+                        ...p,
+                        screen: "money",
+                        show: item.kind === "chase" ? "quiet" : "accepted",
+                        at: "money",
+                      }),
+                    });
                 }}
                 requestsLink={
                   <Link
                     to="/app/demo"
                     resetScroll={false}
-                    search={(p) => ({ ...p, screen: "requests" })}
-                    className="underline underline-offset-4"
+                    search={(p) => ({ ...p, screen: "waiting" })}
+                    className="inline-flex min-h-11 items-center underline underline-offset-4"
                   >
                     See older requests →
                   </Link>

@@ -394,6 +394,7 @@ describe("Today with Wave quotes", () => {
   });
   const html = renderToStaticMarkup(
     <TodayView
+      allOpen
       needs={[]}
       today={[]}
       conversations={[]}
@@ -414,7 +415,9 @@ describe("Today with Wave quotes", () => {
     />,
   );
   test("gone-quiet quotes are a line of their own: a count, no dollars, not in the headline", () => {
-    expect(html).toContain("1 waiting on you");
+    // The headline is the Waiting number: an accepted quote to book is named beside it, not in it.
+    expect(html).toContain("Nothing waiting on you");
+    expect(html).toContain("1 accepted quote to book");
     expect(html).toContain("2 quotes gone quiet");
     expect(html).not.toContain('data-work-kind="chase"');
     const line = html.slice(html.indexOf("data-quiet-line"), html.indexOf("Needs you"));

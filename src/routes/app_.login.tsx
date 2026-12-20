@@ -58,7 +58,7 @@ function LoginPage() {
     const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: "email" });
     setBusy(false);
     if (error) setErr("That code didn't work. Check you typed every digit, or send a new one.");
-    else navigate({ to: "/app/requests", replace: true });
+    else navigate({ to: "/app/waiting", replace: true });
   }
 
   function switchMode(next: "link" | "code") {
