@@ -106,4 +106,8 @@
 - [ ] Not built: review_standing. Waits on a Google Business Profile sign-in by whoever manages the shop's profile.
 - [ ] Owner's decision: whether products for ceramic coating and window tint are added to the Wave price list. The connection is able to; nothing was created or changed.
 - [ ] Waits on the owner: window tint prices in Wave, three-row VIP price, whether ceramic varies by size, rims per rim or per set, deposit tiers confirmed.
-- [ ] Not proven live: a real text, a real Wave quote, the switches on a signed-in request. First real quote needs a test customer and a go-ahead.
+- [x] Quote send fixed and proven, 20 Dec: Wave refuses to email a draft, so the quote is approved first; quotes are valid 30 days (QUOTE_VALID_DAYS). Quote 378 to the test customer reads SENT via WAVE.
+- [ ] Not published: the live site still runs the old quote path, which cannot send. Publish only on instruction.
+- [ ] Not proven live: a real text, the switches on a signed-in request on the live site.
+- [ ] Waits on the owner: the app cannot chase a quote it sent to a customer it added, because that Wave customer has no phone. Options were reported 20 Dec.
+- [ ] Left in Wave on purpose: test customer "ZZ TEST - DELETE ME" and its sent quote 378.

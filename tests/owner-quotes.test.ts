@@ -346,19 +346,21 @@ test("no owner code can write to Wave except the payment module and the quote mo
       names: !reader && !writer && !quotes && /waveapps/.test(s),
     }).toEqual({ f, quote: false, mutates: false, names: false });
   }
-  // The quote module: exactly these three changes, and no money, invoice or price-list call.
+  // The quote module: exactly these four changes, and no money, invoice or price-list call.
   const q = readFileSync(join(ROOT, QUOTE_WRITER), "utf8");
   expect([...q.matchAll(/"mutation\(\$input:\w+!\)\{ (\w+)\(/g)].map((m) => m[1])).toEqual([
     "customerCreate",
     "estimateCreate",
     "estimateDelete",
+    // Wave refuses to email a draft: it is approved first (20 Dec 2026).
+    "estimateApprove",
   ]);
-  expect(q.match(/\bmutation\b/g)?.length).toBe(3);
+  expect(q.match(/\bmutation\b/g)?.length).toBe(4);
   // The only tax a line can carry out of here is State Tax, by its pinned id.
   expect(q.match(/salesTaxId/g)?.length).toBe(1);
   expect(q).toContain("taxes: l.taxId === STATE_TAX_ID ? [{ salesTaxId: STATE_TAX_ID }] : [],");
   expect(q.replace(/^\s*\/\/.*$/gm, "")).not.toMatch(
-    /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Approve|Clone|MarkSent|MarkAccepted|Deposit)|moneyTransaction/i,
+    /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Clone|MarkSent|MarkAccepted|ResetAcceptance|Deposit)|moneyTransaction/i,
   );
   // The payment module still has no quote call.
   expect(readFileSync(join(ROOT, WAVE_WRITER), "utf8")).not.toMatch(

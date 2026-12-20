@@ -58,6 +58,21 @@ export type Inquiry = {
 
 export const QUIET_AFTER_DAYS = 3;
 
+/**
+ * How long a quote sent from here stays valid: Wave's "valid until" date is
+ * this many days after the day it is written. 30 is what every one of the
+ * shop's own quotes in Wave carries. Left unset, Wave dated them valid until
+ * the day they were written, which expires them the next morning.
+ */
+export const QUOTE_VALID_DAYS = 30;
+
+/** The setting QUOTE_VALID_DAYS (a whole number, 1 to 365), else 30. Never a guess from junk. */
+export function quoteValidDays(raw: string | undefined | null): number {
+  const n = /^\s*(\d{1,3})\s*$/.exec(raw ?? "")?.[1];
+  const days = n ? Number(n) : NaN;
+  return days >= 1 && days <= 365 ? days : QUOTE_VALID_DAYS;
+}
+
 export function toCents(amount: string): number | null {
   const m = /^\s*\$?(\d{1,7})(?:\.(\d{1,2}))?\s*$/.exec(amount);
   if (!m) return null;

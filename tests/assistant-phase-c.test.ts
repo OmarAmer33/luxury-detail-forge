@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
 // Phase C: the assistant can text a customer and send a quote, and only after
 // his yes. Offline: a scripted model, an in-memory record, made-up shop data.
 // Nothing here reaches a model, the appointments system, Wave or a provider.
@@ -23,7 +25,7 @@ import {
   type SentQuote,
 } from "../src/lib/owner/quotes";
 import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
-import { isOpenQuote } from "../src/server/assistant/tools/send.server";
+import { isOpenQuote, stop } from "../src/server/assistant/tools/send.server";
 import type { AssistantReads } from "../src/server/assistant/reads.server";
 import {
   MAP,
@@ -852,4 +854,17 @@ describe("wording and counting", () => {
       expect({ s, named: NAMES.test(s) }).toEqual({ s, named: false });
     }
   });
+});
+
+test("a reason that already ends its sentence is not given a second full stop", () => {
+  expect(stop("An unsent quote 378 is sitting in Wave. Delete it there.")).toBe(
+    "An unsent quote 378 is sitting in Wave. Delete it there.",
+  );
+  expect(stop("Wave would not take it")).toBe("Wave would not take it.");
+  const src = readFileSync(
+    join(import.meta.dir, "../src/server/assistant/tools/send.server.ts"),
+    "utf8",
+  );
+  // No line may glue a full stop straight onto a reason again.
+  expect(src).not.toMatch(/why\}\./);
 });

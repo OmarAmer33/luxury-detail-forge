@@ -39,6 +39,9 @@ import type { ServiceHold } from "@/lib/owner/holds";
 import type { ConfirmTool } from "../registry.server";
 import { pickOne } from "./who";
 
+/** One full stop at the end: a reason that already ends its sentence gets no second one. */
+export const stop = (why: string) => (/[.!?]\s*$/.test(why) ? why.trimEnd() : `${why.trimEnd()}.`);
+
 const name = z.string().trim().min(2).max(80);
 const ends = (phone: string) => `ends ${lastTen(phone).slice(-4)}`;
 const and = (items: readonly string[]) =>
@@ -186,7 +189,7 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
       }
     }
 
-    const notSending = plan.left.map((l) => `Not sending to ${l.name}: ${l.why}.`);
+    const notSending = plan.left.map((l) => `Not sending to ${l.name}: ${stop(l.why)}`);
     if (plan.messages.length === 0)
       throw new Error(`Nothing would be sent. ${notSending.join(" ") || "Nobody matched."}`);
     const n = plan.messages.length;
@@ -219,12 +222,12 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
         outcome: l.held ? "held" : "skipped",
         why: l.why,
       });
-      not.push(`Not sent to ${l.name}: ${l.why}.`);
+      not.push(`Not sent to ${l.name}: ${stop(l.why)}`);
     }
     for (const m of plan.messages) {
       const end = await ctx.sends.text(m);
       if (end.state === "sent") sent.push(m.name);
-      else not.push(`Not sent to ${m.name}: ${end.why}.`);
+      else not.push(`Not sent to ${m.name}: ${stop(end.why)}`);
       if (end.state === "unsure") unsure = true;
     }
     return {
@@ -356,7 +359,7 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
     if (end.state === "sent")
       return `Sent ${plan.name} the quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}.`;
     return {
-      line: `The quote was not sent to ${plan.name}: ${end.why}.`,
+      line: `The quote was not sent to ${plan.name}: ${stop(end.why)}`,
       changed: end.state === "unsure",
     };
   },

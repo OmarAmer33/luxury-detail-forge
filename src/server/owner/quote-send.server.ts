@@ -10,15 +10,28 @@
 //   3. the send gate's list, so a refused address creates nothing in Wave
 //   4. the single-use token, bound to the owner and the exact quote
 //   5. find the customer in Wave, or add them
-//   6. write the quote in Wave as a draft, with no deposit asked for
-//   7. Wave emails it, through the send gate
+//   6. write the quote in Wave as a draft, with no deposit asked for, dated
+//      today (shop time) and valid for QUOTE_VALID_DAYS
+//   7. approve it: Wave refuses to email a draft ("Not a valid status."), and
+//      Wave's own help says a draft must be approved before it can be sent.
+//      Approving takes it out of draft ("Saved" in Wave); it reaches nobody
+//      and an approved quote can still be deleted.
+//   8. Wave emails it, through the send gate, only once Wave has answered
+//      that the quote is APPROVED
 // An unclear answer from Wave is "unsure" and nothing is ever sent again for
-// it. A draft that was written and then not sent is taken out again.
+// it. A quote that was written and then not sent is taken out again.
 //
-// This file can create a customer and a quote and remove its own unsent
-// quote. It has no invoice, payment, deposit, refund or product call and must
+// This file can create a customer and a quote, approve that quote and remove
+// its own unsent quote. It has no invoice, payment, deposit, refund or product call and must
 // never gain one.
-import { STATE_TAX_ID, quoteHash, sendBlockers, type QuoteLine } from "@/lib/owner/quotes";
+import {
+  STATE_TAX_ID,
+  quoteHash,
+  quoteValidDays,
+  sendBlockers,
+  type QuoteLine,
+} from "@/lib/owner/quotes";
+import { addDays, nyWall } from "@/lib/owner/time";
 import type { ServiceHold } from "@/lib/owner/holds";
 import { clearEmail, isRefused, sendWaveEstimate } from "@/server/outbound/send-gate.server";
 import { quoteSendingEnabled } from "./quote-switch.server";
@@ -61,6 +74,12 @@ export type QuoteWave = {
 type Errs = { message?: string | null }[] | null | undefined;
 const said = (errors: Errs, fallback: string) => errors?.[0]?.message?.trim() || fallback;
 
+/**
+ * The only status Wave will email a quote from on this path. A DRAFT is
+ * refused, and anything later means it has already been somewhere.
+ */
+export const SENDABLE_STATUS = "APPROVED";
+
 export async function sendQuote(input: {
   store: TokenStore;
   ownerId: string;
@@ -72,6 +91,10 @@ export async function sendQuote(input: {
   flag: string | undefined;
   host: string | null;
   wave?: QuoteWave;
+  /** The QUOTE_VALID_DAYS setting; read from the environment when left out. */
+  validDays?: string | undefined;
+  /** The moment it is written; now when left out. */
+  now?: number;
 }): Promise<SendResult> {
   if (!quoteSendingEnabled(input.flag, input.host)) return { sent: false, reason: "disabled" };
   if (sendBlockers(input.lines, input.email, input.holds).length)
@@ -91,6 +114,14 @@ export async function sendQuote(input: {
   if (!ok) return { sent: false, reason: "bad_token" };
   const wave = input.wave ?? liveWave();
   if (!wave) return { sent: false, reason: "not_connected" };
+
+  // Dated here, not left to Wave: unset, Wave makes a quote valid only until
+  // the day it is written.
+  const written = nyWall(input.now ?? Date.now()).date;
+  const validUntil = addDays(
+    written,
+    quoteValidDays(input.validDays ?? process.env["QUOTE_VALID_DAYS"]),
+  );
 
   let customerId: string | null;
   try {
@@ -144,6 +175,8 @@ export async function sendQuote(input: {
         status: "DRAFT",
         // No deposit is ever asked for from here.
         depositStatus: "DISABLED",
+        estimateDate: written,
+        dueDate: validUntil,
         items: input.lines.map((l) => ({
           productId: l.productId,
           quantity: String(l.quantity),
@@ -178,27 +211,53 @@ export async function sendQuote(input: {
       detail: "Wave wrote the quote but gave no number for it. Nothing was emailed. Check Wave.",
     };
 
+  const number = estimate.estimateNumber?.trim() || null;
+  // Written but not going anywhere: take the unsent quote out again.
+  const takeOut = async () => {
+    const gone = await wave.change<{ estimateDelete: { didSucceed: boolean } }>(
+      "mutation($input:EstimateDeleteInput!){ estimateDelete(input:$input){ didSucceed inputErrors{ message } } }",
+      { input: { estimateId: estimate.id } },
+    );
+    return gone.kind === "ok" && gone.data.estimateDelete.didSucceed
+      ? "The unsent quote was taken out of Wave again."
+      : `An unsent quote${number ? ` ${number}` : ""} is sitting in Wave. Delete it there.`;
+  };
+
+  // Wave will not email a draft. Nothing has been emailed at this point, so
+  // whatever the answer is, an unapproved quote can safely come out again.
+  const approved = await wave.change<{
+    estimateApprove: {
+      didSucceed: boolean;
+      inputErrors: Errs;
+      estimate: { status: string | null } | null;
+    };
+  }>(
+    "mutation($input:EstimateApproveInput!){ estimateApprove(input:$input){ didSucceed inputErrors{ message } estimate{ id status } } }",
+    { input: { estimateId: estimate.id } },
+  );
+  const status =
+    approved.kind === "ok" && approved.data.estimateApprove.didSucceed
+      ? (approved.data.estimateApprove.estimate?.status ?? null)
+      : null;
+  if (status !== SENDABLE_STATUS)
+    return {
+      sent: false,
+      reason: "failed",
+      detail: `Wave would not take the quote out of draft, so it was not emailed. ${await takeOut()}`,
+    };
+
   const went = await wave.email(estimate.id, input.email);
-  if (went === "sent")
-    return { sent: true, estimateId: estimate.id, number: estimate.estimateNumber ?? null };
+  if (went === "sent") return { sent: true, estimateId: estimate.id, number };
   if (went === "unclear")
     return {
       sent: false,
       reason: "unsure",
-      detail: `Wave gave no clear answer. Quote ${estimate.estimateNumber ?? ""} is in Wave and may or may not have been emailed. Check it in Wave before sending anything again.`,
+      detail: `Wave gave no clear answer. Quote${number ? ` ${number}` : ""} is in Wave and may or may not have been emailed. Check it in Wave before sending anything again.`,
     };
-  // Written but not sent: take the unsent quote out again.
-  const gone = await wave.change<{ estimateDelete: { didSucceed: boolean } }>(
-    "mutation($input:EstimateDeleteInput!){ estimateDelete(input:$input){ didSucceed inputErrors{ message } } }",
-    { input: { estimateId: estimate.id } },
-  );
-  const removed = gone.kind === "ok" && gone.data.estimateDelete.didSucceed;
   return {
     sent: false,
     reason: went === "held_back" ? "held_back" : "failed",
-    detail: removed
-      ? "The unsent quote was taken out of Wave again."
-      : `An unsent quote ${estimate.estimateNumber ?? ""} is sitting in Wave. Delete it there.`,
+    detail: await takeOut(),
   };
 }
 

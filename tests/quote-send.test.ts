@@ -41,7 +41,13 @@ const MAP: MapRow[] = [
     label: "Ceramic coating",
   },
 ];
-const LIVE = { flag: "true", host: "topeliteauto.com" };
+// Written at 18:00 UTC on 20 Dec 2026, 1pm at the shop.
+const LIVE = {
+  flag: "true",
+  host: "topeliteauto.com",
+  now: Date.UTC(2026, 11, 20, 18),
+  validDays: undefined,
+};
 const EMAIL = "maria@example.com";
 
 function tokens(): TokenStore & { used: Set<string> } {
@@ -73,10 +79,14 @@ function wave(
     write?: Step;
     email?: Awaited<ReturnType<QuoteWave["email"]>>;
     remove?: Step;
+    /** "stays_draft": Wave says yes but the quote is still a draft. */
+    approve?: Step | "stays_draft";
   } = {},
 ): QuoteWave & { log: string[]; inputs: Record<string, unknown>[] } {
   const log: string[] = [];
   const inputs: Record<string, unknown>[] = [];
+  // What Wave holds, as Wave behaves: a quote is written as a draft.
+  let status = "DRAFT";
   const answer = <T>(step: Step | undefined, data: T) =>
     step === "refused"
       ? ({ kind: "refused", reason: "Wave turned it down (400)." } as const)
@@ -107,6 +117,12 @@ function wave(
             estimate: { id: "est-9", estimateNumber: "109" },
           },
         }) as never as { kind: "ok"; data: T };
+      if (name === "estimateApprove") {
+        if (over.approve === undefined || over.approve === "ok") status = "APPROVED";
+        return answer(over.approve === "stays_draft" ? "ok" : over.approve, {
+          estimateApprove: { didSucceed: true, inputErrors: null, estimate: { status } },
+        }) as never as { kind: "ok"; data: T };
+      }
       return answer(over.remove, { estimateDelete: { didSucceed: true } }) as never as {
         kind: "ok";
         data: T;
@@ -114,6 +130,9 @@ function wave(
     },
     async email(estimateId, to) {
       log.push(`email ${estimateId} ${to}`);
+      // Seen on the live account, 20 Dec 2026: Wave answers a send of a draft
+      // with didSucceed false, "Not a valid status.".
+      if (status !== "APPROVED") return "failed";
       return over.email ?? "sent";
     },
   };
@@ -138,13 +157,20 @@ describe("sending a quote through Wave", () => {
     const input = await ready();
     const out = await sendQuote({ ...input, ...LIVE, wave: w });
     expect(out).toEqual({ sent: true, estimateId: "est-9", number: "109" });
-    expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", `email est-9 ${EMAIL}`]);
+    expect(w.log).toEqual([
+      `find ${EMAIL}`,
+      "estimateCreate",
+      "estimateApprove",
+      `email est-9 ${EMAIL}`,
+    ]);
     const line = input.lines[0]!;
     expect(w.inputs[0]).toEqual({
       businessId: WAVE_BUSINESS_ID,
       customerId: "cust-1",
       status: "DRAFT",
       depositStatus: "DISABLED",
+      estimateDate: "2026-12-20",
+      dueDate: "2027-01-19",
       items: [
         {
           productId: line.productId,
@@ -168,6 +194,7 @@ describe("sending a quote through Wave", () => {
       `find ${EMAIL}`,
       "customerCreate",
       "estimateCreate",
+      "estimateApprove",
       `email est-9 ${EMAIL}`,
     ]);
     expect(w.inputs[0]).toEqual({
@@ -279,7 +306,12 @@ describe("sending a quote through Wave", () => {
     expect(second).toMatchObject({ sent: false, reason: "unsure" });
     expect(JSON.stringify(second)).toContain("may or may not have been emailed");
     // Not deleted: it may be in the customer's inbox.
-    expect(b.log).toEqual([`find ${EMAIL}`, "estimateCreate", `email est-9 ${EMAIL}`]);
+    expect(b.log).toEqual([
+      `find ${EMAIL}`,
+      "estimateCreate",
+      "estimateApprove",
+      `email est-9 ${EMAIL}`,
+    ]);
     const c = wave({ customer: null, create: "unclear" });
     const third = await sendQuote({ ...(await ready()), ...LIVE, wave: c });
     expect(third).toMatchObject({ sent: false, reason: "unsure" });
@@ -301,6 +333,52 @@ describe("sending a quote through Wave", () => {
       reason: "held_back",
       detail: "An unsent quote 109 is sitting in Wave. Delete it there.",
     });
+  });
+
+  test("a quote is never emailed while Wave still has it as a draft", async () => {
+    // Approved first, then emailed: the fake refuses a draft the way Wave does.
+    const a = wave();
+    expect((await sendQuote({ ...(await ready()), ...LIVE, wave: a })).sent).toBe(true);
+    expect(a.log.indexOf("estimateApprove")).toBeLessThan(a.log.indexOf(`email est-9 ${EMAIL}`));
+    expect(a.inputs[a.log.indexOf("estimateApprove") - 1]).toEqual({ estimateId: "est-9" });
+    // Not approved, for any reason: no email is tried and the quote comes out.
+    for (const approve of ["refused", "unclear", "stays_draft"] as const) {
+      const w = wave({ approve });
+      expect(await sendQuote({ ...(await ready()), ...LIVE, wave: w })).toEqual({
+        sent: false,
+        reason: "failed",
+        detail:
+          "Wave would not take the quote out of draft, so it was not emailed. The unsent quote was taken out of Wave again.",
+      });
+      expect(w.log).toEqual([
+        `find ${EMAIL}`,
+        "estimateCreate",
+        "estimateApprove",
+        "estimateDelete",
+      ]);
+    }
+    const stuck = wave({ approve: "refused", remove: "refused" });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: stuck })).toMatchObject({
+      reason: "failed",
+      detail:
+        "Wave would not take the quote out of draft, so it was not emailed. An unsent quote 109 is sitting in Wave. Delete it there.",
+    });
+  });
+
+  test("a quote is dated the shop's day and stays valid 30 days unless the setting says otherwise", async () => {
+    const dates = async (over: { now?: number; validDays?: string }) => {
+      const w = wave();
+      await sendQuote({ ...(await ready()), ...LIVE, ...over, wave: w });
+      const made = w.inputs[w.log.indexOf("estimateCreate") - 1]!;
+      return [made["estimateDate"], made["dueDate"]];
+    };
+    expect(await dates({})).toEqual(["2026-12-20", "2027-01-19"]);
+    expect(await dates({ validDays: "14" })).toEqual(["2026-12-20", "2027-01-03"]);
+    // Junk is not a number of days: back to 30, never zero.
+    for (const validDays of ["0", "-5", "soon", "999", "1.5", ""])
+      expect(await dates({ validDays })).toEqual(["2026-12-20", "2027-01-19"]);
+    // 2am UTC on the 21st is still the 20th at the shop.
+    expect(await dates({ now: Date.UTC(2026, 11, 21, 2) })).toEqual(["2026-12-20", "2027-01-19"]);
   });
 
   test("Wave refusing or unreadable changes nothing and is said plainly", async () => {
