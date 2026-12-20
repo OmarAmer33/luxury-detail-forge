@@ -98,14 +98,17 @@ export const CUSTOMER_MESSAGED =
 export const stoppedAfter = (done: readonly string[]): string =>
   `That didn't finish. Before it stopped: ${done.join(" ")} Say undo to take that back.`;
 
+/** How every question the app asks him ends. Also marks where one question stops and the next request starts. */
+export const ASK_MARK = "Say yes to";
+
 /** One question for everything held in one message. The lines are the app's, not the model's. */
 export function askOnce(
   lines: readonly string[],
   footers: readonly string[] = [CUSTOMER_MESSAGED],
 ): string {
   const under = [...new Set(footers)].join("\n\n");
-  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\nSay yes to go ahead.`;
-  return `That is ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\nSay yes to do all ${lines.length}.`;
+  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\n${ASK_MARK} go ahead.`;
+  return `That is ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\n${ASK_MARK} do all ${lines.length}.`;
 }
 
 /** Said under a question about texts. The shop pays for each one. */
@@ -125,6 +128,18 @@ export const NOTHING_SENT =
 /** A text he worded carried a figure that came from neither him nor the records. */
 export const FIGURE_IN_TEXT =
   "That text had a figure I didn't read from the records and you didn't give me, so I haven't put it forward. Nothing was sent.";
+/** Said on a quote line whose price is his own and not his price list's. */
+export const OWN_FIGURE = "your figure, not from your price list";
+/** Said on a quote's discount line. A discount is only ever one he asked for. */
+export const OWN_DISCOUNT = "the discount you asked for";
+/** Said under a question about a quote that was already sent. */
+export const AGAIN_SAME = "Wave emails the same quote again. Nothing on it changes.";
+/** A quote carried a price or a discount that is on neither his price list nor in his own words. */
+export const FIGURE_NOT_HIS =
+  "That quote had a price or a discount that is not on your price list and that you did not give me, so I haven't put it forward. Nothing was sent. Tell me the figure and I will ask you again.";
+/** A figure of his own was on the quote but the question did not say so. */
+export const NOT_READ_BACK =
+  "I could not show you where every figure on that quote came from, so I haven't put it forward. Nothing was sent.";
 /** The most messages one yes can send. */
 export const MAX_SENDS_PER_YES = 10;
 
@@ -178,6 +193,84 @@ export function amountsIn(text: string): number[] {
 export function ungroundedAmounts(reply: string, toolResults: readonly string[]): string[] {
   const known = new Set(toolResults.flatMap(amountsIn));
   return (reply.match(AMOUNT) ?? []).filter((raw) => !known.has(cents(raw)));
+}
+
+/**
+ * One figure a held quote takes from his own words and not from his price
+ * list: a price on a line, or money off. `readBack` is the exact line of the
+ * question that says so.
+ */
+export type Stated = {
+  what: "price" | "discount";
+  cents: number | null;
+  percent: number | null;
+  readBack: string;
+};
+
+const SAID = /\$?\s?\d[\d,]*(?:\.\d{1,2})?(\s*(?:%|percent\b|per cent\b))?/gi;
+const number = (raw: string) => Number(raw.replace(/[^\d.]/g, ""));
+/** Every plain number in his words that is not a percentage, in cents. "1200", "$1,200" and "1,200.50" all count. */
+export function saidAmounts(text: string): number[] {
+  return [...text.matchAll(SAID)]
+    .filter((m) => !m[1])
+    .map((m) => Math.round(number(m[0]) * 100))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+/** Every percentage in his words: "10%", "10 percent". */
+export function saidPercents(text: string): number[] {
+  return [...text.matchAll(SAID)]
+    .filter((m) => m[1])
+    .map((m) => number(m[0]))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+
+/**
+ * The check that does not rely on a tool or the model behaving. Before he is
+ * asked about a quote:
+ * - every line that is not straight from his price list, and any discount,
+ *   must be declared as his own figure ("not_read_back" otherwise);
+ * - each declared figure must be read back to him on a line of the question
+ *   that says where it came from ("not_read_back");
+ * - each declared figure must be in his own words, in what he wrote since the
+ *   last question he was asked ("not_his"). Nothing is carried from an
+ *   earlier quote, and the model cannot supply one.
+ */
+export function statedProblem(
+  held: { line: string; plan: unknown; stated?: readonly Stated[] },
+  ownerSaid: readonly string[],
+): "not_his" | "not_read_back" | null {
+  const stated = held.stated ?? [];
+  const plan = (held.plan && typeof held.plan === "object" ? held.plan : {}) as {
+    lines?: unknown;
+    discount?: unknown;
+  };
+  const lines = Array.isArray(plan.lines) ? (plan.lines as Record<string, unknown>[]) : [];
+  for (const l of lines) {
+    if (!l || typeof l !== "object" || !("source" in l)) continue;
+    if (l["source"] === "catalog") continue;
+    const cents = Number(l["unitCents"]);
+    if (!stated.some((s) => s.what === "price" && s.cents === cents)) return "not_read_back";
+  }
+  if (plan.discount && !stated.some((s) => s.what === "discount")) return "not_read_back";
+  const shown = held.line.split("\n");
+  for (const s of stated) {
+    const marker = s.what === "price" ? OWN_FIGURE : OWN_DISCOUNT;
+    const figureShown =
+      s.cents !== null
+        ? amountsIn(s.readBack).includes(s.cents)
+        : s.percent !== null && saidPercents(s.readBack).includes(s.percent);
+    if (!shown.includes(s.readBack) || !s.readBack.includes(marker) || !figureShown)
+      return "not_read_back";
+  }
+  for (const s of stated) {
+    const his =
+      s.cents !== null
+        ? ownerSaid.some((t) => saidAmounts(t).includes(s.cents as number))
+        : s.percent !== null &&
+          ownerSaid.some((t) => saidPercents(t).includes(s.percent as number));
+    if (!his) return "not_his";
+  }
+  return null;
 }
 
 /** A reply that turns him down. If nothing was noted, the code notes it. */

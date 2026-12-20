@@ -11,9 +11,13 @@
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
+  ASK_MARK,
   CHANGED_SINCE_ASKED,
   CONFIRM_FRESH_MS,
   FIGURE_IN_TEXT,
+  FIGURE_NOT_HIS,
+  NOT_READ_BACK,
+  statedProblem,
   NOTHING_SENT,
   claimsSent,
   HISTORY_MESSAGES,
@@ -216,11 +220,18 @@ export async function assistantTurn(
   }
 
   let reply = "";
+  /** What he wrote since the last question he was asked: the only place a figure of his own can come from. */
+  const ownerSaid: string[] = [said];
   const results: string[] = [];
   /** What lookups returned. A held change's own preview is not in it: it only echoes what it was given. */
   const facts: string[] = [];
   try {
     const history = await store.history(conversationId, HISTORY_MESSAGES);
+    for (let i = history.length - 1; i >= 0; i--) {
+      const m = history[i];
+      if (!m || (m.role === "assistant" && m.body.includes(ASK_MARK))) break;
+      if (m.role === "owner") ownerSaid.push(m.body);
+    }
     const items: ModelItem[] = history.map((m) => ({ kind: m.role, text: m.body }));
     const specs: ModelToolSpec[] = [
       ...tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })),
@@ -342,6 +353,29 @@ export async function assistantTurn(
         return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
       }
       return finish(withDid(FIGURE_IN_TEXT));
+    }
+    // A quote's figures are his price list's or his own words, and his own are read back as his.
+    const figure = held.map((h) => statedProblem(h, ownerSaid)).find((p) => p !== null);
+    if (figure) {
+      try {
+        await store.recordToolCall({
+          ...turn,
+          tool: "reply_check",
+          permission: "unknown",
+          arguments: { held: held.map((h) => ({ tool: h.tool, stated: h.stated ?? [] })) },
+          outcome: "refused",
+          result: null,
+          error:
+            figure === "not_his"
+              ? "A quote carried a figure that is on neither his price list nor in his own words."
+              : "A quote carried a figure of his own that the question did not read back.",
+          durationMs: 0,
+        });
+      } catch (e) {
+        console.error(`[assistant] ${new AuditError(e).message}`);
+        return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
+      }
+      return finish(withDid(figure === "not_his" ? FIGURE_NOT_HIS : NOT_READ_BACK));
     }
     try {
       await store.ask({ ...turn, actions: held });

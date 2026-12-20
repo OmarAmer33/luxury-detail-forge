@@ -30,7 +30,12 @@ import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 
 /** One appointment with the two things a change needs: its id is already there, plus status and contact. */
 export type Appointment = OwnerRequest & { status: "new" | "confirmed" | "showed" };
-export type PersonOnFile = { contactId: string; name: string; phone: string | null };
+export type PersonOnFile = {
+  contactId: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+};
 export type JobLine = {
   id: string;
   name: string;
@@ -84,7 +89,7 @@ export type AssistantReads = {
   thread(conversationId: string): Promise<Message[]>;
   /** Customers' appointments that start in this window, with their status. */
   appointments(fromMs: number, toMs: number): Promise<Appointment[]>;
-  /** People on file whose name matches. */
+  /** People on file whose name, number or email address matches. */
   people(name: string): Promise<PersonOnFile[]>;
   /** His estimates and recorded payments in Wave. Throws when Wave can't be read. */
   books(): Promise<WaveBooks>;
@@ -180,6 +185,7 @@ export function liveReads(
         contactId: c.id,
         name: c.contactName || [c.firstName, c.lastName].filter(Boolean).join(" ") || "No name",
         phone: c.phone ?? null,
+        email: c.email?.trim() || null,
       }));
     },
     books: () => readWaveBooksUnnoted(),

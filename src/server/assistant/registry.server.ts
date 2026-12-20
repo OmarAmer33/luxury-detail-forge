@@ -10,7 +10,7 @@
 // Every outcome is an audit row. A change gets a "started" row before it is
 // attempted. No row, no result.
 import { z } from "zod";
-import { NOTHING_TO_UNDO, UNDO, type Permission } from "@/lib/assistant/contract";
+import { NOTHING_TO_UNDO, UNDO, type Permission, type Stated } from "@/lib/assistant/contract";
 import type { AssistantReads } from "./reads.server";
 import type {
   AssistantStore,
@@ -22,7 +22,7 @@ import type {
   SendRecord,
 } from "./store.server";
 import type { ActWrites, CalendarWrites, CustomerSends, SendEnd } from "./writes.server";
-import { sendMessageTool, sendQuoteTool } from "./tools/send.server";
+import { sendMessageTool, sendQuoteAgainTool, sendQuoteTool } from "./tools/send.server";
 import { bookTool, cancelTool, moveTool } from "./tools/appointments.server";
 import { blockTool } from "./tools/block.server";
 import { calendarTool } from "./tools/calendar.server";
@@ -59,7 +59,10 @@ export type ActContext = LookContext & {
  */
 export type RecordedSends = {
   text(m: Parameters<CustomerSends["text"]>[0] & { basis: SendRecord["basis"] }): Promise<SendEnd>;
-  quote(q: Parameters<CustomerSends["quote"]>[0]): Promise<SendEnd>;
+  /** `detail`: each line with its price and its source, and any discount. Kept on the record. */
+  quote(q: Parameters<CustomerSends["quote"]>[0] & { detail: unknown }): Promise<SendEnd>;
+  /** A quote the customer already has, emailed once more. */
+  again(q: Parameters<CustomerSends["again"]>[0]): Promise<SendEnd>;
   /** Somebody who was left out: written down so the record shows who was not messaged and why. */
   skipped(m: {
     kind: "text" | "quote";
@@ -109,7 +112,16 @@ export type ConfirmTool<Args, Plan> = Base<Args> & {
   footer: string;
   /** What undo says about it afterwards, when it can never be taken back. */
   noUndo?: string;
-  preview(args: Args, ctx: LookContext): Promise<{ line: string; plan: Plan; words?: string }>;
+  preview(
+    args: Args,
+    ctx: LookContext,
+  ): Promise<{
+    line: string;
+    plan: Plan;
+    words?: string;
+    /** Figures on a quote that are his own and not his price list's. Checked before he is asked. */
+    stated?: Stated[];
+  }>;
   /**
    * Returns the line he is shown. A tool that may end with nothing done (a
    * send that was held back or failed) says so with `changed: false`, and then
@@ -145,6 +157,7 @@ export const TOOLS: readonly AnyTool[] = [
   cancelTool,
   sendMessageTool,
   sendQuoteTool,
+  sendQuoteAgainTool,
   ...NEVER_TOOLS,
 ];
 
@@ -302,13 +315,14 @@ export async function runTool(
   if (tool.permission === "confirm") {
     // Looked at, never run: the calendar port is not even built here.
     try {
-      const { line, plan, words } = await tool.preview(parsed.data, look);
+      const { line, plan, words, stated } = await tool.preview(parsed.data, look);
       const held: HeldAction = {
         tool: tool.name,
         arguments: args,
         line,
         plan,
         ...(words ? { words } : {}),
+        ...(stated?.length ? { stated } : {}),
       };
       await write({ ...base, arguments: args, outcome: "held", result: { line }, error: null });
       return {
@@ -586,8 +600,22 @@ function recordedSends(turn: ToolTurn, sends: CustomerSends, store: AssistantSto
           recipient: q.email,
           body: q.summary,
           basis: "owner_sent_quote",
+          detail: q.detail,
         },
         () => sends.quote(q),
+      ),
+    again: (q) =>
+      run(
+        {
+          kind: "quote",
+          channel: "email",
+          recipientName: q.name,
+          recipient: q.email,
+          body: q.summary,
+          basis: "owner_resent_quote",
+          detail: { again: q.quoteId, number: q.number, totalCents: q.totalCents },
+        },
+        () => sends.again(q),
       ),
     async skipped(m) {
       try {

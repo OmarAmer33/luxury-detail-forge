@@ -75,7 +75,7 @@ const reads = (over: Partial<AssistantReads> = {}) =>
   fakeReads({
     books: async () => ({ quotes: QUOTES, payments: [], moneyNotes: [], quoteNotes: [] }),
     people: async (name) =>
-      [...PEOPLE, { contactId: "ct-kim", name: "Kim Tran", phone: null }].filter((p) =>
+      [...PEOPLE, { contactId: "ct-kim", name: "Kim Tran", phone: null, email: null }].filter((p) =>
         p.name.toLowerCase().includes(name.toLowerCase().split(" ")[0] ?? ""),
       ),
     ...over,
@@ -107,7 +107,9 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
     expect(r.text).toContain("Send 2 texts, by text message:");
     expect(r.text).toContain(`Maria Lopez, ends 0101: "${chaseMessage(MARIA)}"`);
     expect(r.text).toContain(`Sam Ortiz, ends 0102: "${chaseMessage(SAM)}"`);
-    expect(r.text).toContain("Not sending to Kim Tran: no phone number on their quote.");
+    expect(r.text).toContain(
+      "Not sending to Kim Tran: the person in your messages by that name has no phone number.",
+    );
     expect(r.text).toContain(
       "Not sending to Paul Cho: nobody in your messages has the number on their quote.",
     );
@@ -135,7 +137,7 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
     expect(r.text).toBe(
       [
         "Sent a text to Maria Lopez and Sam Ortiz.",
-        "Not sent to Kim Tran: no phone number on their quote.",
+        "Not sent to Kim Tran: the person in your messages by that name has no phone number.",
         "Not sent to Paul Cho: nobody in your messages has the number on their quote.",
       ].join("\n"),
     );
@@ -540,7 +542,8 @@ describe("a send that did not go is not a thing done", () => {
 });
 
 describe("sending a quote", () => {
-  const Q = { name: "Maria Lopez", email: null, service: "Full Detail", size: "car" };
+  const LINE = { service: "Full Detail", price: null, use: null };
+  const Q = { name: "Maria Lopez", email: null, size: "car", lines: [LINE], discount: null };
   const lines = buildDraftLines("Full Detail", "car", MAP, CATALOG_SNAPSHOT);
   const t = totals(lines);
 
@@ -580,13 +583,18 @@ describe("sending a quote", () => {
     expect(store.sends[0]?.body).toContain(`Total: ${formatCents(t.total)}`);
   });
 
-  test("a service with no price on his list is refused and named, with no number and no question", async () => {
-    for (const service of ["Ceramic Coating", "Window Tint", "Full Detail + Ceramic Coating"]) {
+  test("a service that is not on his price list is refused and named, with no number and no question", async () => {
+    const cases = [
+      [{ service: "Ceramic Coating", price: null, use: null }],
+      [{ service: "Window Tint", price: null, use: null }],
+      [LINE, { service: "Ceramic Coating", price: null, use: null }],
+    ];
+    for (const asked of cases) {
       const store = memory();
       const sends = fakeSends();
-      const r = await ask(`quote Maria for ${service}`, {
+      const r = await ask("quote Maria for that", {
         model: scripted(
-          call("send_quote", { ...Q, service }),
+          call("send_quote", { ...Q, lines: asked }),
           say("There is no price on your list for that."),
         ).model,
         store,
@@ -598,22 +606,6 @@ describe("sending a quote", () => {
       expect(store.calls[0]?.error).not.toMatch(/\$\d/);
       expect(sends.log).toEqual([]);
     }
-    // The three-row size of a service that is priced for smaller cars.
-    const store = memory();
-    await ask("quote Maria a full detail, three-row", {
-      model: scripted(call("send_quote", { ...Q, size: "xl" }), say("No price for that size."))
-        .model,
-      store,
-      reads: fakeReads({
-        priceMap: async () =>
-          MAP.map((r) =>
-            r.service === "Full Detail" && r.size === "xl"
-              ? { ...r, pricing_mode: "manual", wave_product_id: null, label: "Full Detail" }
-              : r,
-          ),
-      }),
-    });
-    expect(store.calls[0]?.error).toContain("There is no price on your list for Full Detail");
   });
 
   test("the price is the live list's, not the kept copy's: a price changed in Wave is the one he is shown", async () => {
@@ -647,17 +639,15 @@ describe("sending a quote", () => {
     expect(store.questions).toEqual([]);
   });
 
-  test("a price he says aloud has nowhere to go, and the size is never guessed", async () => {
+  test("the size is never guessed: a service priced by size with no size said is not put forward", async () => {
     const store = memory();
-    await ask("quote Maria ceramic at $1,200", {
-      model: scripted(
-        call("send_quote", { ...Q, service: "Ceramic Coating", price: "1200" }),
-        call("send_quote", { name: "Maria Lopez", email: null, service: "Full Detail" }, "c2"),
-        say("Which size is the car?"),
-      ).model,
+    await ask("quote Maria a full detail", {
+      model: scripted(call("send_quote", { ...Q, size: null }), say("Which size is the car?"))
+        .model,
       store,
     });
-    expect(store.calls.map((c) => c.outcome)).toEqual(["error", "refused"]);
+    expect(store.calls[0]).toMatchObject({ outcome: "error" });
+    expect(store.calls[0]?.error).toContain("Ask him the size");
     expect(store.questions).toEqual([]);
   });
 

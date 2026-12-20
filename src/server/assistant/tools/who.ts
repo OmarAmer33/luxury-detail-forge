@@ -16,6 +16,10 @@ export function nameMatches(said: string, name: string): boolean {
   );
 }
 
+/** The same name, whole: every word, in order, nothing more. Never a part match. */
+export const sameName = (a: string, b: string): boolean =>
+  words(a).length > 0 && words(a).join(" ") === words(b).join(" ");
+
 export type Picked<T> = { one: T } | { none: true } | { many: T[] };
 
 /** Exactly one match, or none, or the list. A full-name match wins over part matches. */

@@ -2,6 +2,8 @@
 // leave by. Offline: Wave is a stand-in, the network is a stand-in, and the
 // database is a stand-in. Nothing here reaches Wave or a message provider.
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const noted: Record<string, unknown>[] = [];
 const activity: Record<string, unknown>[] = [];
@@ -16,10 +18,21 @@ mock.module("@/integrations/supabase/client.server", () => ({
   },
 }));
 
-import { buildDraftLines, quoteHash, STATE_TAX_ID, type MapRow } from "../src/lib/owner/quotes";
+import {
+  buildDraftLines,
+  quoteAgainHash,
+  quoteHash,
+  STATE_TAX_ID,
+  type MapRow,
+} from "../src/lib/owner/quotes";
 import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
 // eslint-disable-next-line no-restricted-imports -- test-only: exercises the locked module offline
-import { sendQuote, type QuoteWave } from "../src/server/owner/quote-send.server";
+import {
+  AGAIN_STATUSES,
+  sendQuote,
+  sendQuoteAgain,
+  type QuoteWave,
+} from "../src/server/owner/quote-send.server";
 import { mintSendToken, type TokenStore } from "../src/server/owner/quote-token.server";
 import { WAVE_BUSINESS_ID } from "../src/server/owner/wave.server";
 import { liveSends } from "../src/server/assistant/writes.server";
@@ -71,6 +84,34 @@ function tokens(): TokenStore & { used: Set<string> } {
 }
 
 type Step = "ok" | "refused" | "unclear";
+type WaveInput = {
+  items: { unitPrice: string; quantity: string; taxes: unknown[] }[];
+  discounts?: { discountType: string; amount?: string; percentage?: string }[];
+};
+/**
+ * Wave's own sums, written out separately from the app's: a discount spread
+ * over the lines, each line to the cent, tax per taxed line rounded half up.
+ * With thousands separators, as Wave writes money.
+ */
+function waveSays(input: WaveInput): string {
+  const gross = input.items.map((i) => Math.round(Number(i.unitPrice) * 100) * Number(i.quantity));
+  const sub = gross.reduce((a, b) => a + b, 0);
+  const d = input.discounts?.[0];
+  const half = (n: number, by: number) => Math.floor((2 * n + by) / (2 * by));
+  const after = gross.map((g) =>
+    !d
+      ? g
+      : d.discountType === "FIXED"
+        ? half(g * (sub - Math.round(Number(d.amount) * 100)), sub)
+        : half(g * (10_000 - Math.round(Number(d.percentage) * 100)), 10_000),
+  );
+  const tax = input.items.reduce(
+    (t, item, i) => t + (item.taxes.length ? half((after[i] ?? 0) * 6_625, 100_000) : 0),
+    0,
+  );
+  const cents = after.reduce((a, b) => a + b, 0) + tax;
+  return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 });
+}
 function wave(
   over: {
     customer?: string | null;
@@ -81,6 +122,10 @@ function wave(
     remove?: Step;
     /** "stays_draft": Wave says yes but the quote is still a draft. */
     approve?: Step | "stays_draft";
+    /** What Wave says the quote comes to, when it is not what its own sums give. */
+    total?: string | null;
+    /** The quote as Wave has it when it is read again. */
+    onFile?: Awaited<ReturnType<QuoteWave["readQuote"]>> | "down";
   } = {},
 ): QuoteWave & { log: string[]; inputs: Record<string, unknown>[] } {
   const log: string[] = [];
@@ -114,7 +159,14 @@ function wave(
           estimateCreate: {
             didSucceed: true,
             inputErrors: null,
-            estimate: { id: "est-9", estimateNumber: "109" },
+            estimate: {
+              id: "est-9",
+              estimateNumber: "109",
+              total:
+                over.total === null
+                  ? null
+                  : { value: over.total ?? waveSays(variables["input"] as WaveInput) },
+            },
           },
         }) as never as { kind: "ok"; data: T };
       if (name === "estimateApprove") {
@@ -128,8 +180,14 @@ function wave(
         data: T;
       };
     },
+    async readQuote(estimateId) {
+      log.push(`read ${estimateId}`);
+      if (over.onFile === "down") throw new Error("down");
+      return over.onFile === undefined ? null : over.onFile;
+    },
     async email(estimateId, to) {
       log.push(`email ${estimateId} ${to}`);
+      if (over.onFile) return over.email ?? "sent";
       // Seen on the live account, 20 Dec 2026: Wave answers a send of a draft
       // with didSucceed false, "Not a valid status.".
       if (status !== "APPROVED") return "failed";
@@ -224,10 +282,20 @@ describe("sending a quote through Wave", () => {
       sent: false,
       reason: "blocked",
     });
+    // A line with no price behind it at all never goes.
+    const needed = {
+      ...input,
+      lines: input.lines.map((l) => ({ ...l, source: "needed" as const })),
+    };
+    expect(await sendQuote({ ...needed, ...LIVE, wave: w })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    // The yes was for the quote as shown: a line that says something else about itself voids it.
     const typed = { ...input, lines: input.lines.map((l) => ({ ...l, source: "owner" as const })) };
     expect(await sendQuote({ ...typed, ...LIVE, wave: w })).toEqual({
       sent: false,
-      reason: "blocked",
+      reason: "bad_token",
     });
     const noProduct = { ...input, lines: input.lines.map((l) => ({ ...l, productId: null })) };
     expect(await sendQuote({ ...noProduct, ...LIVE, wave: w })).toEqual({
@@ -381,6 +449,117 @@ describe("sending a quote through Wave", () => {
     expect(await dates({ now: Date.UTC(2026, 11, 21, 2) })).toEqual(["2026-12-20", "2027-01-19"]);
   });
 
+  test("a discount goes to Wave as its own entry, named, and the yes covers it", async () => {
+    const store = tokens();
+    const lines = buildDraftLines("Full Detail", "car", MAP);
+    const discount = { kind: "percent" as const, percent: 10 };
+    const token = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL, discount));
+    const base = {
+      store,
+      ownerId: "owner-1",
+      lines,
+      email: EMAIL,
+      customerName: "Maria Lopez",
+      holds: [],
+    };
+    const w = wave();
+    expect((await sendQuote({ ...base, token, discount, ...LIVE, wave: w })).sent).toBe(true);
+    const made = w.inputs[w.log.indexOf("estimateCreate") - 1]!;
+    expect(made["discounts"]).toEqual([
+      { discountType: "PERCENTAGE", name: "Discount", percentage: "10" },
+    ]);
+    expect(made["depositStatus"]).toBe("DISABLED");
+    // A fixed amount, in dollars.
+    const fixed = { kind: "amount" as const, cents: 5000 };
+    const t2 = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL, fixed));
+    const w2 = wave();
+    expect((await sendQuote({ ...base, token: t2, discount: fixed, ...LIVE, wave: w2 })).sent).toBe(
+      true,
+    );
+    expect(w2.inputs[w2.log.indexOf("estimateCreate") - 1]!["discounts"]).toEqual([
+      { discountType: "FIXED", name: "Discount", amount: "50.00" },
+    ]);
+    // The yes was for the quote with that discount: without it, or with another, the token is no good.
+    for (const other of [null, { kind: "percent" as const, percent: 15 }]) {
+      const t3 = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL, discount));
+      const w3 = wave();
+      expect(await sendQuote({ ...base, token: t3, discount: other, ...LIVE, wave: w3 })).toEqual({
+        sent: false,
+        reason: "bad_token",
+      });
+      expect(w3.log).toEqual([]);
+    }
+    // A discount bigger than the quote never reaches Wave.
+    const tooMuch = { kind: "amount" as const, cents: 10_000_000 };
+    const t4 = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL, tooMuch));
+    const w4 = wave();
+    expect(await sendQuote({ ...base, token: t4, discount: tooMuch, ...LIVE, wave: w4 })).toEqual({
+      sent: false,
+      reason: "blocked",
+    });
+    expect(w4.log).toEqual([]);
+  });
+
+  test("a line at his own figure goes with the yes that showed it, still on a product from his list", async () => {
+    const store = tokens();
+    const lines = buildDraftLines("Full Detail", "car", MAP).map((l) => ({
+      ...l,
+      unitCents: 120000,
+      source: "owner" as const,
+    }));
+    const token = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL));
+    const w = wave();
+    const out = await sendQuote({
+      store,
+      ownerId: "owner-1",
+      token,
+      lines,
+      email: EMAIL,
+      customerName: "Maria Lopez",
+      holds: [],
+      ...LIVE,
+      wave: w,
+    });
+    expect(out.sent).toBe(true);
+    const item = (
+      w.inputs[w.log.indexOf("estimateCreate") - 1]!["items"] as Record<string, unknown>[]
+    )[0]!;
+    expect(item).toMatchObject({ productId: lines[0]!.productId, unitPrice: "1200.00" });
+    expect(item["taxes"]).toEqual(lines[0]!.taxId ? [{ salesTaxId: STATE_TAX_ID }] : []);
+  });
+
+  test("if Wave's total is not the total he was shown, to the cent, it is not emailed and comes out again", async () => {
+    for (const total of ["351.87", null]) {
+      const w = wave({ total });
+      const out = await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+      expect(out).toMatchObject({ sent: false, reason: "failed" });
+      expect(JSON.stringify(out)).toContain(
+        "so it was not emailed. The unsent quote was taken out of Wave again.",
+      );
+      expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", "estimateDelete"]);
+    }
+    // Wave writes thousands with a comma; that is still the same figure.
+    const lines = buildDraftLines("Full Detail", "car", MAP).map((l) => ({
+      ...l,
+      unitCents: 500000,
+    }));
+    const store = tokens();
+    const token = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL));
+    const w = wave();
+    const out = await sendQuote({
+      store,
+      ownerId: "owner-1",
+      token,
+      lines,
+      email: EMAIL,
+      customerName: "Maria Lopez",
+      holds: [],
+      ...LIVE,
+      wave: w,
+    });
+    expect(out.sent).toBe(true);
+  });
+
   test("Wave refusing or unreadable changes nothing and is said plainly", async () => {
     const a = wave({ read: "down" });
     expect(await sendQuote({ ...(await ready()), ...LIVE, wave: a })).toEqual({
@@ -394,6 +573,128 @@ describe("sending a quote through Wave", () => {
       reason: "failed",
     });
     expect(b.log).toEqual([`find ${EMAIL}`, "estimateCreate"]);
+  });
+});
+
+describe("a quote the customer already has, emailed once more", () => {
+  const ID = "est-old";
+  const onFile = { status: "SENT", number: "301", totalCents: 31988, email: EMAIL };
+  const go = async (
+    over: Parameters<typeof wave>[0] = {},
+    change: Partial<{ totalCents: number; email: string; flag: string; host: string }> = {},
+  ) => {
+    const store = tokens();
+    const token = await mintSendToken(store, "owner-1", await quoteAgainHash(ID, EMAIL, 31988));
+    const w = wave({ onFile, ...over });
+    const out = await sendQuoteAgain({
+      store,
+      ownerId: "owner-1",
+      token,
+      estimateId: ID,
+      email: EMAIL,
+      totalCents: 31988,
+      flag: "true",
+      host: "topeliteauto.com",
+      ...change,
+      wave: w,
+    });
+    return { out, w, store, token };
+  };
+
+  test("it is read first, then Wave emails the same quote: nothing in Wave is written or changed", async () => {
+    const { out, w } = await go();
+    expect(out).toEqual({ sent: true, estimateId: ID, number: "301" });
+    expect(w.log).toEqual([`read ${ID}`, `email ${ID} ${EMAIL}`]);
+  });
+
+  test("it goes only while Wave still has it saved, sent or seen", async () => {
+    expect(AGAIN_STATUSES).toEqual(["APPROVED", "SENT", "VIEWED"]);
+    for (const status of ["APPROVED", "SENT", "VIEWED"])
+      expect((await go({ onFile: { ...onFile, status } })).out.sent).toBe(true);
+    // A draft is the status Wave refuses to email; the rest are finished.
+    for (const status of ["DRAFT", "ACCEPTED", "CONVERTED", "EXPIRED", "REJECTED", "DELETED"]) {
+      const { out, w } = await go({ onFile: { ...onFile, status } });
+      expect({ status, out }).toEqual({
+        status,
+        out: {
+          sent: false,
+          reason: "failed",
+          detail: "Wave no longer has that quote as open, so it was not sent again.",
+        },
+      });
+      expect(w.log).toEqual([`read ${ID}`]);
+    }
+  });
+
+  test("a quote that has changed, gone, or can't be read is not sent", async () => {
+    for (const over of [
+      { onFile: { ...onFile, totalCents: 40000 } },
+      { onFile: { ...onFile, email: "someone@else.com" } },
+      { onFile: undefined },
+      { onFile: "down" as const },
+    ]) {
+      const { out, w } = await go(over);
+      expect(out).toMatchObject({ sent: false, reason: "failed" });
+      expect(w.log).toEqual([`read ${ID}`]);
+    }
+  });
+
+  test("the switch, the list and the single-use token come first", async () => {
+    expect((await go({}, { flag: "false" })).out).toEqual({ sent: false, reason: "disabled" });
+    expect((await go({}, { host: "preview.lovable.app" })).out).toEqual({
+      sent: false,
+      reason: "disabled",
+    });
+    process.env["SEND_ALLOWLIST"] = "someone@else.com";
+    const held = await go();
+    expect(held.out).toEqual({ sent: false, reason: "held_back" });
+    expect(held.w.log).toEqual([]);
+    delete process.env["SEND_ALLOWLIST"];
+    // The yes was for that quote, to that address, at that total, once.
+    const first = await go();
+    const again = await sendQuoteAgain({
+      store: first.store,
+      ownerId: "owner-1",
+      token: first.token,
+      estimateId: ID,
+      email: EMAIL,
+      totalCents: 31988,
+      flag: "true",
+      host: "topeliteauto.com",
+      wave: wave({ onFile }),
+    });
+    expect(again).toEqual({ sent: false, reason: "bad_token" });
+    expect((await go({}, { totalCents: 99 })).out).toEqual({ sent: false, reason: "bad_token" });
+  });
+
+  test("an unclear answer is unsure and a refusal is failed: never said as sent, never tried twice", async () => {
+    const unsure = await go({ email: "unclear" });
+    expect(unsure.out).toMatchObject({ sent: false, reason: "unsure" });
+    const failed = await go({ email: "failed" });
+    expect(failed.out).toEqual({
+      sent: false,
+      reason: "failed",
+      detail: "Wave would not email it again.",
+    });
+    for (const { w } of [unsure, failed])
+      expect(w.log.filter((l) => l.startsWith("email"))).toHaveLength(1);
+  });
+
+  test("this path has no way to write to Wave at all", () => {
+    const src = readFileSync(
+      join(import.meta.dir, "../src/server/owner/quote-send.server.ts"),
+      "utf8",
+    );
+    const fn = src.slice(
+      src.indexOf("export async function sendQuoteAgain"),
+      src.indexOf("/** The live link to Wave"),
+    );
+    expect(fn).not.toMatch(/wave\.change|mutation|findCustomer/);
+    expect(fn.match(/wave\.email\(/g)?.length).toBe(1);
+    expect(fn.indexOf("quoteSendingEnabled(")).toBeLessThan(fn.indexOf("clearEmail("));
+    expect(fn.indexOf("clearEmail(")).toBeLessThan(fn.indexOf("consumeSendToken("));
+    expect(fn.indexOf("consumeSendToken(")).toBeLessThan(fn.indexOf("wave.readQuote("));
+    expect(fn.indexOf("wave.readQuote(")).toBeLessThan(fn.indexOf("wave.email("));
   });
 });
 

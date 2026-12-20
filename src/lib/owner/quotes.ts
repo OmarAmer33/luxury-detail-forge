@@ -194,24 +194,71 @@ export function setPrice(lines: QuoteLine[], key: string, raw: string): QuoteLin
   );
 }
 
-export function totals(lines: QuoteLine[]) {
-  let subtotal = 0;
-  let taxable = 0;
-  for (const l of lines) {
-    const t = (l.unitCents ?? 0) * l.quantity;
-    subtotal += t;
-    if (l.taxId === STATE_TAX_ID) taxable += t;
+/** Money off, only ever as he asked for it: a fixed amount or a percentage of the whole quote. */
+export type QuoteDiscount =
+  | { kind: "amount"; cents: number }
+  | { kind: "percent"; percent: number };
+
+/** Why a discount can't go on these lines, or null. A discount never makes a total negative. */
+export function discountProblem(lines: QuoteLine[], discount: QuoteDiscount | null): string | null {
+  if (!discount) return null;
+  const subtotal = lines.reduce((sum, l) => sum + (l.unitCents ?? 0) * l.quantity, 0);
+  if (discount.kind === "amount") {
+    if (!Number.isInteger(discount.cents) || discount.cents <= 0)
+      return "The discount is not an amount.";
+    if (discount.cents > subtotal)
+      return `A discount of ${formatCents(discount.cents)} is more than the ${formatCents(subtotal)} on the quote.`;
+    return null;
   }
-  const tax = Math.round(taxable * STATE_TAX_RATE);
-  return { subtotal, tax, total: subtotal + tax };
+  if (!(discount.percent > 0) || discount.percent > 100)
+    return "A percentage off has to be more than 0 and no more than 100.";
+  return null;
+}
+
+/**
+ * The quote's figures, worked out the way Wave works them out, so what he is
+ * shown is what the document says. Checked against his own quotes in Wave
+ * (tests/quote-totals.test.ts): a discount is spread over the lines in
+ * proportion, each line is rounded to the cent, tax is worked out on each
+ * taxed line and rounded half up, and those are added. Whole cents only.
+ */
+export function totals(lines: QuoteLine[], discount: QuoteDiscount | null = null) {
+  const gross = lines.map((l) => (l.unitCents ?? 0) * l.quantity);
+  const subtotal = gross.reduce((a, b) => a + b, 0);
+  const off = discountProblem(lines, discount) ? null : discount;
+  const after = gross.map((g) => {
+    if (!off || subtotal <= 0) return g;
+    if (off.kind === "percent") {
+      const keep = 10_000 - Math.round(off.percent * 100);
+      return Math.floor((g * keep + 5_000) / 10_000);
+    }
+    return Math.floor((2 * g * (subtotal - off.cents) + subtotal) / (2 * subtotal));
+  });
+  const net = after.reduce((a, b) => a + b, 0);
+  let tax = 0;
+  lines.forEach((l, i) => {
+    if (l.taxId === STATE_TAX_ID) tax += Math.floor(((after[i] ?? 0) * 6_625 + 50_000) / 100_000);
+  });
+  return { subtotal, discount: subtotal - net, tax, total: net + tax };
+}
+
+/** A figure as he might say or type it: "$1,200", "1200", "1,200.50". Cents, or null. */
+export function statedCents(raw: string): number | null {
+  const m = /^\s*\$?\s*(\d{1,3}(?:,\d{3})+|\d{1,7})(?:\.(\d{1,2}))?\s*$/.exec(raw);
+  if (!m?.[1]) return null;
+  const cents = Number(m[1].replace(/,/g, "")) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  return cents > 0 ? cents : null;
 }
 
 export function sendBlockers(
   lines: QuoteLine[],
   email: string | null,
   holds: readonly ServiceHold[] = [],
+  discount: QuoteDiscount | null = null,
 ): string[] {
   const out: string[] = [];
+  const off = discountProblem(lines, discount);
+  if (off) out.push(off);
   if (lines.length === 0) out.push("Add at least one line.");
   // A service he has put on hold can't go out on a quote until he switches it back on.
   for (const h of new Set(lines.map((l) => heldBy(l.name, holds))))
@@ -224,25 +271,54 @@ export function sendBlockers(
 }
 
 /** Stable text of exactly what would be sent; the send token is bound to its hash. */
-export function canonicalQuote(lines: QuoteLine[], email: string): string {
+export function canonicalQuote(
+  lines: QuoteLine[],
+  email: string,
+  discount: QuoteDiscount | null = null,
+): string {
   const body = lines.map((l) => [
     l.productId ?? "",
     l.name,
     l.quantity,
     l.unitCents,
     l.taxId ?? "",
+    l.source,
   ]);
   return JSON.stringify({
     email: email.trim().toLowerCase(),
     lines: body,
-    total: totals(lines).total,
+    discount: discount
+      ? discount.kind === "amount"
+        ? ["amount", discount.cents]
+        : ["percent", discount.percent]
+      : null,
+    total: totals(lines, discount).total,
   });
 }
 
-export async function quoteHash(lines: QuoteLine[], email: string): Promise<string> {
-  const bytes = new TextEncoder().encode(canonicalQuote(lines, email));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The whole document: every line, its source, the discount, the address and the total. */
+export function quoteHash(
+  lines: QuoteLine[],
+  email: string,
+  discount: QuoteDiscount | null = null,
+): Promise<string> {
+  return sha256(canonicalQuote(lines, email, discount));
+}
+
+/** One existing quote going to one address again, at the total he was shown. */
+export function quoteAgainHash(
+  estimateId: string,
+  email: string,
+  totalCents: number,
+): Promise<string> {
+  return sha256(
+    JSON.stringify({ again: estimateId, email: email.trim().toLowerCase(), total: totalCents }),
+  );
 }
 
 export function requestToInquiry(r: OwnerRequest): Inquiry {

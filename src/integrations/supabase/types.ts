@@ -309,6 +309,7 @@ export type Database = {
           channel: string
           conversation_id: string
           created_at: string
+          detail: Json | null
           finished_at: string | null
           id: string
           kind: string
@@ -327,6 +328,7 @@ export type Database = {
           channel: string
           conversation_id: string
           created_at?: string
+          detail?: Json | null
           finished_at?: string | null
           id?: string
           kind: string
@@ -344,6 +346,7 @@ export type Database = {
           channel?: string
           conversation_id?: string
           created_at?: string
+          detail?: Json | null
           finished_at?: string | null
           id?: string
           kind?: string

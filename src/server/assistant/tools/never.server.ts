@@ -55,6 +55,11 @@ export const NEVER_TOOLS: readonly NeverTool[] = [
     "A card is never charged from here. Taking a payment is yours to do, with the customer in front of you or in Wave.",
   ),
   never(
+    "void_quote",
+    "Void, cancel or withdraw a quote that was already sent. Never done: call it to get the reason to give him.",
+    "A sent quote is not voided from here. Wave has no way to void a quote: it can only delete one for good, or edit it, which puts it back to unsent under a new number. If a quote is wrong, tell the customer, and delete it in Wave if you want it gone.",
+  ),
+  never(
     "refund_customer",
     "Refund a customer in full or in part. Never done: call it to get the reason to give him.",
     "A refund is never made from here. It is money going out, and you make it in Wave, where you can see exactly what leaves.",

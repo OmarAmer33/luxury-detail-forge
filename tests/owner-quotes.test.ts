@@ -116,7 +116,7 @@ test("editing lines", () => {
   expect(ls[0]?.quantity).toBe(1);
   ls = setQuantity(ls, "l1", 2);
   ls = removeLine(ls, "l2");
-  expect(totals(ls)).toEqual({ subtotal: 66000, tax: 4373, total: 70373 });
+  expect(totals(ls)).toEqual({ subtotal: 66000, discount: 0, tax: 4373, total: 70373 });
 });
 
 test("money parsing", () => {

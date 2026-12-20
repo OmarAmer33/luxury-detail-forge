@@ -17,12 +17,12 @@
 // tests/assistant-fence.test.ts reads this file.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { quoteHash, type QuoteLine } from "@/lib/owner/quotes";
+import { quoteAgainHash, quoteHash, type QuoteDiscount, type QuoteLine } from "@/lib/owner/quotes";
 import type { ServiceHold } from "@/lib/owner/holds";
 import { refusalWords } from "@/lib/messaging/send-allowlist";
 import type { Crm } from "@/server/owner/crm.server";
 import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
-import { sendQuote } from "@/server/owner/quote-send.server";
+import { sendQuote, sendQuoteAgain, type SendResult } from "@/server/owner/quote-send.server";
 import { dbTokenStore, mintSendToken } from "@/server/owner/quote-token.server";
 import { repliesSendingEnabled } from "@/server/owner/reply-switch.server";
 
@@ -110,13 +110,24 @@ export type CustomerSends = {
     name: string;
     body: string;
   }): Promise<SendEnd>;
-  /** Writes one quote in Wave from price-list lines and has Wave email it. */
+  /** Writes one quote in Wave, every line from his price list or at his own figure, and has Wave email it. */
   quote(q: {
     name: string;
     email: string;
     lines: QuoteLine[];
+    /** Money off, only when he asked for it. */
+    discount: QuoteDiscount | null;
     holds: readonly ServiceHold[];
     /** What goes in his "What I sent" record. */
+    summary: string;
+  }): Promise<SendEnd>;
+  /** Has Wave email a quote the customer already has, once more. Nothing on it changes. */
+  again(q: {
+    quoteId: string;
+    number: string;
+    name: string;
+    email: string;
+    totalCents: number;
     summary: string;
   }): Promise<SendEnd>;
 };
@@ -139,6 +150,26 @@ export type SendEnv = {
  * their own switch is on and the request is on the live site.
  */
 export function liveSends(env: SendEnv): CustomerSends {
+  /** What the quote module said, in his words. Only "sent" ever means the customer has it. */
+  const notSent = (out: Extract<SendResult, { sent: false }>): SendEnd => {
+    const detail = out.detail ? ` ${out.detail}` : "";
+    switch (out.reason) {
+      case "disabled":
+        return { state: "off", why: "sending quotes from here is switched off" };
+      case "held_back":
+        return { state: "held", why: `held back, that address isn't on the test list.${detail}` };
+      case "unsure":
+        return { state: "unsure", why: out.detail ?? "Wave gave no clear answer" };
+      case "not_connected":
+        return { state: "failed", why: "Wave isn't linked here" };
+      case "blocked":
+        return { state: "failed", why: "the quote no longer passes its checks" };
+      case "bad_token":
+        return { state: "failed", why: "the quote could not be cleared to send" };
+      default:
+        return { state: "failed", why: out.detail ?? "Wave would not take it" };
+    }
+  };
   /** The permanent "What I sent" record. The send has already gone: never retried because this failed. */
   const sentRecord = async (
     kind: "reply" | "quote",
@@ -198,7 +229,11 @@ export function liveSends(env: SendEnv): CustomerSends {
       const store = dbTokenStore(env.admin);
       let token: string;
       try {
-        token = await mintSendToken(store, env.ownerId, await quoteHash(q.lines, q.email));
+        token = await mintSendToken(
+          store,
+          env.ownerId,
+          await quoteHash(q.lines, q.email, q.discount),
+        );
       } catch {
         return { state: "failed", why: "the quote could not be prepared. Nothing was changed" };
       }
@@ -207,6 +242,7 @@ export function liveSends(env: SendEnv): CustomerSends {
         ownerId: env.ownerId,
         token,
         lines: q.lines,
+        discount: q.discount,
         email: q.email,
         customerName: q.name,
         holds: q.holds,
@@ -217,23 +253,35 @@ export function liveSends(env: SendEnv): CustomerSends {
         await sentRecord("quote", q.name, q.email, q.summary);
         return { state: "sent", waveId: out.estimateId, number: out.number };
       }
-      const detail = out.detail ? ` ${out.detail}` : "";
-      switch (out.reason) {
-        case "disabled":
-          return { state: "off", why: "sending quotes from here is switched off" };
-        case "held_back":
-          return { state: "held", why: `held back, that address isn't on the test list.${detail}` };
-        case "unsure":
-          return { state: "unsure", why: out.detail ?? "Wave gave no clear answer" };
-        case "not_connected":
-          return { state: "failed", why: "Wave isn't linked here" };
-        case "blocked":
-          return { state: "failed", why: "the quote no longer passes its checks" };
-        case "bad_token":
-          return { state: "failed", why: "the quote could not be cleared to send" };
-        default:
-          return { state: "failed", why: out.detail ?? "Wave would not take it" };
+      return notSent(out);
+    },
+    async again(q) {
+      const store = dbTokenStore(env.admin);
+      let token: string;
+      try {
+        token = await mintSendToken(
+          store,
+          env.ownerId,
+          await quoteAgainHash(q.quoteId, q.email, q.totalCents),
+        );
+      } catch {
+        return { state: "failed", why: "the quote could not be prepared. Nothing was changed" };
       }
+      const out = await sendQuoteAgain({
+        store,
+        ownerId: env.ownerId,
+        token,
+        estimateId: q.quoteId,
+        email: q.email,
+        totalCents: q.totalCents,
+        flag: env.quotesFlag,
+        host: env.host,
+      });
+      if (out.sent) {
+        await sentRecord("quote", q.name, q.email, q.summary);
+        return { state: "sent", waveId: out.estimateId, number: out.number };
+      }
+      return notSent(out);
     },
   };
 }

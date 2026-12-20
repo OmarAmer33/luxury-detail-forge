@@ -10,34 +10,51 @@
 // - anything else: only a number whose latest website booking ticked the box
 //   to be texted. Recorded as "website_booking".
 // Nobody else is texted, and the question names who was left out and why.
+// The owner's decision of 20 Dec 2026 governs: an open quote permits a text
+// about that quote and nothing else; every other text needs the tick-box.
+//
+// A quote can carry several lines. Each line's price is his price list's, or a
+// figure he stated himself, read back to him as his. A discount is only ever
+// one he asked for. Nothing here invents, rounds or carries over a figure.
 import { z } from "zod";
 import {
+  AGAIN_SAME,
   MAX_SENDS_PER_YES,
+  OWN_DISCOUNT,
+  OWN_FIGURE,
   QUOTE_GOES,
   SENT_STAYS_SENT,
   TEXTS_CHARGED,
   textParts,
+  type Stated,
 } from "@/lib/assistant/contract";
 import { cleanReply } from "@/lib/owner/inbox";
 import { heldBy, holdLine } from "@/lib/owner/holds";
 import { hasTextConsent, lastTen } from "@/lib/messaging/consent";
 import {
   SIZE_LABELS,
-  buildDraftLines,
+  STATE_TAX_ID,
   chaseList,
   chaseMessage,
+  discountProblem,
   formatCents,
   isFinished,
+  quoteHas,
   quoteState,
   sendBlockers,
-  splitServices,
+  statedCents,
   totals,
+  type CatalogProduct,
+  type MapRow,
+  type QuoteDiscount,
   type QuoteLine,
   type SentQuote,
+  type VehicleSize,
 } from "@/lib/owner/quotes";
 import type { ServiceHold } from "@/lib/owner/holds";
-import type { ConfirmTool } from "../registry.server";
-import { pickOne } from "./who";
+import type { PersonOnFile } from "../reads.server";
+import type { ConfirmTool, LookContext } from "../registry.server";
+import { pickOne, sameName } from "./who";
 
 /** One full stop at the end: a reason that already ends its sentence gets no second one. */
 export const stop = (why: string) => (/[.!?]\s*$/.test(why) ? why.trimEnd() : `${why.trimEnd()}.`);
@@ -52,6 +69,53 @@ const and = (items: readonly string[]) =>
 /** A quote the customer has and has not answered: not accepted, not expired, not invoiced. */
 export const isOpenQuote = (q: SentQuote, now: number): boolean =>
   !isFinished(q, now) && quoteState(q, now) !== "accepted";
+
+/**
+ * The one contact a check-in about this quote may go to, or why there is none.
+ * The number on the quote wins when it has one. Otherwise the customer is
+ * looked up in the messages by email address first and then by whole name,
+ * and a number is used only when exactly one person matches. Two matches, no
+ * match or no number means they are left out and named. Nothing is written to
+ * their record in Wave, and nobody is guessed at.
+ */
+async function contactFor(
+  q: SentQuote,
+  reads: LookContext["reads"],
+): Promise<{ contact: PersonOnFile & { phone: string } } | { skip: string }> {
+  const usable = (p: PersonOnFile): p is PersonOnFile & { phone: string } =>
+    lastTen(p.phone).length === 10;
+  const key = lastTen(q.phone);
+  if (key.length === 10) {
+    // The text goes to a contact on file, so one with that same number has to exist.
+    const hit = (await reads.people(q.customer)).find((p) => lastTen(p.phone) === key);
+    return hit && usable(hit)
+      ? { contact: hit }
+      : { skip: "nobody in your messages has the number on their quote" };
+  }
+  const email = q.email.trim().toLowerCase();
+  if (email) {
+    const byEmail = (await reads.people(email)).filter(
+      (p) => p.email?.trim().toLowerCase() === email,
+    );
+    if (byEmail.length > 1)
+      return { skip: "more than one person in your messages has their email address" };
+    const only = byEmail[0];
+    if (only)
+      return usable(only)
+        ? { contact: only }
+        : { skip: "the person in your messages with their email address has no phone number" };
+  }
+  const byName = (await reads.people(q.customer)).filter((p) => sameName(p.name, q.customer));
+  if (byName.length > 1) return { skip: "more than one person in your messages has that name" };
+  const named = byName[0];
+  if (named)
+    return usable(named)
+      ? { contact: named }
+      : { skip: "the person in your messages by that name has no phone number" };
+  return {
+    skip: "no phone number on their quote, and nobody in your messages matches their email address or name",
+  };
+}
 
 const textArgs = z.object({
   about: z.enum(["their_quote", "something_else"]),
@@ -131,22 +195,12 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
         );
       for (const q of targets) {
         const body = chaseMessage(q);
-        const key = lastTen(q.phone);
-        if (key.length !== 10) {
-          leave(q.customer, "no phone number on their quote", "", body);
+        const found = await contactFor(q, ctx.reads);
+        if ("skip" in found) {
+          leave(q.customer, found.skip, q.phone ?? "", body);
           continue;
         }
-        // The text goes to a contact on file, so one with that same number has to exist.
-        const contact = (await ctx.reads.people(q.customer)).find((p) => lastTen(p.phone) === key);
-        if (!contact?.phone) {
-          leave(
-            q.customer,
-            "nobody in your messages has the number on their quote",
-            q.phone ?? "",
-            body,
-          );
-          continue;
-        }
+        const contact = found.contact;
         place({
           name: q.customer,
           contactId: contact.contactId,
@@ -241,23 +295,128 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
 const quoteArgs = z.object({
   name,
   email: z.string().trim().email().max(200).nullable(),
-  service: z.string().trim().min(1).max(200),
-  size: z.enum(["car", "suv", "xl"]),
+  size: z.enum(["car", "suv", "xl"]).nullable(),
+  lines: z
+    .array(
+      z.object({
+        service: z.string().trim().min(1).max(120),
+        price: z.string().trim().min(1).max(20).nullable(),
+        use: z.enum(["list", "his"]).nullable(),
+      }),
+    )
+    .min(1)
+    .max(12),
+  discount: z
+    .object({ kind: z.enum(["amount", "percent"]), value: z.string().trim().min(1).max(20) })
+    .nullable(),
 });
+type QuoteArgs = z.infer<typeof quoteArgs>;
+/** One line as it is kept on the send record: the price and where it came from. */
+type LineDetail = {
+  name: string;
+  quantity: number;
+  unitCents: number;
+  source: "catalog" | "owner";
+  /** What his price list says for it, when it says anything. */
+  listCents: number | null;
+};
 type QuotePlan = {
   name: string;
   email: string;
   newToWave: boolean;
   lines: QuoteLine[];
+  discount: QuoteDiscount | null;
   holds: ServiceHold[];
   totalCents: number;
   summary: string;
+  detail: { lines: LineDetail[]; discount: QuoteDiscount | null; totalCents: number };
 };
 
-export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = {
+const few = (names: readonly string[]) =>
+  names.length <= 8
+    ? names.join("; ")
+    : `${names.slice(0, 8).join("; ")}; and ${names.length - 8} more`;
+
+/**
+ * One line of the quote, from what he asked for. The product is always one on
+ * his price list in Wave. The price is that list's, unless he stated a figure
+ * of his own, and a list price is never replaced without him choosing.
+ */
+function resolveLine(
+  asked: QuoteArgs["lines"][number],
+  i: number,
+  size: VehicleSize | null,
+  map: MapRow[],
+  list: Record<string, CatalogProduct>,
+): { line: QuoteLine; listCents: number | null } {
+  const known = [...new Set(map.map((r) => r.service))];
+  const service = known.find((k) => k.toLowerCase() === asked.service.toLowerCase());
+  let product: CatalogProduct | undefined;
+  /** A service priced by size whose size has no set price: the list price is offered, never filled in. */
+  let offerOnly = false;
+  if (service) {
+    if (!size)
+      throw new Error(
+        `${service} is priced by the size of the vehicle. Ask him the size: car, SUV, or large SUV or truck. Nothing was sent.`,
+      );
+    const row = map.find((r) => r.service === service && r.size === size);
+    if (row?.pricing_mode === "auto" && row.wave_product_id) product = list[row.wave_product_id];
+    else offerOnly = true;
+  }
+  if (!product) {
+    const said = service ?? asked.service;
+    const pick = pickOne(said, Object.values(list), (p) => p.name);
+    if ("many" in pick)
+      throw new Error(
+        `More than one item on his price list matches "${said}": ${few(pick.many.map((p) => p.name))}. Ask him which. Nothing was sent.`,
+      );
+    if ("none" in pick)
+      throw new Error(
+        `There is no price on your list for ${said}: nothing on your price list in Wave is called that, so it can't go on a quote. Nothing was sent. It can be quoted once it is on your price list in Wave.`,
+      );
+    product = pick.one;
+  }
+  const listed = toCentsOrNull(product.unitPrice);
+  const listCents = listed && listed > 0 ? listed : null;
+  const his = asked.price === null ? null : statedCents(asked.price);
+  if (asked.price !== null && his === null)
+    throw new Error(`"${asked.price}" is not a price. Ask him the figure. Nothing was sent.`);
+  const make = (unitCents: number, source: "catalog" | "owner"): QuoteLine => ({
+    key: `l${i + 1}`,
+    productId: product.id,
+    name: product.name,
+    quantity: 1,
+    unitCents,
+    source,
+    taxId: product.taxed ? STATE_TAX_ID : null,
+  });
+  if (his === null) {
+    if (listCents === null)
+      throw new Error(
+        `There is no price on your list for ${product.name}. Ask him what to charge for it. Nothing was sent.`,
+      );
+    if (offerOnly && asked.use !== "list")
+      throw new Error(
+        `${product.name} has no set price for that size of vehicle. His price list has it at ${formatCents(listCents)}. Ask him whether to use that or a figure of his own. Nothing was sent.`,
+      );
+    return { line: make(listCents, "catalog"), listCents };
+  }
+  if (listCents === null || his === listCents)
+    return { line: make(his, listCents === null ? "owner" : "catalog"), listCents };
+  // He gave a figure and his list has another: never settled silently.
+  if (asked.use === "list") return { line: make(listCents, "catalog"), listCents };
+  if (asked.use === "his") return { line: make(his, "owner"), listCents };
+  throw new Error(
+    `${product.name} is ${formatCents(listCents)} on his price list and he said ${formatCents(his)}. Ask him which one goes on the quote. Nothing was sent.`,
+  );
+}
+
+const toCentsOrNull = (unitPrice: string): number | null => statedCents(unitPrice);
+
+export const sendQuoteTool: ConfirmTool<QuoteArgs, QuotePlan> = {
   name: "send_quote",
   description:
-    "Write a quote from his own price list and have Wave email it to a named customer. Needs the service and the vehicle size he said. Refuses when a service has no price on his list. He is asked once before anything goes.",
+    "Write one quote with every line he asked for and have Wave email it to a named customer. Each line is priced from his own price list, or at a figure he said himself for that line. Money off only when he asked for it. He is asked once, shown the whole quote, before anything goes.",
   permission: "confirm",
   footer: QUOTE_GOES,
   noUndo: SENT_STAYS_SENT,
@@ -271,18 +430,55 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
         description:
           "Their email address, only if he gave it. Otherwise null: it is read from Wave.",
       },
-      service: {
-        type: "string",
-        description: 'The service, or several joined with " + ". Use the names price_for knows.',
-      },
       size: {
-        type: "string",
-        enum: ["car", "suv", "xl"],
+        type: ["string", "null"],
+        enum: ["car", "suv", "xl", null],
         description:
-          "The size he said: car, suv, or xl (large SUV or truck). Ask him if he did not say. Never guess it.",
+          "The size he said: car, suv, or xl (large SUV or truck). Null if he did not say. Never guess it from the car.",
+      },
+      lines: {
+        type: "array",
+        description: "One entry for each service he asked for, in the order he said them.",
+        items: {
+          type: "object",
+          properties: {
+            service: {
+              type: "string",
+              description:
+                "One service. Use a name price_for knows, or the item's name on his price list.",
+            },
+            price: {
+              type: ["string", "null"],
+              description:
+                "Only a figure he said himself, in his own message, for this line, exactly as he said it. Otherwise null, and his price list is used. Never a figure of yours, never rounded, never from an earlier quote.",
+            },
+            use: {
+              type: ["string", "null"],
+              enum: ["list", "his", null],
+              description:
+                "Null unless he has chosen between his own figure and his list price for this line: list or his.",
+            },
+          },
+          required: ["service", "price", "use"],
+          additionalProperties: false,
+        },
+      },
+      discount: {
+        type: ["object", "null"],
+        description:
+          "Money off the whole quote, only when he asked for it, with the figure he said. Otherwise null.",
+        properties: {
+          kind: { type: "string", enum: ["amount", "percent"] },
+          value: {
+            type: "string",
+            description: "The dollars or the percentage, as he said it.",
+          },
+        },
+        required: ["kind", "value"],
+        additionalProperties: false,
       },
     },
-    required: ["name", "email", "service", "size"],
+    required: ["name", "email", "size", "lines", "discount"],
     additionalProperties: false,
   },
   async preview(args, ctx) {
@@ -295,19 +491,33 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
       ctx.reads.priceList(),
       ctx.reads.waveCustomers(),
     ]);
-    const known = [...new Set(map.map((r) => r.service))];
-    // Only the spelling is matched to his list here; the price is the engine's.
-    const service = splitServices(args.service)
-      .map((part) => known.find((k) => k.toLowerCase() === part.toLowerCase()) ?? part)
-      .join(" + ");
-    const hold = heldBy(service, holds);
-    if (hold) throw new Error(`${holdLine(hold)} Nothing was sent.`);
-    const lines = buildDraftLines(service, args.size, map, list);
-    const unpriced = lines.filter((l) => l.unitCents === null || !l.productId);
-    if (unpriced.length)
-      throw new Error(
-        `There is no price on your list for ${and(unpriced.map((l) => l.name))}. Nothing was sent. It can be quoted once it is on your price list in Wave.`,
-      );
+    // A service on hold refuses the whole quote, whatever price was given for it.
+    for (const asked of args.lines) {
+      const hold = heldBy(asked.service, holds);
+      if (hold) throw new Error(`${holdLine(hold)} Nothing was sent.`);
+    }
+    const built = args.lines.map((asked, i) => resolveLine(asked, i, args.size, map, list));
+    const lines = built.map((b) => b.line);
+    for (const l of lines) {
+      const hold = heldBy(l.name, holds);
+      if (hold) throw new Error(`${holdLine(hold)} Nothing was sent.`);
+    }
+    let discount: QuoteDiscount | null = null;
+    if (args.discount) {
+      if (args.discount.kind === "amount") {
+        const cents = statedCents(args.discount.value);
+        if (cents === null)
+          throw new Error(`"${args.discount.value}" is not an amount. Ask him the discount.`);
+        discount = { kind: "amount", cents };
+      } else {
+        const percent = Number(args.discount.value.replace(/\s*(%|percent|per cent)\s*$/i, ""));
+        if (!Number.isFinite(percent) || Math.round(percent * 100) !== percent * 100)
+          throw new Error(`"${args.discount.value}" is not a percentage. Ask him the discount.`);
+        discount = { kind: "percent", percent };
+      }
+      const off = discountProblem(lines, discount);
+      if (off) throw new Error(`${off} Nothing was sent.`);
+    }
     const pick = pickOne(args.name, customers, (c) => c.name);
     if ("many" in pick)
       throw new Error(
@@ -321,7 +531,7 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
           ? `${onFile.name} has no email address in Wave. Ask him for it.`
           : "Nobody by that name is in Wave, and no email address was given. Ask him for their email address.",
       );
-    const blockers = sendBlockers(lines, email, holds);
+    const blockers = sendBlockers(lines, email, holds, discount);
     if (blockers.length) throw new Error(`${blockers[0]} Nothing was sent.`);
     if (!check.emailClear(email))
       throw new Error(
@@ -330,15 +540,37 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
     const who = onFile?.name ?? args.name;
     // A customer under another address is a different record: this one is added.
     const newToWave = !customers.some((c) => c.email?.toLowerCase() === email.toLowerCase());
-    const t = totals(lines);
-    const body = [
-      ...lines.map((l) => `${l.name}: ${formatCents((l.unitCents ?? 0) * l.quantity)}`),
-      `State tax: ${formatCents(t.tax)}`,
-      `Total: ${formatCents(t.total)}`,
-    ];
+    const t = totals(lines, discount);
+    // Every figure that is his and not his price list's is said to be his, on its own line.
+    const stated: Stated[] = [];
+    const body: string[] = [];
+    built.forEach(({ line, listCents }) => {
+      const cents = (line.unitCents ?? 0) * line.quantity;
+      if (line.source !== "owner") {
+        body.push(`${line.name}: ${formatCents(cents)}`);
+        return;
+      }
+      const readBack = `${line.name}: ${formatCents(cents)} — ${OWN_FIGURE}.${
+        listCents === null ? "" : ` Your price list says ${formatCents(listCents)}.`
+      }`;
+      body.push(readBack);
+      stated.push({ what: "price", cents: line.unitCents, percent: null, readBack });
+    });
+    if (discount) {
+      const readBack = `${
+        discount.kind === "percent" ? `Discount, ${discount.percent}%` : "Discount"
+      }: -${formatCents(t.discount)} — ${OWN_DISCOUNT}.`;
+      body.push(readBack);
+      stated.push(
+        discount.kind === "percent"
+          ? { what: "discount", cents: null, percent: discount.percent, readBack }
+          : { what: "discount", cents: discount.cents, percent: null, readBack },
+      );
+    }
+    body.push(`State tax: ${formatCents(t.tax)}`, `Total: ${formatCents(t.total)}`);
     return {
       line: [
-        `Send this quote to ${who} at ${email}, by email (${SIZE_LABELS[args.size]}):`,
+        `Send this quote to ${who} at ${email}, by email${args.size ? ` (${SIZE_LABELS[args.size]})` : ""}:`,
         ...body,
         "No deposit is asked for.",
         ...(newToWave ? [`${who} is added to Wave as a customer.`] : []),
@@ -348,10 +580,23 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
         email,
         newToWave,
         lines,
+        discount,
         holds,
         totalCents: t.total,
         summary: body.join("\n"),
+        detail: {
+          lines: built.map(({ line, listCents }) => ({
+            name: line.name,
+            quantity: line.quantity,
+            unitCents: line.unitCents ?? 0,
+            source: line.source === "owner" ? ("owner" as const) : ("catalog" as const),
+            listCents,
+          })),
+          discount,
+          totalCents: t.total,
+        },
       },
+      stated,
     };
   },
   async execute(plan, ctx) {
@@ -360,6 +605,98 @@ export const sendQuoteTool: ConfirmTool<z.infer<typeof quoteArgs>, QuotePlan> = 
       return `Sent ${plan.name} the quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}.`;
     return {
       line: `The quote was not sent to ${plan.name}: ${stop(end.why)}`,
+      changed: end.state === "unsure",
+    };
+  },
+};
+
+const againArgs = z.object({
+  name,
+  number: z.string().trim().min(1).max(20).nullable(),
+});
+type AgainPlan = {
+  quoteId: string;
+  number: string;
+  name: string;
+  email: string;
+  totalCents: number;
+  summary: string;
+};
+
+/** A quote that went out and is still unanswered: the only kind that is emailed once more. */
+export const wentOut = (q: SentQuote, now: number): boolean =>
+  isOpenQuote(q, now) && (quoteHas(q, "sent") || quoteHas(q, "viewed"));
+
+export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPlan> = {
+  name: "send_quote_again",
+  description:
+    "Email a customer the quote they were already sent, once more. Wave sends the same quote; nothing on it changes. He is asked once before it goes.",
+  permission: "confirm",
+  footer: QUOTE_GOES,
+  noUndo: SENT_STAYS_SENT,
+  schema: againArgs,
+  parameters: {
+    type: "object",
+    properties: {
+      name: { type: "string", description: "The customer's name as he said it." },
+      number: {
+        type: ["string", "null"],
+        description: "The quote's number, only if he said it. Otherwise null.",
+      },
+    },
+    required: ["name", "number"],
+    additionalProperties: false,
+  },
+  async preview(args, ctx) {
+    const check = await ctx.reads.sendCheck();
+    if (!check.quotesOn)
+      throw new Error("Sending quotes from here is switched off, so nothing would be sent.");
+    const out = (await ctx.reads.books()).quotes.filter((q) => wentOut(q, ctx.now));
+    const wanted = args.number?.replace(/^#/, "") ?? null;
+    const pick = pickOne(
+      args.name,
+      wanted ? out.filter((q) => q.number === wanted) : out,
+      (q) => q.customer,
+    );
+    if ("many" in pick)
+      throw new Error(
+        `More than one sent quote matches ${args.name}: ${pick.many.map((q) => `${q.customer}, quote ${q.number} for ${formatCents(q.totalCents)}`).join("; ")}. Ask him which. Nothing was sent.`,
+      );
+    if ("none" in pick)
+      throw new Error(
+        `No quote that was sent and is still open matches ${args.name}. Nothing was sent.`,
+      );
+    const q = pick.one;
+    const email = q.email.trim();
+    if (!email)
+      throw new Error(`Quote ${q.number} has no email address on it in Wave. Nothing was sent.`);
+    if (!check.emailClear(email))
+      throw new Error(
+        "That address isn't on the test list, so the quote would be held back. Nothing was sent.",
+      );
+    const body = [q.service, `Total: ${formatCents(q.totalCents)}`];
+    return {
+      line: [
+        `Send quote ${q.number} to ${q.customer} at ${email} again, by email:`,
+        ...body,
+        AGAIN_SAME,
+      ].join("\n"),
+      plan: {
+        quoteId: q.id,
+        number: q.number,
+        name: q.customer,
+        email,
+        totalCents: q.totalCents,
+        summary: [`Quote ${q.number}, sent again`, ...body].join("\n"),
+      },
+    };
+  },
+  async execute(plan, ctx) {
+    const end = await ctx.sends.again(plan);
+    if (end.state === "sent")
+      return `Sent quote ${plan.number} for ${formatCents(plan.totalCents)} to ${plan.name} again, at ${plan.email}.`;
+    return {
+      line: `Quote ${plan.number} was not sent to ${plan.name} again: ${stop(end.why)}`,
       changed: end.state === "unsure",
     };
   },

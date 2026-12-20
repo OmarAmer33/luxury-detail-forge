@@ -288,6 +288,9 @@ describe("what it can send, and from where", () => {
     // A quote goes only through the locked module, which holds its own checks.
     const quote = bridge.slice(bridge.indexOf("async quote(q)"));
     expect(quote.match(/sendQuote\(/g)?.length).toBe(1);
+    // A quote already sent goes again through the same module, once, behind the same switch.
+    expect(bridge.match(/sendQuoteAgain\(/g)?.length).toBe(1);
+    expect(bridge.match(/flag: env\.quotesFlag,\s*host: env\.host/g)?.length).toBe(2);
     expect(quote).toMatch(/flag: env\.quotesFlag,\s*host: env\.host/);
   });
 
@@ -344,7 +347,11 @@ describe("what it can send, and from where", () => {
     expect(rec.indexOf("store.startSend(")).toBeGreaterThan(-1);
     expect(rec.indexOf("store.startSend(")).toBeLessThan(rec.indexOf("await go()"));
     expect(rec.indexOf("await go()")).toBeLessThan(rec.indexOf("store.finishSend("));
-    expect(registry.match(/sends\.(text|quote)\(/g)).toEqual(["sends.text(", "sends.quote("]);
+    expect(registry.match(/sends\.(\w+)\(/g)).toEqual([
+      "sends.text(",
+      "sends.quote(",
+      "sends.again(",
+    ]);
     expect(holding(/\.startSend\(|\.finishSend\(/)).toEqual([REGISTRY]);
     // Only the two send tools use it.
     expect(holding(/ctx\.sends\./)).toEqual([SEND_TOOLS]);
@@ -387,7 +394,7 @@ describe("what it is allowed to import", () => {
     "@/server/owner/crm-token.server": ["dashboardToken"],
     // The sends. Imported by writes.server.ts and by nothing else in the assistant (see above).
     "@/server/outbound/send-gate.server": ["clearSms", "isRefused", "postSms"],
-    "@/server/owner/quote-send.server": ["sendQuote"],
+    "@/server/owner/quote-send.server": ["SendResult", "sendQuote", "sendQuoteAgain"],
     "@/server/owner/quote-token.server": ["dbTokenStore", "mintSendToken"],
     "@/server/owner/crm.server": ["Crm"],
     "@/server/owner/guard.server": ["assertOwner", "crmFromEnv"],
@@ -398,19 +405,25 @@ describe("what it is allowed to import", () => {
       "MapRow",
       "SIZES",
       "SIZE_LABELS",
+      "STATE_TAX_ID",
       "VehicleSize",
+      "QuoteDiscount",
       "QuoteLine",
       "SentQuote",
       "buildDraftLines",
       "chaseList",
       "chaseMessage",
+      "discountProblem",
       "formatCents",
       "guessSize",
       "isFinished",
+      "quoteAgainHash",
+      "quoteHas",
       "quoteHash",
       "quoteState",
       "sendBlockers",
       "splitServices",
+      "statedCents",
       "totals",
     ],
     "@/lib/owner/holds": ["ServiceHold", "heldBy", "holdLine", "toHolds"],
@@ -594,6 +607,7 @@ describe("the registry", () => {
       ["cancel_appointment", "confirm", null],
       ["send_message", "confirm", null],
       ["send_quote", "confirm", null],
+      ["send_quote_again", "confirm", null],
       ["move_money_out", "never", null],
       ["change_price_list", "never", null],
       ["change_automatic_messages", "never", null],
@@ -602,6 +616,7 @@ describe("the registry", () => {
       ["issue_invoice", "never", null],
       ["take_deposit", "never", null],
       ["charge_card", "never", null],
+      ["void_quote", "never", null],
       ["refund_customer", "never", null],
     ]);
   });
@@ -665,6 +680,7 @@ describe("the registry", () => {
     expect(TOOLS.filter((t) => src(t) === SEND_TOOLS).map((t) => [t.name, t.permission])).toEqual([
       ["send_message", "confirm"],
       ["send_quote", "confirm"],
+      ["send_quote_again", "confirm"],
     ]);
     // The calendar port is handed over in exactly one place: inside runHeld.
     expect(registry.match(/ports\.calendar/g)?.length).toBe(1);
@@ -758,6 +774,7 @@ describe("the registry", () => {
       "issue_invoice",
       "take_deposit",
       "charge_card",
+      "void_quote",
       "refund_customer",
     ]);
     for (const t of NEVER_TOOLS) {

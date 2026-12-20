@@ -5,7 +5,7 @@
 // removed or put back (tests/assistant-fence.test.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import type { Permission } from "@/lib/assistant/contract";
+import type { Permission, Stated } from "@/lib/assistant/contract";
 
 export type StoredMessage = { id: string; role: "owner" | "assistant"; body: string; at: string };
 
@@ -49,6 +49,8 @@ export type HeldAction = {
   plan: unknown;
   /** Words he gave for a customer, checked for figures before he is asked. Not part of what is compared. */
   words?: string;
+  /** Figures of his own on a quote, checked before he is asked. Not part of what is compared. */
+  stated?: Stated[];
 };
 export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
 
@@ -97,7 +99,9 @@ export type SendRecord = {
   /** The exact words, or the quote's lines and total. */
   body: string;
   /** What the send is permitted under. Null when it was skipped for having none. */
-  basis: "open_quote" | "website_booking" | "owner_sent_quote" | null;
+  basis: "open_quote" | "website_booking" | "owner_sent_quote" | "owner_resent_quote" | null;
+  /** For a quote: each line with its price and where the price came from, and any discount. */
+  detail?: unknown;
   /** "started" for one about to be attempted; anything else is final from the start. */
   outcome: SendOutcome | "started";
   reason: string | null;
@@ -248,6 +252,7 @@ export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): A
           recipient: row.recipient,
           body: row.body,
           basis: row.basis,
+          detail: asJson(row.detail),
           outcome: row.outcome,
           reason: row.reason,
           finished_at: row.outcome === "started" ? null : new Date().toISOString(),

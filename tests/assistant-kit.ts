@@ -82,9 +82,9 @@ export const MAP: MapRow[] = [
 ];
 
 export const PEOPLE = [
-  { contactId: "ct-maria", name: "Maria Lopez", phone: "(908) 555-0101" },
-  { contactId: "ct-sam", name: "Sam Ortiz", phone: "(908) 555-0102" },
-  { contactId: "ct-sam2", name: "Sam Ortega", phone: "(908) 555-0103" },
+  { contactId: "ct-maria", name: "Maria Lopez", phone: "(908) 555-0101", email: null },
+  { contactId: "ct-sam", name: "Sam Ortiz", phone: "(908) 555-0102", email: null },
+  { contactId: "ct-sam2", name: "Sam Ortega", phone: "(908) 555-0103", email: null },
 ];
 export const APPOINTMENTS: Appointment[] = [
   { ...appt("j1", "Maria Lopez", "2026-12-21T14:30:00Z", 4), status: "confirmed" },
@@ -164,7 +164,7 @@ export function fakeCalendar(
 }
 /** Sends that only remember. Anything in `log` means something was handed over to go to a customer. */
 export function fakeSends(
-  over: { text?: (name: string) => SendEnd; quote?: () => SendEnd } = {},
+  over: { text?: (name: string) => SendEnd; quote?: () => SendEnd; again?: () => SendEnd } = {},
 ): CustomerSends & { log: string[] } {
   const log: string[] = [];
   return {
@@ -175,9 +175,17 @@ export function fakeSends(
     },
     quote: async (q) => {
       log.push(
-        `quote ${q.email} ${q.lines.map((l) => `${l.productId}:${l.unitCents}:${l.taxId}`).join(",")}`,
+        `quote ${q.email} ${q.lines.map((l) => `${l.productId}:${l.unitCents}:${l.taxId}`).join(",")}${
+          q.discount
+            ? ` less ${q.discount.kind === "amount" ? q.discount.cents : `${q.discount.percent}%`}`
+            : ""
+        }`,
       );
       return over.quote?.() ?? { state: "sent", waveId: "est-1", number: "107" };
+    },
+    again: async (q) => {
+      log.push(`again ${q.quoteId} ${q.email} ${q.totalCents}`);
+      return over.again?.() ?? { state: "sent", waveId: q.quoteId, number: q.number };
     },
   };
 }
