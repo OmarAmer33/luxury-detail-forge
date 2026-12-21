@@ -18,6 +18,10 @@ export function PullToRefresh({
 
   const atTop = (el: HTMLElement) =>
     (el.closest("[data-owner-scroll]") as HTMLElement | null)?.scrollTop === 0;
+  // A box that scrolls by itself inside the page (the calendar's hours): a drag that
+  // starts in it while it is scrolled down is moving that box, not asking for a refresh.
+  const innerAtTop = (target: HTMLElement) =>
+    (target.closest("[data-inner-scroll]")?.scrollTop ?? 0) <= 0;
 
   return (
     <div
@@ -25,7 +29,9 @@ export function PullToRefresh({
         // A drag inside an open sheet is his, not a refresh: it must not reload under what he is doing.
         const inSheet = (e.target as HTMLElement).closest('[role="dialog"]') !== null;
         startY.current =
-          !inSheet && atTop(e.currentTarget) ? (e.touches[0]?.clientY ?? null) : null;
+          !inSheet && atTop(e.currentTarget) && innerAtTop(e.target as HTMLElement)
+            ? (e.touches[0]?.clientY ?? null)
+            : null;
       }}
       onTouchMove={(e) => {
         if (startY.current === null || busy) return;

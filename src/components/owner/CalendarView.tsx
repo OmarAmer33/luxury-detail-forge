@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OwnerRequest } from "@/lib/owner/types";
 import {
@@ -37,6 +37,8 @@ const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   );
 const control =
   "min-h-12 rounded-xl border border-app-line px-3 text-sm font-bold aria-pressed:border-app-text aria-pressed:bg-app-text/10";
+/** Below this the hours box is no use, so the page is allowed to scroll instead. */
+const HOURS_MIN_PX = 192;
 /** What the blocks mean: above the grid until he says he has it, and always under it. */
 const KEY_TEXT =
   "Solid blocks are booked. Dashed ones are requests: not booked, and not holding time. Times are shop time. Tap a day for a closer look.";
@@ -131,27 +133,49 @@ export function CalendarView({
   const showsToday = days.includes(today);
   const loaded = status === "success" && !!jobs && !!allRequests;
   const root = useRef<HTMLDivElement>(null);
-  // Showing today: open at the current time with an hour before it, under the held day
-  // names. Any other day is left where the page is (a change of view opens at the top).
-  // Runs when the grid first appears and when he moves to today, never on a clock tick
-  // or a reload, so it cannot pull the screen out from under his thumb.
-  useEffect(() => {
-    if (!loaded || !showsToday) return;
-    const frame = requestAnimationFrame(() => {
-      const column = root.current?.querySelector<HTMLElement>("[data-calendar-day]");
-      const names = root.current?.querySelector<HTMLElement>("[data-calendar-days]");
-      const scroller = column?.closest<HTMLElement>("[data-owner-scroll]");
-      const lead = calendarOpenAt(nyWall(Date.now()).minutes, axis);
-      if (!column || !names || !scroller || lead === null) return;
-      const gridTop =
-        column.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top +
-        scroller.scrollTop;
-      scroller.scrollTop = Math.max(0, gridTop + (lead - axis.start) * pixels - names.offsetHeight);
-    });
-    return () => cancelAnimationFrame(frame);
+  const hours = useRef<HTMLDivElement>(null);
+  // The hours are their own scroller, so the page stays at its top with the switch, the
+  // date and Day/Week in sight. The box takes what is left of the screen: measured, because
+  // what sits above it (a notice, the first-time note, the pull line) comes and goes.
+  const [hoursHeight, setHoursHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const box = hours.current;
+    const page = box?.closest<HTMLElement>("[data-owner-scroll]");
+    if (!box || !page) return;
+    const measure = () => {
+      const top =
+        box.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
+      const below = parseFloat(getComputedStyle(page).paddingBottom) || 0;
+      const next = Math.max(HOURS_MIN_PX, Math.floor(page.clientHeight - top - below));
+      setHoursHeight((was) => (was === next ? was : next));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(page);
+    for (const child of page.children) watch.observe(child);
+    return () => watch.disconnect();
+  }, [loaded]);
+  // Showing today: the hours open at the current time with an hour before it. Any other
+  // day opens at the start of the working day. Runs when the grid first appears and when
+  // he moves to another day or view, never on a clock tick or a reload, so it cannot pull
+  // the hours out from under his thumb.
+  useLayoutEffect(() => {
+    const box = hours.current;
+    if (!loaded || !box) return;
+    const column = box.querySelector<HTMLElement>("[data-calendar-day]");
+    const lead = showsToday ? calendarOpenAt(nyWall(Date.now()).minutes, axis) : null;
+    if (!column || lead === null) {
+      box.scrollTop = 0;
+      return;
+    }
+    const gridTop =
+      column.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, gridTop + (lead - axis.start) * pixels - 8);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, showsToday, selectedDay, selectedMode]);
+  // Whether the top of the hours box, where unbooked requests sit, has been scrolled away.
+  const [hoursScrolled, setHoursScrolled] = useState(false);
+  const unbooked = days.reduce((n, d) => n + requestsForDay(requests ?? [], d).length, 0);
   const anyUnbooked = days.some((d) => requestsForDay(requests ?? [], d).length > 0);
   const label = calendarHeading(selectedDay, selectedMode, today);
   const columns = { gridTemplateColumns: `34px repeat(${days.length}, minmax(0,1fr))` };
@@ -201,6 +225,27 @@ export function CalendarView({
             >
               Week
             </button>
+            {/* Always in sight, and in this row so it costs the hours no height. The requests
+                themselves sit at the top of the hours, under their day; once the hours have
+                moved on, this becomes the way back to them. */}
+            {loaded &&
+              (anyUnbooked && hoursScrolled ? (
+                <button
+                  type="button"
+                  data-calendar-unbooked
+                  className="min-h-12 min-w-0 flex-1 px-1 text-left text-xs leading-tight font-semibold text-app-muted underline underline-offset-4"
+                  onClick={() => hours.current?.scrollTo({ top: 0 })}
+                >
+                  Not booked: {unbooked}. Show
+                </button>
+              ) : (
+                <p
+                  data-calendar-unbooked
+                  className="flex min-h-12 min-w-0 flex-1 items-center px-1 text-xs leading-tight font-semibold text-app-muted"
+                >
+                  Not booked: {anyUnbooked ? unbooked : `none this ${unit}`}
+                </p>
+              ))}
             {/* Only while it would move him. Last in the row, so nothing shifts when it comes and goes. */}
             {jump && (
               <button
@@ -236,12 +281,8 @@ export function CalendarView({
         )}
         {status === "success" && jobs && requests && (
           <div>
-            {/* Held at the top while the hours scroll under it: seven unnamed columns mean nothing. -top-4 cancels the scroller's own top padding so nothing shows above it. */}
-            <div
-              data-calendar-days
-              className="sticky -top-4 z-10 grid gap-px bg-app-bg"
-              style={columns}
-            >
+            {/* Outside the hours box, so the day names stay put while the hours move under them. */}
+            <div data-calendar-days className="grid gap-px bg-app-bg" style={columns}>
               <div />
               {days.map((day) =>
                 selectedMode === "week" ? (
@@ -266,161 +307,168 @@ export function CalendarView({
                 ),
               )}
             </div>
-            <div className="grid gap-px" style={columns}>
-              {/* Its own line across the top: the gutter is too narrow for words he can read. */}
-              <p
-                data-calendar-unbooked
-                className="col-span-full pt-2 text-xs font-semibold text-app-muted"
-              >
-                Not booked{anyUnbooked ? "" : `: none this ${unit}`}
-              </p>
-              {anyUnbooked && <span aria-hidden />}
-              {anyUnbooked &&
-                days.map((day) => (
-                  <div
-                    key={day}
-                    className="min-w-0 border-b border-app-line pb-3 pt-1"
-                    aria-label={`Requests for ${day}`}
-                  >
-                    {requestsForDay(requests, day).map((r) => (
-                      <button
-                        key={r.id}
-                        data-calendar-request={r.id}
-                        onClick={() => setDetail({ r, pending: true })}
-                        className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
-                        aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
-                      >
-                        <span className="font-bold text-app-muted">
-                          {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
-                        </span>
-                        <span>{timeOfDay(Date.parse(r.startTime))}</span>
-                        <span className="w-full truncate">{r.name.split(" ")[0]}</span>
-                      </button>
-                    ))}
-                    {requestsForDay(requests, day).length === 0 && (
-                      <span className="block text-center text-app-muted">—</span>
-                    )}
-                  </div>
-                ))}
-              <div className="relative" style={{ height }} aria-hidden>
-                {ticks.map((t) => (
-                  <span
-                    key={t}
-                    className="absolute -translate-y-1.5 text-[11px] text-app-muted"
-                    style={{ top: (t - axis.start) * pixels }}
-                  >
-                    {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
-                  </span>
-                ))}
-              </div>
-              {days.map((day) => {
-                const segments = segmentsForDay(jobs, day);
-                const close = closingMinutes(day) ?? 1440;
-                return (
-                  <div
-                    key={day}
-                    data-calendar-day={day}
-                    className={`relative min-w-0 border-l border-app-line ${day === today ? "bg-app-text/5" : "bg-app-surface/30"}`}
-                    style={{ height }}
-                  >
-                    {ticks.map((t) => (
-                      <div
-                        key={t}
-                        className="absolute w-full border-t border-app-line"
-                        style={{ top: (t - axis.start) * pixels }}
-                      />
-                    ))}
-                    {close < axis.end && (
-                      <div
-                        className="absolute inset-x-0 bg-app-text/5 text-center text-[10px] text-app-muted"
-                        style={{
-                          top: (close - axis.start) * pixels,
-                          height: (axis.end - close) * pixels,
-                        }}
-                      >
-                        Closed
-                      </div>
-                    )}
-                    {segments.map((s) => {
-                      const a = Math.max(axis.start, s.start),
-                        b = Math.min(axis.end, segmentDisplayEnd(day, s));
-                      if (b <= a) return null;
-                      return (
+            {/* The hours: their own scroller. overscroll-contain keeps a drag that reaches
+                either end from moving the page; the bar is hidden so the columns line up
+                with the day names above on every browser. */}
+            <div
+              ref={hours}
+              data-calendar-hours
+              data-inner-scroll
+              onScroll={(e) => {
+                const moved = e.currentTarget.scrollTop > 4;
+                setHoursScrolled((was) => (was === moved ? was : moved));
+              }}
+              className="overflow-y-auto overscroll-contain border-y border-app-line [scrollbar-width:none]"
+              style={{ height: hoursHeight ?? HOURS_MIN_PX }}
+            >
+              <div className="grid gap-px pt-2" style={columns}>
+                {anyUnbooked && <span aria-hidden />}
+                {anyUnbooked &&
+                  days.map((day) => (
+                    <div
+                      key={day}
+                      className="min-w-0 border-b border-app-line pb-3 pt-1"
+                      aria-label={`Requests for ${day}`}
+                    >
+                      {requestsForDay(requests, day).map((r) => (
                         <button
-                          key={s.job.id}
-                          data-calendar-job={s.job.id}
-                          className="absolute flex flex-col items-start justify-start overflow-clip rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
-                          style={{
-                            top: (a - axis.start) * pixels,
-                            height: (b - a) * pixels,
-                            left: `${(s.lane * 100) / s.lanes}%`,
-                            width: `${100 / s.lanes}%`,
-                          }}
-                          aria-label={`Booked: ${s.job.name}, ${s.job.vehicle ?? "Vehicle not given"}, ${s.job.service}, ${fmtSlot(s.job.startTime)} to ${fmtSlot(s.job.endTime)}`}
-                          onClick={() => setDetail({ r: s.job, pending: false })}
+                          key={r.id}
+                          data-calendar-request={r.id}
+                          onClick={() => setDetail({ r, pending: true })}
+                          className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
+                          aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
                         >
-                          {/* The words ride down with the screen, under the held day names, so a
-                              job he is in the middle of still says whose it is. */}
-                          <span
-                            className={`sticky block w-full min-w-0 ${selectedMode === "week" ? "top-8" : "top-5"}`}
-                          >
-                            <span
-                              className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
-                            >
-                              {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
-                            </span>
-                            <span
-                              className={`block ${selectedMode === "week" ? "text-[10px]" : "text-sm"}`}
-                            >
-                              {selectedMode === "week"
-                                ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
-                                : `${formatMinutes(a)} – ${formatMinutes(b)}`}
-                            </span>
-                            {selectedMode === "day" && (
-                              <>
-                                <span className="block text-sm">{s.job.service}</span>
-                                <span className="block text-xs text-app-muted">
-                                  {s.job.vehicle ?? "Vehicle not given"}
-                                </span>
-                              </>
-                            )}
+                          <span className="font-bold text-app-muted">
+                            {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
                           </span>
+                          <span>{timeOfDay(Date.parse(r.startTime))}</span>
+                          <span className="w-full truncate">{r.name.split(" ")[0]}</span>
                         </button>
-                      );
-                    })}
-                    {nowTop !== null &&
-                      showsToday &&
-                      (day === today ? (
+                      ))}
+                      {requestsForDay(requests, day).length === 0 && (
+                        <span className="block text-center text-app-muted">—</span>
+                      )}
+                    </div>
+                  ))}
+                <div className="relative" style={{ height }} aria-hidden>
+                  {ticks.map((t) => (
+                    <span
+                      key={t}
+                      className="absolute -translate-y-1.5 text-[11px] text-app-muted"
+                      style={{ top: (t - axis.start) * pixels }}
+                    >
+                      {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
+                    </span>
+                  ))}
+                </div>
+                {days.map((day) => {
+                  const segments = segmentsForDay(jobs, day);
+                  const close = closingMinutes(day) ?? 1440;
+                  return (
+                    <div
+                      key={day}
+                      data-calendar-day={day}
+                      className={`relative min-w-0 border-l border-app-line ${day === today ? "bg-app-text/5" : "bg-app-surface/30"}`}
+                      style={{ height }}
+                    >
+                      {ticks.map((t) => (
                         <div
-                          data-calendar-now
-                          className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-px bg-app-red"
-                          style={{ top: nowTop }}
-                        >
-                          <span className="absolute -top-[3px] -left-1 h-2 w-2 rounded-full bg-app-red" />
-                          <span className="sr-only">Now, {formatMinutes(wall.minutes)}</span>
-                        </div>
-                      ) : (
-                        <div
-                          aria-hidden
-                          className="pointer-events-none absolute inset-x-0 z-[5] border-t border-app-red/40"
-                          style={{ top: nowTop }}
+                          key={t}
+                          className="absolute w-full border-t border-app-line"
+                          style={{ top: (t - axis.start) * pixels }}
                         />
                       ))}
-                    {!segments.length && (
-                      <span className="absolute inset-x-0 top-8 text-center text-[10px] text-app-muted">
-                        No jobs
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+                      {close < axis.end && (
+                        <div
+                          className="absolute inset-x-0 bg-app-text/5 text-center text-[10px] text-app-muted"
+                          style={{
+                            top: (close - axis.start) * pixels,
+                            height: (axis.end - close) * pixels,
+                          }}
+                        >
+                          Closed
+                        </div>
+                      )}
+                      {segments.map((s) => {
+                        const a = Math.max(axis.start, s.start),
+                          b = Math.min(axis.end, segmentDisplayEnd(day, s));
+                        if (b <= a) return null;
+                        return (
+                          <button
+                            key={s.job.id}
+                            data-calendar-job={s.job.id}
+                            className="absolute flex flex-col items-start justify-start overflow-clip rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
+                            style={{
+                              top: (a - axis.start) * pixels,
+                              height: (b - a) * pixels,
+                              left: `${(s.lane * 100) / s.lanes}%`,
+                              width: `${100 / s.lanes}%`,
+                            }}
+                            aria-label={`Booked: ${s.job.name}, ${s.job.vehicle ?? "Vehicle not given"}, ${s.job.service}, ${fmtSlot(s.job.startTime)} to ${fmtSlot(s.job.endTime)}`}
+                            onClick={() => setDetail({ r: s.job, pending: false })}
+                          >
+                            {/* The words ride down with the hours, so a
+                              job he is in the middle of still says whose it is. */}
+                            <span className="sticky top-1 block w-full min-w-0">
+                              <span
+                                className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
+                              >
+                                {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
+                              </span>
+                              <span
+                                className={`block ${selectedMode === "week" ? "text-[10px]" : "text-sm"}`}
+                              >
+                                {selectedMode === "week"
+                                  ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
+                                  : `${formatMinutes(a)} – ${formatMinutes(b)}`}
+                              </span>
+                              {selectedMode === "day" && (
+                                <>
+                                  <span className="block text-sm">{s.job.service}</span>
+                                  <span className="block text-xs text-app-muted">
+                                    {s.job.vehicle ?? "Vehicle not given"}
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {nowTop !== null &&
+                        showsToday &&
+                        (day === today ? (
+                          <div
+                            data-calendar-now
+                            className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-px bg-app-red"
+                            style={{ top: nowTop }}
+                          >
+                            <span className="absolute -top-[3px] -left-1 h-2 w-2 rounded-full bg-app-red" />
+                            <span className="sr-only">Now, {formatMinutes(wall.minutes)}</span>
+                          </div>
+                        ) : (
+                          <div
+                            aria-hidden
+                            className="pointer-events-none absolute inset-x-0 z-[5] border-t border-app-red/40"
+                            style={{ top: nowTop }}
+                          />
+                        ))}
+                      {/* Rides down with the hours, so an empty day says so wherever he is in it. */}
+                      {!segments.length && (
+                        <span
+                          data-calendar-empty
+                          className={`pointer-events-none sticky top-2 block px-1 pt-2 text-center text-app-muted ${selectedMode === "day" ? "text-sm" : "text-[10px]"}`}
+                        >
+                          {selectedMode === "day" ? "No confirmed jobs on this day." : "No jobs"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <p data-calendar-key-foot className="py-3 text-xs text-app-muted">
+                {KEY_TEXT}
+              </p>
             </div>
-            {selectedMode === "day" && jobs.length === 0 && (
-              <p className="mt-3 text-app-muted">No confirmed jobs in this week.</p>
-            )}
-            <p data-calendar-key-foot className="mt-3 text-xs text-app-muted">
-              {KEY_TEXT}
-            </p>
           </div>
         )}
         {detail && (

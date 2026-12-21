@@ -198,8 +198,25 @@ test("nothing above the grid says a thing twice, and the day names stay in sight
   expect(src).toContain("<PullToRefresh");
   expect(src).not.toMatch(/>\s*Refresh\s*</);
   expect(src).not.toContain("disabled:opacity");
-  // The day names are held while the hours scroll.
-  expect(src).toMatch(/data-calendar-days\s+className="sticky -top-4/);
+  // The hours are their own scroller, so the page stays at its top; the day names sit
+  // outside it, directly above, and so stay put while the hours move.
+  const names = src.indexOf("data-calendar-days");
+  const box = src.indexOf("data-calendar-hours");
+  expect(names).toBeGreaterThan(0);
+  expect(box).toBeGreaterThan(names);
+  expect(src.slice(box, box + 600)).toContain("overflow-y-auto");
+  expect(src.slice(box, box + 600)).toContain("overscroll-contain");
+  // Opening at the current time moves the hours, never the page.
+  expect(src).toContain("box.scrollTop =");
+  expect(src).not.toMatch(/scroller\.scrollTop\s*=|page\.scrollTop\s*=/);
+  // A drag inside the hours while they are scrolled down is not a pull to refresh.
+  expect(src.slice(box - 200, box + 200)).toContain("data-inner-scroll");
+  expect(
+    readFileSync(new URL("../src/components/owner/PullToRefresh.tsx", import.meta.url), "utf8"),
+  ).toContain('closest("[data-inner-scroll]")');
+  // Day view speaks about the day.
+  expect(src).toContain("No confirmed jobs on this day.");
+  expect(src).not.toContain("jobs in this week");
   // What the blocks mean sits above the grid only until he says he has it.
   expect(src).toContain("{!keySeen && (");
 });

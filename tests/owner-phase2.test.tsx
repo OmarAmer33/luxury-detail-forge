@@ -297,5 +297,8 @@ test("the sign-in screen shows the install note above the email box, and never o
 test("no calendar type is under 10px, and the unbooked label is a full line", () => {
   const src = readFileSync("src/components/owner/CalendarView.tsx", "utf8");
   expect(src).not.toMatch(/text-\[[0-9]px\]/);
-  expect(src).toMatch(/data-calendar-unbooked\s+className="col-span-full pt-2 text-xs/);
+  // Outside the narrow hour gutter, beside Day and Week, at 12px.
+  const lines = [...src.matchAll(/data-calendar-unbooked\s+className="([^"]*)/g)];
+  expect(lines).toHaveLength(2);
+  for (const l of lines) expect(l[1]).toMatch(/text-xs .*font-semibold/);
 });
