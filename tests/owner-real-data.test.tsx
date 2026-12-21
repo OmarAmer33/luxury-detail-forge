@@ -308,6 +308,8 @@ describe("the shop's own records are not customers", () => {
       "19083410202",
       "201-452-9152",
       "+1 201 452 9152",
+      "908-875-8693",
+      "(908) 875 8693",
     ])
       expect({ phone, ours: notCustomer({ name: "Jane Smith", phone }) }).toEqual({
         phone,

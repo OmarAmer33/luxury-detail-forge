@@ -25,6 +25,7 @@ export const NOT_CUSTOMERS = {
     "9082933934", // the shop phone
     "9083410202", // the shop's messaging number
     "2014529152", // the support test mobile
+    "9088758693", // the owner's own mobile (his own website bookings came from it)
   ],
   /** Email addresses, lower case. The shop's own and the agency's own. */
   emails: [

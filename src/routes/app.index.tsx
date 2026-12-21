@@ -25,7 +25,6 @@ import { ownerWaveBooks } from "@/lib/owner/wave.functions";
 import { appStartQuery } from "@/lib/owner/app-start";
 import { useWaitingCount } from "@/lib/owner/use-waiting";
 import { waitingLine } from "@/lib/owner/waiting";
-import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import { withVehiclesOnFile, type CustomerRef } from "@/lib/owner/customer";
 
 export const Route = createFileRoute("/app/")({
@@ -130,16 +129,6 @@ function TodayPage() {
     });
   return (
     <>
-      <TodayViewSwitch
-        calendar={search.view === "calendar"}
-        onChange={(calendar) =>
-          localNavigate({
-            replace: true,
-            resetScroll: false,
-            search: (previous) => ({ ...previous, view: calendar ? "calendar" : undefined }),
-          })
-        }
-      />
       {search.view === "calendar" ? (
         <CalendarView
           jobs={calendar.data?.jobs}

@@ -5,6 +5,7 @@ import {
   CALENDAR_MODE_KEY,
   calendarAxis,
   calendarDay,
+  jumpToNowLabel,
   requestsForDay,
   segmentDisplayEnd,
   segmentsForDay,
@@ -93,6 +94,7 @@ export function CalendarView({
   const monday = workingMonday(date),
     sunday = addDays(monday, 6);
   const today = nyWall(clock).date;
+  const jump = jumpToNowLabel(selectedDay, selectedMode, today);
   const axis = calendarAxis(jobs ?? [], days);
   const pixels = 96 / 60; // 30-minute jobs remain 48px; every duration has the same scale.
   const height = (axis.end - axis.start) * pixels;
@@ -130,24 +132,31 @@ export function CalendarView({
         <div className="flex flex-wrap gap-2">
           <button
             className={control}
-            aria-pressed={selectedMode === "week"}
-            onClick={() => change(date, "week")}
-          >
-            Week
-          </button>
-          <button
-            className={control}
             aria-pressed={selectedMode === "day"}
             onClick={() => change(selectedDay, "day")}
           >
             Day
           </button>
-          <button className={control} onClick={() => change(today, selectedMode)}>
-            {selectedMode === "week" ? "This week" : "Today"}
+          <button
+            className={control}
+            aria-pressed={selectedMode === "week"}
+            onClick={() => change(date, "week")}
+          >
+            Week
           </button>
           <button className={control} disabled={offline} onClick={onRefresh}>
             Refresh
           </button>
+          {/* Only while it would move him. Last in the row, so nothing shifts when it comes and goes. */}
+          {jump && (
+            <button
+              data-calendar-jump
+              className={`${control} ml-auto`}
+              onClick={() => change(today, selectedMode)}
+            >
+              {jump}
+            </button>
+          )}
         </div>
         <p className="text-sm text-app-muted">
           {fetchedAt ? `Updated ${timeOfDay(fetchedAt)}` : "Loading appointments…"} · Shop time

@@ -110,3 +110,13 @@ export function calendarAxis(jobs: OwnerRequest[], days: string[]): { start: num
     end: Math.max(990, ...bounds.map((s) => s.end)),
   };
 }
+
+/**
+ * The jump-back button's words, or null when he is already there: on Day when
+ * the day shown is today, on Week when the week shown holds today. A button
+ * that would not move him is never drawn.
+ */
+export function jumpToNowLabel(date: string, mode: CalendarMode, today: string): string | null {
+  if (mode === "day") return date === today ? null : "Today";
+  return workingMonday(date) === workingMonday(today) ? null : "This week";
+}

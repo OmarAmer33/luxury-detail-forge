@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   calendarAxis,
   calendarDay,
   calendarMissingItems,
+  jumpToNowLabel,
   requestsForDay,
   segmentDisplayEnd,
   segmentsForDay,
@@ -146,4 +148,29 @@ test("Money's job count reads only confirmed jobs, asks only for its own window,
   const found = await listBookedStarts(crm, from, to);
   expect(found.map((j) => j.id)).toEqual(["done", "booked"]);
   expect(range).toEqual([from, to]);
+});
+
+test("the jump-back button exists only when it would move him", () => {
+  // Monday 21 Dec 2026 is today; that week runs to Sunday 27 Dec.
+  const today = "2026-12-21";
+  expect(jumpToNowLabel(today, "day", today)).toBeNull();
+  expect(jumpToNowLabel("2026-12-22", "day", today)).toBe("Today");
+  expect(jumpToNowLabel("2026-12-14", "day", today)).toBe("Today");
+  for (const sameWeek of [today, "2026-12-24", "2026-12-27"])
+    expect(jumpToNowLabel(sameWeek, "week", today)).toBeNull();
+  expect(jumpToNowLabel("2026-12-20", "week", today)).toBe("This week");
+  expect(jumpToNowLabel("2026-12-28", "week", today)).toBe("This week");
+});
+
+test("the calendar offers Day before Week and never draws the jump button unconditionally", () => {
+  const src = readFileSync(
+    new URL("../src/components/owner/CalendarView.tsx", import.meta.url),
+    "utf8",
+  );
+  const day = src.indexOf('onClick={() => change(selectedDay, "day")}');
+  const week = src.indexOf('onClick={() => change(date, "week")}');
+  expect(day).toBeGreaterThan(0);
+  expect(week).toBeGreaterThan(day);
+  expect(src).toContain("{jump && (");
+  expect(src).not.toContain('? "This week" : "Today"');
 });

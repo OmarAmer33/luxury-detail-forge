@@ -85,6 +85,7 @@ export function OfflineBanner({ lastFetched }: { lastFetched: number | null }) {
 /** Signed-in shell. In demo mode the tabs switch demo screens only. */
 export function AppChrome({
   children,
+  pinned,
   demo,
   lastFetched,
   waiting,
@@ -92,6 +93,11 @@ export function AppChrome({
   /** Everything waiting on him, across the three groups. Null: not known right now. */
   waiting: number | null;
   children: ReactNode;
+  /**
+   * A control that belongs to the screen but must never scroll with it (the
+   * Today / Calendar switch). Drawn under the strips, above the scrolling part.
+   */
+  pinned?: ReactNode;
   demo?: { screen: DemoScreen; onScreen: (s: DemoScreen) => void };
   lastFetched?: number | null;
 }) {
@@ -127,6 +133,15 @@ export function AppChrome({
       element.removeEventListener("scroll", onScroll);
     };
   }, [scrollKey, activeTab]);
+
+  // The list and the calendar are different pages of the same tab: a place
+  // kept from one means nothing in the other, so the other opens at its top.
+  const shownView = useRef(calendar);
+  useLayoutEffect(() => {
+    if (shownView.current === calendar) return;
+    shownView.current = calendar;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [calendar]);
 
   useEffect(() => {
     if (activeTab) saveOwnerTabSearch(activeTab, location.search);
@@ -190,6 +205,11 @@ export function AppChrome({
             ? `Online${cacheFetched ? ` · loaded ${timeOfDay(cacheFetched)}` : " · pull to refresh"}`
             : `Offline — changes paused${shownFetched ? ` · loaded ${timeOfDay(shownFetched)}` : ""}`}
       </div>
+      {pinned && (
+        <div data-owner-pinned className="shrink-0 px-4 pt-3">
+          {pinned}
+        </div>
+      )}
       <div
         ref={scrollRef}
         data-owner-scroll

@@ -22,3 +22,5 @@
 - A line stating a fact about a car renders only once the fact is known: nothing while the records that carry cars are loading (vehiclesKnown), and nothing on a card that came from Wave unless a car was matched.
 - A way of paying with no Wave account says so on its button and under it (accountUnsetNote); no default account is ever assumed.
 - Gone-by requests are called "Missed" everywhere he reads it (card, filter, heading); "elapsed" is a code word only.
+- The Today / Calendar switch is part of the frame (AppChrome `pinned`, drawn by the layout for the Today tab and by the demo), never inside the scrolling part: there it could rest half under the strip above it. Changing between the list and the calendar opens the other at its top; Day and Week keep the place.
+- Calendar controls read Day, Week, Refresh; the jump-back button ("Today" / "This week") is drawn only when jumpToNowLabel says it would move him, last in the row so nothing shifts. Never a disabled or do-nothing control. No month grid.

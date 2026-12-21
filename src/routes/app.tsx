@@ -1,8 +1,15 @@
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppChrome } from "@/components/owner/AppChrome";
+import { TodayViewSwitch } from "@/components/owner/TodayViewSwitch";
 import { CrmLinkNotice } from "@/components/owner/CrmLinkNotice";
 import { ownerCrmLink } from "@/lib/owner/crm-link.functions";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
@@ -53,7 +60,26 @@ export const Route = createFileRoute("/app")({
   component: AppLayout,
 });
 
+/** Today's list / calendar switch, held in the frame so it never scrolls with either. */
+function TodaySwitch() {
+  const calendar = useRouterState({ select: (s) => s.location.search["view"] === "calendar" });
+  const navigate = useNavigate({ from: "/app/" });
+  return (
+    <TodayViewSwitch
+      calendar={calendar}
+      onChange={(next) =>
+        navigate({
+          replace: true,
+          resetScroll: false,
+          search: (previous) => ({ ...previous, view: next ? ("calendar" as const) : undefined }),
+        })
+      }
+    />
+  );
+}
+
 function AppLayout() {
+  const onToday = useRouterState({ select: (s) => /^\/app\/?$/.test(s.location.pathname) });
   // Asked of the server each time the app opens, so the notice is only ever
   // shown while it is true and goes the moment the connection is there.
   const check = useServerFn(ownerCrmLink);
@@ -62,7 +88,7 @@ function AppLayout() {
   const waiting = useWaitingCount();
   return (
     <AttentionProvider>
-      <AppChrome waiting={waiting.total}>
+      <AppChrome waiting={waiting.total} pinned={onToday ? <TodaySwitch /> : undefined}>
         <CrmLinkNotice connected={link.data?.connected} />
         <Outlet />
       </AppChrome>
