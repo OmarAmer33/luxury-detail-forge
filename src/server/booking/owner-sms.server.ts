@@ -2,6 +2,7 @@
 // phone, never to a customer, and is used only by the booking endpoint after
 // the booking is saved. It never throws: every outcome is returned as a result.
 // The text itself leaves through the send gate (send-gate.server.ts).
+import { notCustomer } from "@/lib/owner/not-customers";
 import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
 
 /** The shop's messaging number the text is sent from. */
@@ -18,7 +19,14 @@ export function ownerSmsEnabled(
   return LIVE_HOSTS.has(host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, ""));
 }
 
-type Booking = { name: string; vehicle: string; service: string; date: string; time: string };
+type Booking = {
+  phone?: string;
+  name: string;
+  vehicle: string;
+  service: string;
+  date: string;
+  time: string;
+};
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -71,6 +79,7 @@ export async function sendOwnerBookingSms(
   try {
     // Checked first, before any network call.
     if (!ownerSmsEnabled(cfg.flag, cfg.host)) return { sent: false, failure: "switched off" };
+    if (notCustomer(d)) return { sent: false, failure: "held back: not a customer" };
     if (!cfg.token) return { sent: false, failure: "messaging token not configured" };
     if (!cfg.contactId) return { sent: false, failure: "shop contact not configured" };
     // Exactly one attempt; never retried, so the shop never gets it twice.

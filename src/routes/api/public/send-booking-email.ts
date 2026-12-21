@@ -9,6 +9,7 @@ import {
   shopIso,
   slotMinutes,
 } from "@/lib/booking-rules";
+import { notCustomer } from "@/lib/owner/not-customers";
 import { isClosedDate } from "@/lib/closed-dates";
 
 const schema = z
@@ -533,6 +534,7 @@ export const Route = createFileRoute("/api/public/send-booking-email")({
         });
 
         try {
+          if (notCustomer(d)) throw new Error("held back: not a customer");
           const apiKey = process.env.RESEND_API_KEY;
           if (!apiKey) throw new Error("Email service not configured");
 

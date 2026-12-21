@@ -67,7 +67,7 @@ const originalEmailKey = process.env.RESEND_API_KEY;
 const originalCrmKey = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
 const logs = spyOn(console, "error").mockImplementation(() => {});
 const payload = {
-  name: "Offline Test",
+  name: "Jamie Example",
   phone: "2025550100",
   email: "offline@example.com",
   vehicle: "Test vehicle",
@@ -405,7 +405,7 @@ describe("text to the shop on every booking (offline)", () => {
       fromNumber: "+19083410202",
     });
     const message = String(smsBodies[0]?.["message"]);
-    for (const part of ["Offline Test", "Test vehicle", "Full Detail", "Nov 2", "11:00 AM"])
+    for (const part of ["Jamie Example", "Test vehicle", "Full Detail", "Nov 2", "11:00 AM"])
       expect(message).toContain(part);
     expect(message).toMatch(/confirm or decline/i);
     expect(message).not.toMatch(/stop|unsubscribe|opt.?out|top elite/i);
@@ -622,7 +622,7 @@ describe("booking-received text to the customer (offline)", () => {
     expect(sent).toMatchObject({ type: "SMS", fromNumber: "+19083410202" });
     const body = String(sent["message"]);
     expect(body).toBe(
-      "Hi Offline, Top Elite Auto here. We got your request: Full Detail for your Test vehicle, Mon, Nov 2 at 11:00 AM. We'll confirm shortly. Need it sooner? Call (908) 293-3934.",
+      "Hi Jamie, Top Elite Auto here. We got your request: Full Detail for your Test vehicle, Mon, Nov 2 at 11:00 AM. We'll confirm shortly. Need it sooner? Call (908) 293-3934.",
     );
     expect(textRecords).toHaveLength(1);
     expect(textRecords[0]).toMatchObject({ kind: "received", body, status: "sending" });
@@ -729,3 +729,24 @@ describe("closed days at the endpoint", () => {
     expect(insert).toHaveBeenCalledTimes(1);
   });
 });
+
+for (const record of [
+  { name: "ZZ TEST - DELETE ME" },
+  { name: "Jamie Example", phone: "+1 201 452 9152" },
+]) {
+  test(`test booking ${JSON.stringify(record)} is saved but sends neither shop alert`, async () => {
+    setup();
+    smsOn();
+    const res = await run({ ...payload, ...record }, LIVE);
+    expect(await res.json()).toMatchObject({
+      success: true,
+      emailSent: false,
+      derrickSmsSent: false,
+    });
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(calls).not.toContain(SMS_URL);
+    expect(calls.some((u) => u.includes("resend.com"))).toBe(false);
+    expect(updates.at(-1)?.row["email_failure"]).toContain("held back: not a customer");
+    expect(updates.at(-1)?.row["owner_sms_failure"]).toContain("held back: not a customer");
+  });
+}

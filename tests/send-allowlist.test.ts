@@ -474,7 +474,7 @@ describe("every send path obeys the list", () => {
     token: "t",
   };
   const quoteReq = {
-    name: "Offline Test",
+    name: "Jamie Example",
     phone: "2025550100",
     email: "offline@example.com",
     vehicle: "2024 Test Truck",

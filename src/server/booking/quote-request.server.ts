@@ -1,3 +1,4 @@
+import { notCustomer } from "@/lib/owner/not-customers";
 // A request for a quote from the website: the services that cannot be put into
 // a time slot (two days or more, or no fixed length). It saves the lead, puts
 // the customer in the CRM and emails the shop. It never creates an
@@ -135,6 +136,7 @@ async function emailShop(
   deps: QuoteRequestDeps,
   ref: string,
 ): Promise<{ ok: boolean; failure: string | null }> {
+  if (notCustomer(d)) return { ok: false, failure: "email held back: not a customer" };
   if (!deps.emailKey) return { ok: false, failure: "Email service not configured" };
   const rows: [string, string][] = [
     ["Name", d.name],

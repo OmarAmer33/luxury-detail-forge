@@ -95,7 +95,7 @@ describe("the website's quote request", () => {
       request: new Request("https://topeliteauto.com/api/public/request-quote", {
         method: "POST",
         body: JSON.stringify({
-          name: "Test Person",
+          name: "Jamie Example",
           phone: "(555) 010-0000",
           email: "test@example.com",
           vehicle: "2020 Test Car",

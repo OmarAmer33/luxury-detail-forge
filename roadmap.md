@@ -134,7 +134,7 @@
 - [x] Replace a sent quote with a new one carrying a replacement note; never edit or delete the earlier one.
 - [x] Conversational wording and a persistent, once-only next-step rule tied to the actual underlying items.
 - [x] APPROVED is saved, not accepted; check each Wave line and its tax before emailing; usable first-name greeting and catalogue case.
-- [x] App's alert texts filter test records after enrichment and from Wave quotes.
+- [x] App reminders and both website shop text/email alerts use the shared not-customers filter. Test requests still save, with alerts held back.
 - [ ] Existing test alerts in the owner's messages came from appointment workflows. Those cannot be filtered by app code; waits on an explicitly approved workflow change, which this request forbids.
 - [x] Final offline suite, phone-width quote/link checks and four-tab checks passed; independent review clean. No live customer send, booking change or publish.
 - [ ] Whole-repository lint has existing failures in unchanged files; changed files have no lint errors. Kept outside this handover request.

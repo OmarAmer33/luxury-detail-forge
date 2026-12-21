@@ -107,7 +107,7 @@ function deps(over: Partial<QuoteRequestDeps> = {}) {
   return { d, calls, rows, outcomes };
 }
 const request = {
-  name: "Offline Test",
+  name: "Jamie Example",
   phone: "2025550100",
   email: "offline@example.com",
   vehicle: "2024 Test Truck",
@@ -343,7 +343,7 @@ describe("booking outcomes", () => {
   const row = (over: Partial<BookingOutcomeRow>): BookingOutcomeRow => ({
     id: "b1",
     created_at: "2026-12-14T12:00:00Z",
-    name: "Offline Test",
+    name: "Jamie Example",
     phone: "2025550100",
     vehicle: "Test car",
     service: "Full Detail",
@@ -391,3 +391,19 @@ describe("booking outcomes", () => {
     expect(bookingProblems([later], SINCE + 3_600_000, SINCE)).toHaveLength(1);
   });
 });
+
+for (const record of [
+  { name: "ZZ TEST - DELETE ME" },
+  { name: "Jamie Example", phone: "+1 201 452 9152" },
+]) {
+  test(`test quote request ${JSON.stringify(record)} is saved but sends no shop email`, async () => {
+    const { d, calls, rows, outcomes } = deps();
+    expect(await handleQuoteRequest({ ...request, ...record }, d)).toMatchObject({
+      saved: true,
+      emailSent: false,
+    });
+    expect(rows).toHaveLength(1);
+    expect(calls.some((c) => c.url.includes("resend.com"))).toBe(false);
+    expect(outcomes[0]?.["email_failure"]).toContain("held back: not a customer");
+  });
+}
