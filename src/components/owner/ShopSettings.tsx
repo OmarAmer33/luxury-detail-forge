@@ -188,17 +188,22 @@ export function ShopSettings({
             />
             Closed on this date every year
           </label>
-          <BigButton
-            disabled={locked || !date}
-            onClick={() => {
-              onAddClosed({ date, everyYear, reason: reason.trim() });
-              setDate("");
-              setReason("");
-              setEveryYear(false);
-            }}
-          >
-            Close this day
-          </BigButton>
+          {/* No day picked, nothing to close: the button appears with the day, not greyed before it. */}
+          {date ? (
+            <BigButton
+              disabled={locked}
+              onClick={() => {
+                onAddClosed({ date, everyYear, reason: reason.trim() });
+                setDate("");
+                setReason("");
+                setEveryYear(false);
+              }}
+            >
+              Close this day
+            </BigButton>
+          ) : (
+            <p className="text-base font-semibold">Pick a day above to close it.</p>
+          )}
           <p className="text-sm text-app-muted">
             Changes the website's booking form. Sends nothing to anyone.
           </p>

@@ -121,6 +121,20 @@ export function jumpToNowLabel(date: string, mode: CalendarMode, today: string):
   return workingMonday(date) === workingMonday(today) ? null : "This week";
 }
 
+/**
+ * Which minute to put at the top of the hours when the calendar opens on today:
+ * an hour before now, so he sees what he is in the middle of and what is next.
+ * Null while the day has barely started: the top of the page is already where he is.
+ * After closing it holds at the last hour rather than running off the grid.
+ */
+export function calendarOpenAt(
+  nowMinutes: number,
+  axis: { start: number; end: number },
+): number | null {
+  if (nowMinutes <= axis.start + 60) return null;
+  return Math.min(nowMinutes, axis.end) - 60;
+}
+
 /** Device flag: he has read what solid and dashed blocks mean. A view preference, never data. */
 export const CALENDAR_KEY_SEEN = "owner-calendar-key-seen-v1";
 

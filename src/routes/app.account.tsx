@@ -6,6 +6,7 @@ import { ownerPageHead } from "@/lib/owner/head";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShopSettings } from "@/components/owner/ShopSettings";
+import { PullToRefresh } from "@/components/owner/PullToRefresh";
 import { useOnline } from "@/lib/owner/use-online";
 import {
   ownerAddClosedDay,
@@ -55,28 +56,36 @@ function AccountPage() {
     await navigate({ to: "/app/login", replace: true });
   };
   return (
-    <AccountView
-      email={email}
-      busy={busy}
-      error={error}
-      onSignOut={() => void signOut()}
-      onHelp={() => void navigate({ to: "/app/welcome", search: { next: "/app/account" } })}
-      onInstall={() => void navigate({ to: "/app/install" })}
-      onSent={() => void navigate({ to: "/app/sent" })}
-    >
-      <ShopSettings
-        holds={settings.data?.holds ?? []}
-        closed={settings.data?.closed ?? []}
-        status={
-          settings.status === "pending" ? "loading" : settings.status === "error" ? "failed" : "ok"
-        }
-        offline={!online}
-        busy={change.isPending}
-        failed={change.isError ? "That change didn't save. Nothing was changed. Try again." : null}
-        onSetHold={(name, onHold) => change.mutate(() => setHold({ data: { name, onHold } }))}
-        onAddClosed={(day) => change.mutate(() => addClosed({ data: day }))}
-        onRemoveClosed={(date) => change.mutate(() => removeClosed({ data: { date } }))}
-      />
-    </AccountView>
+    <PullToRefresh onRefresh={() => (online ? settings.refetch() : undefined)}>
+      <AccountView
+        email={email}
+        busy={busy}
+        error={error}
+        onSignOut={() => void signOut()}
+        onHelp={() => void navigate({ to: "/app/welcome", search: { next: "/app/account" } })}
+        onInstall={() => void navigate({ to: "/app/install" })}
+        onSent={() => void navigate({ to: "/app/sent" })}
+      >
+        <ShopSettings
+          holds={settings.data?.holds ?? []}
+          closed={settings.data?.closed ?? []}
+          status={
+            settings.status === "pending"
+              ? "loading"
+              : settings.status === "error"
+                ? "failed"
+                : "ok"
+          }
+          offline={!online}
+          busy={change.isPending}
+          failed={
+            change.isError ? "That change didn't save. Nothing was changed. Try again." : null
+          }
+          onSetHold={(name, onHold) => change.mutate(() => setHold({ data: { name, onHold } }))}
+          onAddClosed={(day) => change.mutate(() => addClosed({ data: day }))}
+          onRemoveClosed={(date) => change.mutate(() => removeClosed({ data: { date } }))}
+        />
+      </AccountView>
+    </PullToRefresh>
   );
 }

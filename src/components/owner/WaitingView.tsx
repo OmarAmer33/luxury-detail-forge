@@ -461,14 +461,13 @@ export function WaitingView({
                         {formatAgo(draft.updatedAt, now)}
                       </p>
                     )}
-                    <BigButton
-                      className="mt-3"
-                      disabled={!builder.ready}
-                      onClick={() => builder.start(q)}
-                    >
-                      {draft ? "Continue the quote" : `Build a quote for ${calledAs(q.name)}`}
-                    </BigButton>
-                    <p className="mt-1 text-sm text-app-muted">
+                    {/* Drawn only once it can open the builder: never a grey button to wonder about. */}
+                    {builder.ready && (
+                      <BigButton className="mt-3" onClick={() => builder.start(q)}>
+                        {draft ? "Continue the quote" : `Build a quote for ${calledAs(q.name)}`}
+                      </BigButton>
+                    )}
+                    <p className={`text-sm text-app-muted ${builder.ready ? "mt-1" : "mt-3"}`}>
                       {builder.ready ? QUOTE_CAPTION : (builderNote ?? "Loading your price list…")}
                     </p>
                     {builder.ready && q.source === "website" && builderDeps?.onPutAway && (

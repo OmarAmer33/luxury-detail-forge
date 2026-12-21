@@ -369,8 +369,11 @@ describe("the Waiting screen", () => {
       loading.indexOf('id="waiting-price"'),
       loading.indexOf('id="waiting-reply"'),
     );
-    for (const b of price.match(build) ?? []) expect(b).toContain('disabled=""');
-    expect(price.match(build)?.length).toBeGreaterThan(0);
+    // Not greyed out: the button is not drawn at all until it can open the builder.
+    expect(price.match(build)).toBeNull();
+    // The rows are there and say why, so the missing button is not a missing list.
+    expect(price).toContain('data-waiting="price"');
+    expect(price).not.toContain('disabled=""');
   });
   test("a link to build a quote is not used up while the builder is still loading", () => {
     const src = readFileSync("src/components/owner/WaitingView.tsx", "utf8");

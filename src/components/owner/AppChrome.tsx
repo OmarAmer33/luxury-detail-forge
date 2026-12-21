@@ -128,6 +128,15 @@ export function AppChrome({
     };
   }, [scrollKey, activeTab]);
 
+  // The list and the calendar are different pages of the same tab: a place
+  // kept from one means nothing in the other, so the other opens at its top.
+  const shownView = useRef(calendar);
+  useLayoutEffect(() => {
+    if (shownView.current === calendar) return;
+    shownView.current = calendar;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [calendar]);
+
   useEffect(() => {
     if (activeTab) saveOwnerTabSearch(activeTab, location.search);
   }, [activeTab, location.search, location.searchStr]);

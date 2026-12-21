@@ -22,7 +22,10 @@ export function PullToRefresh({
   return (
     <div
       onTouchStart={(e) => {
-        startY.current = atTop(e.currentTarget) ? (e.touches[0]?.clientY ?? null) : null;
+        // A drag inside an open sheet is his, not a refresh: it must not reload under what he is doing.
+        const inSheet = (e.target as HTMLElement).closest('[role="dialog"]') !== null;
+        startY.current =
+          !inSheet && atTop(e.currentTarget) ? (e.touches[0]?.clientY ?? null) : null;
       }}
       onTouchMove={(e) => {
         if (startY.current === null || busy) return;

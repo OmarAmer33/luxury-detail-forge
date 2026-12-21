@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PullToRefresh } from "@/components/owner/PullToRefresh";
+import { useOnline } from "@/lib/owner/use-online";
 import { MoneyView } from "@/components/owner/MoneyView";
 import { QuotesOutView } from "@/components/owner/QuotesOutView";
 import { moneySummary } from "@/lib/owner/money";
@@ -22,7 +24,20 @@ export const Route = createFileRoute("/app/money")({
   component: MoneyPage,
 });
 
+/** Its failed states say "pull down": the pull has to be here for that to be true. */
 function MoneyPage() {
+  const client = useQueryClient();
+  const online = useOnline();
+  return (
+    <PullToRefresh
+      onRefresh={() => (online ? client.invalidateQueries({ queryKey: ["owner"] }) : undefined)}
+    >
+      <MoneyBody />
+    </PullToRefresh>
+  );
+}
+
+function MoneyBody() {
   const navigate = useNavigate();
   const found = Route.useSearch();
   const loadBooks = useServerFn(ownerWaveBooks);

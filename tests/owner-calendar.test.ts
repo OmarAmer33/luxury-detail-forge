@@ -4,6 +4,7 @@ import {
   calendarAxis,
   calendarDay,
   calendarHeading,
+  calendarOpenAt,
   calendarMissingItems,
   jumpToNowLabel,
   requestsForDay,
@@ -201,4 +202,28 @@ test("nothing above the grid says a thing twice, and the day names stay in sight
   expect(src).toMatch(/data-calendar-days\s+className="sticky -top-4/);
   // What the blocks mean sits above the grid only until he says he has it.
   expect(src).toContain("{!keySeen && (");
+});
+
+test("on today the hours open an hour before now; early in the day they open at the top; after closing they hold at the last hour", () => {
+  const axis = { start: 570, end: 990 };
+  expect(calendarOpenAt(15 * 60, axis)).toBe(14 * 60);
+  expect(calendarOpenAt(9 * 60 + 45, axis)).toBeNull();
+  expect(calendarOpenAt(10 * 60 + 30, axis)).toBeNull();
+  expect(calendarOpenAt(10 * 60 + 31, axis)).toBe(9 * 60 + 31);
+  expect(calendarOpenAt(19 * 60, axis)).toBe(990 - 60);
+  expect(calendarOpenAt(7 * 60, axis)).toBeNull();
+});
+
+test("arrows step a day in Day and a week in Week, the unbooked row is not called Ask, and now is marked", () => {
+  const src = readFileSync(
+    new URL("../src/components/owner/CalendarView.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toContain('const step = selectedMode === "day" ? 1 : 7;');
+  expect(src).toContain("aria-label={`Previous ${unit}`}");
+  expect(src).toContain("aria-label={`Next ${unit}`}");
+  expect(src).not.toMatch(/addDays\(date, -?7\)/);
+  expect(src).not.toMatch(/>\s*Ask\s*</);
+  expect(src).toContain("booked");
+  expect(src).toContain("data-calendar-now");
 });

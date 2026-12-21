@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OwnerRequest } from "@/lib/owner/types";
 import {
@@ -7,6 +7,7 @@ import {
   calendarAxis,
   calendarDay,
   calendarHeading,
+  calendarOpenAt,
   jumpToNowLabel,
   requestsForDay,
   segmentDisplayEnd,
@@ -113,11 +114,44 @@ export function CalendarView({
     onChange(calendarDay(day), next);
   };
   const days = selectedMode === "week" ? workingDays(date) : [selectedDay];
-  const today = nyWall(clock).date;
+  const wall = nyWall(clock);
+  const today = wall.date;
+  // Arrows step by what he is looking at: a day in Day, a week in Week.
+  const step = selectedMode === "day" ? 1 : 7;
+  const unit = selectedMode === "day" ? "day" : "week";
   const jump = jumpToNowLabel(selectedDay, selectedMode, today);
   const axis = calendarAxis(jobs ?? [], days);
   const pixels = 96 / 60; // 30-minute jobs remain 48px; every duration has the same scale.
   const height = (axis.end - axis.start) * pixels;
+  // The line at the current time, drawn only on today and only inside the hours shown.
+  const nowTop =
+    wall.minutes >= axis.start && wall.minutes <= axis.end
+      ? (wall.minutes - axis.start) * pixels
+      : null;
+  const showsToday = days.includes(today);
+  const loaded = status === "success" && !!jobs && !!allRequests;
+  const root = useRef<HTMLDivElement>(null);
+  // Showing today: open at the current time with an hour before it, under the held day
+  // names. Any other day is left where the page is (a change of view opens at the top).
+  // Runs when the grid first appears and when he moves to today, never on a clock tick
+  // or a reload, so it cannot pull the screen out from under his thumb.
+  useEffect(() => {
+    if (!loaded || !showsToday) return;
+    const frame = requestAnimationFrame(() => {
+      const column = root.current?.querySelector<HTMLElement>("[data-calendar-day]");
+      const names = root.current?.querySelector<HTMLElement>("[data-calendar-days]");
+      const scroller = column?.closest<HTMLElement>("[data-owner-scroll]");
+      const lead = calendarOpenAt(nyWall(Date.now()).minutes, axis);
+      if (!column || !names || !scroller || lead === null) return;
+      const gridTop =
+        column.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop;
+      scroller.scrollTop = Math.max(0, gridTop + (lead - axis.start) * pixels - names.offsetHeight);
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, showsToday, selectedDay, selectedMode]);
   const label = calendarHeading(selectedDay, selectedMode, today);
   const columns = { gridTemplateColumns: `28px repeat(${days.length}, minmax(0,1fr))` };
   const ticks = Array.from(
@@ -126,13 +160,13 @@ export function CalendarView({
   );
   return (
     <PullToRefresh fetchedAt={fetchedAt} onRefresh={() => (offline ? undefined : onRefresh())}>
-      <div className="mx-auto flex max-w-4xl flex-col gap-3">
+      <div ref={root} className="mx-auto flex max-w-4xl flex-col gap-3">
         <header className="flex flex-col gap-2">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
             <button
               className={control}
-              aria-label="Previous week"
-              onClick={() => change(addDays(date, -7), selectedMode)}
+              aria-label={`Previous ${unit}`}
+              onClick={() => change(addDays(selectedDay, -step), selectedMode)}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -145,8 +179,8 @@ export function CalendarView({
             </h1>
             <button
               className={control}
-              aria-label="Next week"
-              onClick={() => change(addDays(date, 7), selectedMode)}
+              aria-label={`Next ${unit}`}
+              onClick={() => change(addDays(selectedDay, step), selectedMode)}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -225,15 +259,17 @@ export function CalendarView({
                     key={day}
                     className={`flex min-h-8 min-w-0 items-center justify-center rounded-t-lg text-sm font-bold ${day === today ? "bg-app-text text-app-bg" : "bg-app-surface"}`}
                   >
-                    {dateLabel(day, { weekday: "short", day: "numeric" })}
+                    {dateLabel(day, { weekday: "short" })} {dateLabel(day, { day: "numeric" })}
                     {day === today ? " · Today" : ""}
                   </p>
                 ),
               )}
             </div>
             <div className="grid gap-px" style={columns}>
-              <span className="pt-2 text-[10px] text-app-muted" aria-hidden>
-                Ask
+              <span className="pt-2 text-[9px] leading-tight text-app-muted" aria-hidden>
+                Not
+                <br />
+                booked
               </span>
               {days.map((day) => (
                 <div
@@ -308,7 +344,7 @@ export function CalendarView({
                         <button
                           key={s.job.id}
                           data-calendar-job={s.job.id}
-                          className="absolute flex flex-col items-start justify-start overflow-hidden rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
+                          className="absolute flex flex-col items-start justify-start overflow-clip rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
                           style={{
                             top: (a - axis.start) * pixels,
                             height: (b - a) * pixels,
@@ -318,29 +354,53 @@ export function CalendarView({
                           aria-label={`Booked: ${s.job.name}, ${s.job.vehicle ?? "Vehicle not given"}, ${s.job.service}, ${fmtSlot(s.job.startTime)} to ${fmtSlot(s.job.endTime)}`}
                           onClick={() => setDetail({ r: s.job, pending: false })}
                         >
+                          {/* The words ride down with the screen, under the held day names, so a
+                              job he is in the middle of still says whose it is. */}
                           <span
-                            className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
+                            className={`sticky block w-full min-w-0 ${selectedMode === "week" ? "top-8" : "top-5"}`}
                           >
-                            {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
+                            <span
+                              className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
+                            >
+                              {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
+                            </span>
+                            <span
+                              className={`block ${selectedMode === "week" ? "text-[9px]" : "text-sm"}`}
+                            >
+                              {selectedMode === "week"
+                                ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
+                                : `${formatMinutes(a)} – ${formatMinutes(b)}`}
+                            </span>
+                            {selectedMode === "day" && (
+                              <>
+                                <span className="block text-sm">{s.job.service}</span>
+                                <span className="block text-xs text-app-muted">
+                                  {s.job.vehicle ?? "Vehicle not given"}
+                                </span>
+                              </>
+                            )}
                           </span>
-                          <span
-                            className={`block ${selectedMode === "week" ? "text-[9px]" : "text-sm"}`}
-                          >
-                            {selectedMode === "week"
-                              ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
-                              : `${formatMinutes(a)} – ${formatMinutes(b)}`}
-                          </span>
-                          {selectedMode === "day" && (
-                            <>
-                              <span className="block text-sm">{s.job.service}</span>
-                              <span className="block text-xs text-app-muted">
-                                {s.job.vehicle ?? "Vehicle not given"}
-                              </span>
-                            </>
-                          )}
                         </button>
                       );
                     })}
+                    {nowTop !== null &&
+                      showsToday &&
+                      (day === today ? (
+                        <div
+                          data-calendar-now
+                          className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-px bg-app-red"
+                          style={{ top: nowTop }}
+                        >
+                          <span className="absolute -top-[3px] -left-1 h-2 w-2 rounded-full bg-app-red" />
+                          <span className="sr-only">Now, {formatMinutes(wall.minutes)}</span>
+                        </div>
+                      ) : (
+                        <div
+                          aria-hidden
+                          className="pointer-events-none absolute inset-x-0 z-[5] border-t border-app-red/40"
+                          style={{ top: nowTop }}
+                        />
+                      ))}
                     {!segments.length && (
                       <span className="absolute inset-x-0 top-8 text-center text-[10px] text-app-muted">
                         No jobs
