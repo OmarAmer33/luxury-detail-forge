@@ -33,6 +33,7 @@ import { CATALOG_SNAPSHOT } from "../src/lib/owner/quotes-catalog";
 import type { MapRow } from "../src/lib/owner/quotes";
 import type { OwnerRequest } from "../src/lib/owner/types";
 import { ASSISTANT_STARTERS, AssistantView } from "../src/components/owner/AssistantView";
+import { askSendingLine } from "../src/lib/owner/ask-opening";
 import { OWNER_TAB_PATHS, ownerLocationTitle, ownerTabForPath } from "../src/lib/owner/navigation";
 import {
   MAP,
@@ -715,11 +716,44 @@ describe("wording he reads", () => {
 
   test("the empty screen says what it does and what waits for his yes", () => {
     const text = words(view());
-    expect(text).toContain("Anything to do with a customer's appointment waits for your yes.");
-    expect(text).toContain("written down and passed on");
+    expect(text).toContain("Anything that goes to a customer waits for your yes.");
+    for (const can of [
+      "build the quote",
+      "log a call",
+      "confirm or move a booking",
+      "text a customer back",
+      "where things stand",
+    ])
+      expect(text).toContain(can);
     for (const q of ASSISTANT_STARTERS) expect(text).toContain(q);
     expect(BANNED.test(text)).toBe(false);
     expect(NAMES.test(text)).toBe(false);
+  });
+
+  test("the opening says only what the switches allow, and the test list outranks them", () => {
+    const on = { quotes: true, replies: true, testList: false };
+    // Still being read: no claim either way.
+    expect(askSendingLine(null)).toBeNull();
+    expect(askSendingLine({ ...on, testList: true })).toContain(
+      "nothing I send reaches a real customer yet",
+    );
+    expect(askSendingLine({ quotes: false, replies: false, testList: true })).toContain(
+      "nothing I send reaches a real customer yet",
+    );
+    expect(askSendingLine({ ...on, quotes: false })).toContain("it won't go");
+    expect(askSendingLine({ ...on, replies: false })).toContain("a text won't go");
+    expect(askSendingLine({ quotes: false, replies: false, testList: false })).toContain(
+      "neither will go",
+    );
+    expect(askSendingLine("unread")).toContain("couldn't check");
+    // Only with everything on does it say a quote or text goes.
+    expect(askSendingLine(on)).toBe(
+      "Quotes go by email and texts go to the customer's phone, once you say yes.",
+    );
+    const shown = words(view({ sending: { ...on, testList: true } }));
+    expect(shown).toContain("Test mode is on");
+    expect(NAMES.test(shown)).toBe(false);
+    expect(BANNED.test(shown)).toBe(false);
   });
 
   test("a conversation shows both sides in order and hides the starters", () => {

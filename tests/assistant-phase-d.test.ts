@@ -460,6 +460,42 @@ describe("his price list is never replaced without him choosing", () => {
     expect(none.store.questions).toEqual([]);
   });
 
+  test("an item marked do-not-use is never offered, never picked, and never quoted when it is all there is", async () => {
+    const live = product("p-ws", "Window Tint — Windshield (Standard)", "160");
+    const dup = {
+      ...product("p-ws-dup", "Window Tint — Windshield (Standard) [do not use — duplicate]", "160"),
+      doNotUse: true as const,
+    };
+    const quote = async (list: Record<string, CatalogProduct>, service: string) => {
+      const store = memory();
+      const r = await ask("quote Maria a windshield tint", {
+        model: scripted(
+          quoteCall({ lines: [{ service, price: null, use: null }], discount: null }),
+          say("Can't."),
+        ).model,
+        store,
+        sends: fakeSends(),
+        reads: reads({ priceList: async () => list }),
+      });
+      return { r, store };
+    };
+    // Both on the list: only the live one is picked, with no question about which.
+    const both = await quote({ "p-ws": live, "p-ws-dup": dup }, "windshield standard tint");
+    expect(both.r.asked).toBe(true);
+    expect(both.r.text).toContain("Window Tint — Windshield (Standard): $160.00");
+    expect(both.r.text).not.toContain("do not use");
+    // Several live matches: the do-not-use one is not among the choices.
+    const many = await quote({ ...LIST, "p-ws-dup": dup }, "window tint");
+    expect(many.store.calls[0]?.error).toContain("More than one item");
+    expect(many.store.calls[0]?.error).not.toContain("do not use");
+    // The only match is the do-not-use item: no line, no question, and the reason.
+    const only = await quote({ "p-ws-dup": dup }, "windshield standard tint");
+    expect(only.r.asked).toBe(false);
+    expect(only.store.questions).toEqual([]);
+    expect(only.store.calls[0]?.error).toContain("I can't price windshield standard tint");
+    expect(only.store.calls[0]?.error).toContain("marked do not use");
+  });
+
   test("a service on hold refuses, whatever price he gives for it", async () => {
     const holds = async () => [
       {
@@ -528,6 +564,7 @@ const sent = (id: string, customer: string, over: Partial<SentQuote> = {}): Sent
 const books = (quotes: SentQuote[]) => async () => ({
   quotes,
   payments: [],
+  testQuotes: [],
   moneyNotes: [],
   quoteNotes: [],
 });

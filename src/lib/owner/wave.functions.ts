@@ -3,10 +3,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOwner } from "@/server/owner/guard.server";
 import { loadWaveBooks, loadWaveCatalog, waveReason } from "@/server/owner/wave.server";
 import type { WaveBooks } from "./wave-map";
-import { markReplaced, type CatalogProduct } from "./quotes";
+import { markReplaced, usableCatalog, type CatalogProduct } from "./quotes";
 
 export type OwnerBooks =
-  | ({ ok: true } & WaveBooks)
+  | ({ ok: true } & Omit<WaveBooks, "testQuotes">)
   /** `since` says how long Wave has been unreadable, when the record knows. */
   | { ok: false; reason: string; since?: string };
 
@@ -62,7 +62,9 @@ export const ownerWaveBooks = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<OwnerBooks> => {
     await assertOwner(context.supabase);
     try {
-      const books = await loadWaveBooks();
+      // Quotes written for our own test records never leave the server: they are
+      // in no list and no figure on any screen.
+      const { testQuotes: _ours, ...books } = await loadWaveBooks();
       return { ok: true, ...books, quotes: markReplaced(books.quotes, await replacedPairs()) };
     } catch (error) {
       return {
@@ -82,7 +84,8 @@ export const ownerWaveCatalog = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<OwnerCatalog> => {
     await assertOwner(context.supabase);
     try {
-      return { ok: true, products: await loadWaveCatalog() };
+      // An item marked do-not-use is never offered in the quote builder.
+      return { ok: true, products: usableCatalog(await loadWaveCatalog()) };
     } catch (error) {
       return { ok: false, reason: waveReason(error) };
     }

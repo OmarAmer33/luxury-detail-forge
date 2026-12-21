@@ -10,6 +10,7 @@ import {
   guessSize,
   splitServices,
   totals,
+  usableCatalog,
   type VehicleSize,
 } from "@/lib/owner/quotes";
 import { heldBy, holdLine } from "@/lib/owner/holds";
@@ -51,11 +52,13 @@ export const priceTool: LookTool<z.infer<typeof schema>> = {
     additionalProperties: false,
   },
   async run(args, ctx) {
-    const [map, holds, list] = await Promise.all([
+    const [map, holds, everything] = await Promise.all([
       ctx.reads.priceMap(),
       ctx.reads.holds(),
       ctx.reads.priceList(),
     ]);
+    // An item marked do-not-use prices nothing: its line reads "Price needed".
+    const list = usableCatalog(everything);
     const known = [...new Set(map.map((r) => r.service))].sort();
     // Only the spelling is matched to his list here; the price is the engine's.
     const service = splitServices(args.service)

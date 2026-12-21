@@ -242,7 +242,13 @@ export function fakeReads(
       ),
     people: async (name) =>
       PEOPLE.filter((p) => p.name.toLowerCase().includes(name.toLowerCase().split(" ")[0] ?? "")),
-    books: async () => ({ quotes: [], payments: [], moneyNotes: [], quoteNotes: [] }),
+    books: async () => ({
+      quotes: [],
+      testQuotes: [],
+      payments: [],
+      moneyNotes: [],
+      quoteNotes: [],
+    }),
     invoices: async () => [],
     jobs: async () => JOBS.map((j) => ({ ...j })),
     blocks: async () => [],

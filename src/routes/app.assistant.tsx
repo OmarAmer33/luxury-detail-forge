@@ -9,6 +9,7 @@ import {
   type AssistantThread,
 } from "@/lib/owner/assistant.functions";
 import { ownerHeadMeta } from "@/lib/owner/head";
+import { ownerSendingState } from "@/lib/owner/welcome.functions";
 import { useOnline } from "@/lib/owner/use-online";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 
@@ -45,6 +46,13 @@ function AssistantPage() {
   const load = useServerFn(ownerAssistantThread);
   const say = useServerFn(ownerAssistantSay);
   const thread = useQuery({ queryKey: THREAD_KEY, queryFn: () => load(), retry: 1 });
+  // What can really leave right now, so the opening never promises more.
+  const readSending = useServerFn(ownerSendingState);
+  const sending = useQuery({
+    queryKey: ["owner", "sending-state"],
+    queryFn: () => readSending(),
+    retry: 1,
+  });
   const [draft, setDraft] = useState("");
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -110,6 +118,17 @@ function AssistantPage() {
       failed={failed}
       online={online}
       remindersUnreadable={thread.data?.remindersUnreadable ?? false}
+      sending={
+        sending.status === "error"
+          ? "unread"
+          : sending.data
+            ? {
+                quotes: sending.data.quotes,
+                replies: sending.data.replies,
+                testList: sending.data.testList,
+              }
+            : null
+      }
       due={(thread.data?.due ?? [])
         .filter((r) => Date.parse(r.dueAt) <= now)
         .map((r) => ({

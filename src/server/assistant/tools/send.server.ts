@@ -49,6 +49,7 @@ import {
   chaseMessage,
   discountProblem,
   formatCents,
+  usableCatalog,
   isFinished,
   quoteHas,
   quoteLinkMessage,
@@ -68,7 +69,7 @@ import {
 import type { ServiceHold } from "@/lib/owner/holds";
 import type { PersonOnFile } from "../reads.server";
 import type { ConfirmTool, LookContext } from "../registry.server";
-import { pickOne, sameName } from "./who";
+import { nameMatches, pickOne, sameName } from "./who";
 
 /** One full stop at the end: a reason that already ends its sentence gets no second one. */
 export const stop = (why: string) => (/[.!?]\s*$/.test(why) ? why.trimEnd() : `${why.trimEnd()}.`);
@@ -214,7 +215,10 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
       if (args.text)
         throw new Error("A text about a quote uses the app's own wording. Leave text out.");
       if (link && !args.names) throw new Error("Ask him whose quote to text the link for.");
-      const all = (await ctx.reads.books()).quotes.filter((q) => isOpenQuote(q, ctx.now));
+      // With no name given, only customers' quotes are chased. A test record's
+      // quote is reached only by naming it.
+      const books = await ctx.reads.books();
+      const all = (args.names ? named(books) : books.quotes).filter((q) => isOpenQuote(q, ctx.now));
       // A link is only for a quote that has gone out by email: the text says it was emailed.
       const open = link ? all.filter((q) => wentOut(q, ctx.now)) : all;
       const targets: SentQuote[] = [];
@@ -392,10 +396,39 @@ type QuotePlan = {
   replaces?: QuoteReplaces;
 };
 
+/**
+ * Every quote a name he said may point at, our own test records' included.
+ * Only for a quote he names: nothing listed or counted unasked uses this.
+ */
+const named = (books: { quotes: SentQuote[]; testQuotes: SentQuote[] }): SentQuote[] => [
+  ...books.quotes,
+  ...books.testQuotes,
+];
+
 const few = (names: readonly string[]) =>
   names.length <= 8
     ? names.join("; ")
     : `${names.slice(0, 8).join("; ")}; and ${names.length - 8} more`;
+
+/**
+ * What he said, matched to his price list by name. An item marked do-not-use
+ * is never among the matches: not picked, not offered as a choice. When such
+ * items are all that match, they come back as `retired` so the answer can say
+ * why there is no price, and never as something to quote.
+ */
+export function matchListItem(
+  said: string,
+  everything: Record<string, CatalogProduct>,
+):
+  | { one: CatalogProduct }
+  | { many: CatalogProduct[] }
+  | { none: true }
+  | { retired: CatalogProduct[] } {
+  const pick = pickOne(said, Object.values(usableCatalog(everything)), (p) => p.name);
+  if (!("none" in pick)) return pick;
+  const retired = Object.values(everything).filter((p) => p.doNotUse && nameMatches(said, p.name));
+  return retired.length ? { retired } : pick;
+}
 
 /**
  * One line of the quote, from what he asked for. The product is always one on
@@ -407,8 +440,10 @@ function resolveLine(
   i: number,
   size: VehicleSize | null,
   map: MapRow[],
-  list: Record<string, CatalogProduct>,
+  everything: Record<string, CatalogProduct>,
 ): { line: QuoteLine; listCents: number | null } {
+  // An item marked do-not-use on his list is never picked and never offered.
+  const usable = usableCatalog(everything);
   const known = [...new Set(map.map((r) => r.service))];
   const service = known.find((k) => k.toLowerCase() === asked.service.toLowerCase());
   let product: CatalogProduct | undefined;
@@ -420,15 +455,24 @@ function resolveLine(
         `${service} is priced by the size of the vehicle. Ask him the size: car, SUV, or large SUV or truck. Nothing was sent.`,
       );
     const row = map.find((r) => r.service === service && r.size === size);
-    if (row?.pricing_mode === "auto" && row.wave_product_id) product = list[row.wave_product_id];
-    else offerOnly = true;
+    if (row?.pricing_mode === "auto" && row.wave_product_id) {
+      if (everything[row.wave_product_id]?.doNotUse)
+        throw new Error(
+          `I can't price ${service} for that size: the item it points at on your price list, "${everything[row.wave_product_id]?.name}", is marked do not use. Nothing was sent. It can be quoted once it points at an item that is in use.`,
+        );
+      product = usable[row.wave_product_id];
+    } else offerOnly = true;
   }
   if (!product) {
     const said = service ?? asked.service;
-    const pick = pickOne(said, Object.values(list), (p) => p.name);
+    const pick = matchListItem(said, everything);
     if ("many" in pick)
       throw new Error(
         `More than one item on his price list matches "${said}": ${few(pick.many.map((p) => p.name))}. Ask him which. Nothing was sent.`,
+      );
+    if ("retired" in pick)
+      throw new Error(
+        `I can't price ${said}: the only thing on your price list that matches is ${few(pick.retired.map((p) => `"${p.name}"`))}, which is marked do not use, so it can't go on a quote. Nothing was sent. Do not offer that item. It can be quoted once there is an item in use for it on your price list in Wave.`,
       );
     if ("none" in pick)
       throw new Error(
@@ -738,7 +782,7 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
     additionalProperties: false,
   },
   async preview(args, ctx) {
-    const out = (await ctx.reads.books()).quotes.filter((q) => wentOut(q, ctx.now));
+    const out = named(await ctx.reads.books()).filter((q) => wentOut(q, ctx.now));
     const wanted = args.replaces?.replace(/^#/, "") ?? null;
     const pick = pickOne(
       args.name,
@@ -833,7 +877,7 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
     const check = await ctx.reads.sendCheck();
     if (!check.quotesOn)
       throw new Error("Sending quotes from here is switched off, so nothing would be sent.");
-    const out = (await ctx.reads.books()).quotes.filter((q) => wentOut(q, ctx.now));
+    const out = named(await ctx.reads.books()).filter((q) => wentOut(q, ctx.now));
     const wanted = args.number?.replace(/^#/, "") ?? null;
     const pick = pickOne(
       args.name,

@@ -2,7 +2,14 @@
 // show. Nothing here talks to Wave, and nothing here invents a value: what
 // Wave does not say becomes a sentence in `notes`, never a guess.
 import { nyInstant, nyWall } from "./time";
-import { STATE_TAX_ID, type CatalogProduct, type QuoteEvent, type SentQuote } from "./quotes";
+import {
+  STATE_TAX_ID,
+  markedDoNotUse,
+  type CatalogProduct,
+  type QuoteEvent,
+  type SentQuote,
+} from "./quotes";
+import { plainlyNotCustomer } from "./not-customers";
 import type { Payment } from "./money";
 
 export type WaveMoney = { value: string } | null;
@@ -168,7 +175,13 @@ export function paymentsFromWave(
 }
 
 export type WaveBooks = {
+  /** Customers' quotes: what every list, count and total is made from. */
   quotes: SentQuote[];
+  /**
+   * Quotes written for our own test records. Never listed, counted or totalled;
+   * kept apart only so one named on purpose can still be found.
+   */
+  testQuotes: SentQuote[];
   payments: Payment[];
   /** Shown on Money. */
   moneyNotes: string[];
@@ -178,9 +191,12 @@ export type WaveBooks = {
 
 export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]): WaveBooks {
   const skipped: Skipped = { drafts: 0, rejected: 0, unreadable: 0 };
-  const quotes = estimates
+  const read = estimates
     .map((e) => estimateToQuote(e, skipped))
     .filter((q): q is SentQuote => q !== null);
+  const ours = (q: SentQuote) => plainlyNotCustomer({ name: q.customer, phone: q.phone });
+  const quotes = read.filter((q) => !ours(q));
+  const testQuotes = read.filter(ours);
   // Refunds are not noted here: Money counts them inside its own window and
   // says which window, so the note can never cover different days than the figure.
   const { payments, uncounted } = paymentsFromWave(estimates, invoices);
@@ -213,7 +229,7 @@ export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]
     quoteNotes.push(
       `${plural(skipped.unreadable, "quote", "quotes")} in Wave couldn't be read and ${skipped.unreadable === 1 ? "isn't" : "aren't"} shown.`,
     );
-  return { quotes, payments, moneyNotes, quoteNotes };
+  return { quotes, testQuotes, payments, moneyNotes, quoteNotes };
 }
 
 /**
@@ -232,6 +248,7 @@ export function catalogFromWave(products: WaveProduct[]): Record<string, Catalog
       name: p.name,
       unitPrice: (cents / 100).toFixed(2),
       taxed: (p.defaultSalesTaxes ?? []).some((t) => t.id === STATE_TAX_ID),
+      ...(markedDoNotUse(p.name) ? { doNotUse: true as const } : {}),
     };
   }
   return out;

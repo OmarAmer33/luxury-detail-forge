@@ -28,6 +28,8 @@ import {
   type SentQuote,
 } from "../src/lib/owner/quotes";
 import { bucketOf, moneySummary } from "../src/lib/owner/money";
+import { plainlyNotCustomer } from "../src/lib/owner/not-customers";
+import { usableCatalog } from "../src/lib/owner/quotes";
 import {
   WAVE_BUSINESS_ID,
   WAVE_BUSINESS_NAME,
@@ -280,6 +282,81 @@ describe("estimates dated ahead (written 8 Dec, dated 10 Dec)", () => {
     );
     expect(quotes).toEqual([]);
     expect(quoteNotes.join(" ")).toContain("1 draft in Wave isn");
+  });
+});
+
+describe("a quote written for one of our own test records", () => {
+  const ours = est({
+    id: "ours",
+    estimateNumber: "380",
+    status: "SENT",
+    total: { value: "473.41" },
+    customer: { name: "ZZ TEST - DELETE ME", email: "t@example.com", phone: null, mobile: null },
+  });
+  const real = est({ id: "real", total: { value: "218.58" } });
+  test("is in no list and no figure, and the figure is the customers' own total with a matching count", () => {
+    const { quotes, testQuotes } = booksFromWave([ours, real], []);
+    expect(quotes.map((q) => q.id)).toEqual(["real"]);
+    expect(testQuotes.map((q) => q.id)).toEqual(["ours"]);
+    expect(
+      moneySummary({ wave: { quotes, payments: [] }, bookedCount: null, startedAt: STARTED }, NOW)
+        .quoted,
+    ).toEqual({ kind: "ok", cents: 21858, count: 1 });
+    // On its own it leaves nothing behind: no quote, no dollars, no count.
+    const alone = booksFromWave([ours], []);
+    expect(alone.quotes).toEqual([]);
+    expect(
+      moneySummary(
+        { wave: { quotes: alone.quotes, payments: [] }, bookedCount: null, startedAt: STARTED },
+        NOW,
+      ).quoted,
+    ).toEqual({ kind: "ok", cents: 0, count: 0 });
+  });
+  test("a name that is only unusual is a customer and is shown", () => {
+    for (const name of [
+      "Maria Test",
+      "Tester Mac",
+      "Road Test Motors",
+      "Lizzy Zane",
+      "Tess Contest",
+    ]) {
+      const { quotes, testQuotes } = booksFromWave(
+        [est({ customer: { name, email: null, phone: null, mobile: null } })],
+        [],
+      );
+      expect({ name, shown: quotes.length, hidden: testQuotes.length }).toEqual({
+        name,
+        shown: 1,
+        hidden: 0,
+      });
+    }
+    expect(plainlyNotCustomer({ name: "Test Test" })).toBe(true);
+    expect(plainlyNotCustomer({ name: "Jane Smith", phone: "+1 201 452 9152" })).toBe(true);
+    expect(plainlyNotCustomer({ name: "No name in Wave" })).toBe(false);
+  });
+  test("money paid is never left out with it: a payment recorded in Wave still counts", () => {
+    const paid = est({
+      ...ours,
+      payments: [pay({ id: "dep", amount: "50", transactionType: "DEPOSIT", origin: null })],
+    });
+    expect(booksFromWave([paid], []).payments.map((p) => p.id)).toEqual(["dep"]);
+  });
+  test("it never reaches the browser, and the price list handed to the builder has no do-not-use item", () => {
+    const fn = readFileSync(new URL("../src/lib/owner/wave.functions.ts", import.meta.url), "utf8");
+    expect(fn).toContain("const { testQuotes: _ours, ...books } = await loadWaveBooks();");
+    expect(fn).toContain("usableCatalog(await loadWaveCatalog())");
+  });
+});
+
+describe("an item marked do-not-use on the price list", () => {
+  test("is flagged from its own name and dropped from the list a line is built from", () => {
+    const catalog = catalogFromWave([
+      product({ id: "live", name: "Window Tint — Windshield (Standard)" }),
+      product({ id: "dup", name: "Window Tint — Windshield (Standard) [do not use — duplicate]" }),
+    ]);
+    expect(catalog["dup"]?.doNotUse).toBe(true);
+    expect(catalog["live"]?.doNotUse).toBeUndefined();
+    expect(Object.keys(usableCatalog(catalog))).toEqual(["live"]);
   });
 });
 

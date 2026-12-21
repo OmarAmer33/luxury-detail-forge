@@ -10,6 +10,7 @@ import {
   type BookingOutcomeRow,
   type BookingProblem,
 } from "@/lib/owner/booking-health";
+import { plainlyNotCustomer } from "@/lib/owner/not-customers";
 
 export const BOOKING_HEALTH_COLUMNS =
   "id, created_at, name, phone, vehicle, service, preferred_date, preferred_time, crm_synced, email_sent, email_failure, owner_sms_sent, owner_sms_failure, delivery_recorded_at, kind";
@@ -49,7 +50,11 @@ export async function listBookingProblems(
   const error = recent.error ?? first.error;
   if (error) throw new Error(`Booking check failed: ${error.message}`);
   const firstAt = Date.parse(String((first.data ?? [])[0]?.created_at ?? ""));
-  const rows = (recent.data ?? []) as unknown as BookingOutcomeRow[];
+  // Our own test bookings are not his to chase. Only a row that can be nothing
+  // but a test is left out: a real booking that failed must never be hidden.
+  const rows = ((recent.data ?? []) as unknown as BookingOutcomeRow[]).filter(
+    (r) => !plainlyNotCustomer(r),
+  );
   return {
     problems: bookingProblems(rows, now, Number.isFinite(firstAt) ? firstAt : null),
     holds: bookingHolds(rows, now),

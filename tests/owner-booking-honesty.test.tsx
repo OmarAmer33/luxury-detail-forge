@@ -278,6 +278,19 @@ describe("the booking check ignores rows from before outcomes were recorded", ()
     expect(later.problems).toEqual([]);
   });
 
+  test("our own test bookings are left out; a name that is only unusual is a customer whose fault is shown", async () => {
+    const failed = (id: string, name: string) =>
+      row({ id, name, created_at: "2026-12-12T10:00:00Z", crm_synced: false });
+    const out = await listBookingProblems(
+      fakeDb(
+        ok([failed("ours", "Tester Test"), failed("zz", "ZZ Test"), failed("real", "Maria Test")]),
+        ok([{ created_at: "2026-12-10T23:06:49Z" }]),
+      ).client,
+      NOW,
+    );
+    expect(out.problems.map((p) => p.id)).toEqual(["real"]);
+  });
+
   test("while no row has ever had an outcome, a blank is never called unverified", async () => {
     const out = await listBookingProblems(
       fakeDb(ok([blank("a", "2026-12-12T10:00:00Z")]), ok([])).client,

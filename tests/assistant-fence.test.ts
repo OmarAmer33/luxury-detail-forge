@@ -432,7 +432,13 @@ describe("what it is allowed to import", () => {
       "splitServices",
       "statedCents",
       "totals",
+      "usableCatalog",
     ],
+    // What the Ask screen opens with, and the read of the switches it is worded from.
+    "@/lib/owner/ask-opening": ["ASK_OPENING", "ASK_STARTERS", "AskSending", "askSendingLine"],
+    "@/lib/owner/welcome.functions": ["ownerSendingState"],
+    // Leaves our own test records out of what is listed unasked. Reads nothing.
+    "@/lib/owner/not-customers": ["plainlyNotCustomer"],
     "@/lib/owner/holds": ["ServiceHold", "heldBy", "holdLine", "toHolds"],
     "@/lib/owner/calendar": ["validCalendarDate", "workingMonday"],
     "@/lib/owner/time": ["OWNER_TZ", "addDays", "nyInstant", "nyWall"],

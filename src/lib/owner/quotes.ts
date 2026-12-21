@@ -12,7 +12,25 @@ export const SIZE_LABELS: Record<VehicleSize, string> = {
   xl: "Large SUV or truck",
 };
 
-export type CatalogProduct = { id: string; name: string; unitPrice: string; taxed: boolean };
+export type CatalogProduct = {
+  id: string;
+  name: string;
+  unitPrice: string;
+  taxed: boolean;
+  /** Its name in Wave says not to use it. It can never go on a quote. */
+  doNotUse?: true;
+};
+
+/** A price-list item whose own name says not to use it, e.g. "[do not use — duplicate]". */
+export const markedDoNotUse = (name: string): boolean =>
+  /\bdo\s*not\s*use\b|\bdon['’]?t\s+use\b/i.test(name);
+
+/** The price list without the items marked do-not-use: the only list a line is ever built from. */
+export function usableCatalog(
+  list: Record<string, CatalogProduct>,
+): Record<string, CatalogProduct> {
+  return Object.fromEntries(Object.entries(list).filter(([, p]) => !p.doNotUse));
+}
 
 /** One row of the quote_service_map table. */
 export type MapRow = {

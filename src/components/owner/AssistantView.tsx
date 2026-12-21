@@ -1,15 +1,17 @@
 import { Fragment, useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { QUOTE_VIEW_PATH } from "@/lib/assistant/contract";
+import {
+  ASK_OPENING,
+  ASK_STARTERS,
+  askSendingLine,
+  type AskSending,
+} from "@/lib/owner/ask-opening";
 import { Chip } from "./OwnerShell";
 
 export type AssistantLine = { id: string; role: "owner" | "assistant"; body: string };
 
-export const ASSISTANT_STARTERS = [
-  "What's on today?",
-  "Who still needs confirming?",
-  "What does a full detail cost on an SUV?",
-] as const;
+export const ASSISTANT_STARTERS = ASK_STARTERS;
 
 /**
  * The Ask screen. It only shows and collects: every message goes out through
@@ -27,7 +29,10 @@ export function AssistantView({
   online,
   due = [],
   remindersUnreadable = false,
+  sending = null,
 }: {
+  /** What can really leave right now; null while it is being read. */
+  sending?: AskSending | null;
   remindersUnreadable?: boolean;
   /** Reminders he asked for whose time has come. */
   due?: { id: string; text: string; when: string }[];
@@ -72,12 +77,12 @@ export function AssistantView({
     <div className="mx-auto flex min-h-full max-w-xl flex-col gap-4">
       <header>
         <h1 className="text-3xl font-bold">Ask</h1>
-        <p className="mt-1 text-base text-section-dark-fg/70">
-          Ask what's on, who's waiting, or what a service costs, or tell it to keep a note, set a
-          reminder or block out time. Say "undo that" to take a change back. Anything to do with a
-          customer's appointment waits for your yes. Anything it has no answer for is written down
-          and passed on.
-        </p>
+        <p className="mt-1 text-base text-section-dark-fg/70">{ASK_OPENING}</p>
+        {askSendingLine(sending) && (
+          <p className="mt-2 text-base font-semibold text-section-dark-fg/90">
+            {askSendingLine(sending)}
+          </p>
+        )}
       </header>
 
       {status === "pending" && <p className="text-lg">Loading…</p>}

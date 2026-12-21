@@ -257,7 +257,11 @@ function contexts(turn: ToolTurn, ports: ToolPorts, store: AssistantStore) {
       // If that record can't be read the look-up fails: a replaced quote is never chased on a guess.
       async books() {
         const [books, pairs] = await Promise.all([ports.reads.books(), store.replacedQuotes()]);
-        return { ...books, quotes: markReplaced(books.quotes, pairs) };
+        return {
+          ...books,
+          quotes: markReplaced(books.quotes, pairs),
+          testQuotes: markReplaced(books.testQuotes, pairs),
+        };
       },
     },
     kept: (kind) => store.kept(turn.ownerId, kind),

@@ -49,7 +49,13 @@ const q: SentQuote = {
   events: [{ type: "sent", at: new Date(NOW - 4 * 86_400_000).toISOString() }],
   viewUrl: "https://link.waveapps.com/quote-test",
 };
-const books = (quotes: SentQuote[]) => ({ quotes, payments: [], quoteNotes: [], moneyNotes: [] });
+const books = (quotes: SentQuote[]) => ({
+  quotes,
+  testQuotes: [],
+  payments: [],
+  quoteNotes: [],
+  moneyNotes: [],
+});
 const Q = {
   name: "Maria",
   email: null,

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { validCalendarDate } from "@/lib/owner/calendar";
+import { plainlyNotCustomer } from "@/lib/owner/not-customers";
 import { formatCents } from "@/lib/owner/quotes";
 import { nyWall } from "@/lib/owner/time";
 import { waveCents } from "@/lib/owner/wave-map";
@@ -29,6 +30,8 @@ export const owedTool: LookTool<z.infer<typeof none>> = {
       overdue: boolean;
     }[] = [];
     for (const i of invoices) {
+      // An invoice made out to one of our own test records is not money owed to him.
+      if (plainlyNotCustomer({ name: i.customer?.name })) continue;
       const cents = waveCents(i.amountDue?.value);
       if (cents === null) {
         unreadable++;

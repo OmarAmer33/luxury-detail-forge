@@ -20,6 +20,17 @@ export const NOT_CUSTOMERS = {
   ],
   /** Names that are plainly test records. */
   names: [/^zz\b/i, /^tester\b/i, /\btest\b/i],
+  /**
+   * Names that can only be a test record. For records known by a name alone
+   * (a quote or invoice in Wave, a saved website row), where hiding a real
+   * customer hides money or a fault from him: a name that is merely unusual,
+   * like a surname of Test, is shown.
+   */
+  sureNames: [
+    /^zz\b/i,
+    /\bdelete me\b/i,
+    /^test(er)?(\s+(test|tester|customer|record|quote|booking|user))*$/i,
+  ],
   /** Appointment titles that are plainly tests. */
   titles: [/\btest\b/i, /\bignore\b/i, /do not book/i],
 } as const;
@@ -51,4 +62,19 @@ export function notCustomer(r: MaybeCustomer): boolean {
 /** Only real customers. */
 export function customersOnly<T extends MaybeCustomer>(rows: T[]): T[] {
   return rows.filter((r) => !notCustomer(r));
+}
+
+/**
+ * True only when the record is unmistakably one of ours: the name can be
+ * nothing but a test, or the number is on the list. When in doubt it is a
+ * customer and is shown.
+ */
+export function plainlyNotCustomer(r: {
+  name?: string | null | undefined;
+  phone?: string | null | undefined;
+}): boolean {
+  const phone = lastTen(r.phone);
+  if (phone && (NOT_CUSTOMERS.phones as readonly string[]).includes(phone)) return true;
+  const name = r.name?.trim() ?? "";
+  return name !== "" && NOT_CUSTOMERS.sureNames.some((p) => p.test(name));
 }

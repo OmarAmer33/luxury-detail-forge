@@ -73,7 +73,14 @@ const QUOTES = [MARIA, SAM, KIM, PAUL];
 
 const reads = (over: Partial<AssistantReads> = {}) =>
   fakeReads({
-    books: async () => ({ quotes: QUOTES, payments: [], moneyNotes: [], quoteNotes: [] }),
+    books: async () => ({
+      quotes: QUOTES,
+      testQuotes: [],
+      payments: [],
+      testQuotes: [],
+      moneyNotes: [],
+      quoteNotes: [],
+    }),
     people: async (name) =>
       [...PEOPLE, { contactId: "ct-kim", name: "Kim Tran", phone: null, email: null }].filter((p) =>
         p.name.toLowerCase().includes(name.toLowerCase().split(" ")[0] ?? ""),
@@ -170,6 +177,7 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
       books: async () => ({
         quotes: [...QUOTES, quote("q5", "Sam Ortega", "(908) 555-0103")],
         payments: [],
+        testQuotes: [],
         moneyNotes: [],
         quoteNotes: [],
       }),
@@ -227,7 +235,14 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
       model: scripted(call("send_message", CHASE), say("That is 11. Which ones.")).model,
       store,
       reads: reads({
-        books: async () => ({ quotes: many, payments: [], moneyNotes: [], quoteNotes: [] }),
+        books: async () => ({
+          quotes: many,
+          testQuotes: [],
+          payments: [],
+          testQuotes: [],
+          moneyNotes: [],
+          quoteNotes: [],
+        }),
       }),
     });
     expect(r.asked).toBe(false);

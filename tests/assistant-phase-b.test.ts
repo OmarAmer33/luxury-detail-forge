@@ -463,6 +463,7 @@ describe("new look-ups, from the records only", () => {
       books: async () => ({
         quotes: [],
         quoteNotes: [],
+        testQuotes: [],
         moneyNotes: [],
         payments: [
           { id: "p", amountCents: 10000, at: "2026-12-20T04:30:00Z" },
