@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ownerRequestCode } from "@/lib/owner/auth.functions";
 import { BigButton, OwnerFrame } from "@/components/owner/OwnerShell";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
-import logo from "@/assets/logo-dark.png";
+import { ShopLogo } from "@/components/owner/ShopLogo";
 import { InstallFirst } from "@/components/owner/InstallFirst";
 import { installKind, readDevice, type InstallKind } from "@/lib/owner/standalone";
 
@@ -85,22 +85,21 @@ function LoginPage() {
 
   return (
     <OwnerFrame>
-      <div className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col overflow-y-auto px-6 pt-[max(9vh,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <header className="flex flex-col items-start gap-5">
-          <img src={logo} alt="Top Elite Auto" width={1920} height={539} className="h-auto w-48" />
-          <div className="flex flex-col gap-1">
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col overflow-y-auto px-6 pt-[max(3vh,1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <header className="flex flex-col items-start gap-3">
+          <ShopLogo className="w-36" />
+          <div className="flex flex-col">
             <h1 className="text-2xl font-bold">Shop app</h1>
-            <p className="text-base text-app-muted">
-              Appointments and requests for Top Elite Auto.
-            </p>
+            <p className="text-sm text-app-muted">Appointments and requests for Top Elite Auto.</p>
           </div>
         </header>
 
-        <div className="min-h-10 flex-1" />
+        {/* Tall screens get their air here; a short one keeps every control on screen. */}
+        <div className="min-h-4 flex-1" />
 
-        <section className="flex flex-col gap-4 pb-[6vh]">
+        <section className="flex flex-col gap-3">
           {!sentTo ? (
-            <form onSubmit={sendEmail} className="flex flex-col gap-4">
+            <form onSubmit={sendEmail} className="flex flex-col gap-3">
               {device && device !== "installed" && <InstallFirst kind={device} />}
               <label htmlFor="owner-email" className="text-base font-semibold">
                 Your email
@@ -123,12 +122,10 @@ function LoginPage() {
               <BigButton type="submit" disabled={busy} aria-busy={busy}>
                 {busy ? "Sending…" : "Email me a code"}
               </BigButton>
-              <p className="text-sm text-app-muted">
-                A code lands in your email. Type every digit of it here to sign in.
-              </p>
+              <p className="text-sm text-app-muted">We email you a code to type in here.</p>
             </form>
           ) : (
-            <form onSubmit={verifyCode} className="flex flex-col gap-4">
+            <form onSubmit={verifyCode} className="flex flex-col gap-3">
               <p role="status" className="text-base break-words text-app-muted">
                 {resent
                   ? `If ${sentTo} is set up for the shop, a new code is on its way to it. The earlier one no longer works.`

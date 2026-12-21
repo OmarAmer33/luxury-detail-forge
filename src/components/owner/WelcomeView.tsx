@@ -1,4 +1,4 @@
-import logo from "@/assets/logo-dark.png";
+import { ShopLogo } from "@/components/owner/ShopLogo";
 import { WELCOME_EMAIL_LINE } from "@/lib/owner/appointment-email";
 import { BigButton } from "./OwnerShell";
 
@@ -83,7 +83,7 @@ export function WelcomeView({
 }) {
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center py-4">
-      <img src={logo} width={1920} height={539} alt="Top Elite Auto" className="h-auto w-28" />
+      <ShopLogo className="w-28" />
       <h1 className="mt-2 text-3xl font-bold">Your shop, on your phone.</h1>
       <ul className="mt-3 space-y-2 text-base leading-snug">
         {welcomeLines(sending).map((line) => (

@@ -61,3 +61,35 @@ describe("owner sign-in is by code only", () => {
       ]).toEqual([p, false]);
   });
 });
+
+describe("the logo shows in both themes", () => {
+  test("owner screens draw the logo only through ShopLogo, which carries both drawings", () => {
+    const owner = walk("src").filter(
+      (p) => /^src\/(routes\/app|components\/owner)/.test(p) && /\.tsx?$/.test(p),
+    );
+    for (const p of owner)
+      if (p !== "src/components/owner/ShopLogo.tsx")
+        expect([p, /assets\/logo/.test(read(p))]).toEqual([p, false]);
+    const logo = read("src/components/owner/ShopLogo.tsx");
+    expect(logo).toContain('"@/assets/logo-dark.png"');
+    expect(logo).toContain('"@/assets/logo.png"');
+    expect(logo).toMatch(/src=\{logoForDark\}[\s\S]*?app-logo-for-dark/);
+    expect(logo).toMatch(/src=\{logoForLight\}[\s\S]*?app-logo-for-light/);
+  });
+
+  test("each theme shows exactly one drawing: white lettering on dark, black on light", () => {
+    const css = read("src/styles.css");
+    const dark = css.slice(
+      css.indexOf("--app-scheme: dark;"),
+      css.indexOf("@media (prefers-color-scheme: light)"),
+    );
+    expect(dark).toContain("--app-logo-for-dark: block;");
+    expect(dark).toContain("--app-logo-for-light: none;");
+    // Light is written twice: the phone's own setting, and his choice in Account.
+    expect(
+      css.match(
+        /--app-scheme: light;\s*--app-logo-for-dark: none;\s*--app-logo-for-light: block;/g,
+      ),
+    ).toHaveLength(2);
+  });
+});

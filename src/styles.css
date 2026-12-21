@@ -121,6 +121,9 @@
   --app-on-green: #0b0b0d;
   --app-scrim: rgb(0 0 0 / 0.7);
   --app-scheme: dark;
+  /* Which drawing of the logo shows: white lettering here, black on light. */
+  --app-logo-for-dark: block;
+  --app-logo-for-light: none;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-owner-theme="dark"]) {
@@ -141,6 +144,8 @@
     --app-on-green: #ffffff;
     --app-scrim: rgb(18 18 20 / 0.45);
     --app-scheme: light;
+  --app-logo-for-dark: none;
+  --app-logo-for-light: block;
   }
 }
 :root[data-owner-theme="light"] {
@@ -161,6 +166,8 @@
   --app-on-green: #ffffff;
   --app-scrim: rgb(18 18 20 / 0.45);
   --app-scheme: light;
+  --app-logo-for-dark: none;
+  --app-logo-for-light: block;
 }
 
 @layer base {
@@ -259,6 +266,14 @@
   .owner-app button {
     font-family: inherit;
   }
+}
+
+/* The logo is two drawings, one per theme; the theme tokens pick which shows. */
+@utility app-logo-for-dark {
+  display: var(--app-logo-for-dark);
+}
+@utility app-logo-for-light {
+  display: var(--app-logo-for-light);
 }
 
 /* Two-line opener on each tab: Archivo 800, the second line italic. */
