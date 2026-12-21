@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ownerRequestLink } from "@/lib/owner/auth.functions";
+import { ownerRequestCode } from "@/lib/owner/auth.functions";
 import { BigButton, OwnerFrame } from "@/components/owner/OwnerShell";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
 import logo from "@/assets/logo-dark.png";
@@ -23,14 +23,14 @@ const fieldClass =
   "min-h-14 w-full rounded-xl border-2 border-app-line bg-app-surface px-4 text-lg text-app-text outline-hidden focus:border-app-text";
 
 function LoginPage() {
-  const send = useServerFn(ownerRequestLink);
+  const send = useServerFn(ownerRequestCode);
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"link" | "code">("link");
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
 
   // Read from the browser once it is there. Until then nothing is shown: no guess.
   const [device, setDevice] = useState<InstallKind | null>(null);
@@ -43,6 +43,7 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setErr(null);
+    setResent(false);
     try {
       const clean = email.trim().toLowerCase();
       localStorage.setItem(OWNER_EMAIL_KEY, clean);
@@ -66,11 +67,20 @@ function LoginPage() {
     else navigate({ to: "/app/waiting", replace: true });
   }
 
-  function switchMode(next: "link" | "code") {
-    setMode(next);
-    setSentTo(null);
-    setCode("");
+  // The same request again. A new code cancels the one before it.
+  async function sendAgain() {
+    if (!sentTo || busy) return;
+    setBusy(true);
     setErr(null);
+    setCode("");
+    try {
+      await send({ data: { email: sentTo } });
+      setResent(true);
+    } catch {
+      setErr("That didn't go through. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -111,33 +121,18 @@ function LoginPage() {
                 className={fieldClass}
               />
               <BigButton type="submit" disabled={busy} aria-busy={busy}>
-                {busy
-                  ? "Sending…"
-                  : mode === "link"
-                    ? "Email me a sign-in link"
-                    : "Email me a code"}
+                {busy ? "Sending…" : "Email me a code"}
               </BigButton>
               <p className="text-sm text-app-muted">
-                {mode === "link"
-                  ? "The link lands in your email and keeps you signed in on this phone."
-                  : "A code lands in your email. Type every digit of it here to sign in."}
+                A code lands in your email. Type every digit of it here to sign in.
               </p>
             </form>
-          ) : mode === "link" ? (
-            <div
-              role="status"
-              className="flex flex-col gap-2 rounded-xl border-2 border-app-line p-4"
-            >
-              <p className="text-lg font-semibold">Check your email</p>
-              <p className="text-base break-words text-app-muted">
-                If {sentTo} is set up for the shop, a sign-in link is on its way to it. Open it on
-                this phone.
-              </p>
-            </div>
           ) : (
             <form onSubmit={verifyCode} className="flex flex-col gap-4">
               <p role="status" className="text-base break-words text-app-muted">
-                If {sentTo} is set up for the shop, a code is on its way to it.
+                {resent
+                  ? `If ${sentTo} is set up for the shop, a new code is on its way to it. The earlier one no longer works.`
+                  : `If ${sentTo} is set up for the shop, a code is on its way to it.`}
               </p>
               <label htmlFor="owner-code" className="text-base font-semibold">
                 Code from the email
@@ -160,24 +155,34 @@ function LoginPage() {
 
           {err && <p className="text-base text-app-red-text">{err}</p>}
 
-          <div className="flex flex-col items-start">
-            {sentTo && (
+          {sentTo && (
+            <div className="flex flex-col items-start">
+              <p className="text-sm text-app-muted">
+                Nothing after a minute? Look in junk or spam, and check the address above is the one
+                the shop set up. There is no other way in.
+              </p>
               <button
                 type="button"
-                onClick={() => setSentTo(null)}
+                onClick={sendAgain}
+                disabled={busy}
+                className="min-h-12 text-base text-app-muted underline underline-offset-4"
+              >
+                Send a new code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSentTo(null);
+                  setCode("");
+                  setErr(null);
+                  setResent(false);
+                }}
                 className="min-h-12 text-base text-app-muted underline underline-offset-4"
               >
                 Use a different email
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => switchMode(mode === "link" ? "code" : "link")}
-              className="min-h-12 text-base text-app-muted underline underline-offset-4"
-            >
-              {mode === "link" ? "Sign in with a code instead" : "Sign in with a link instead"}
-            </button>
-          </div>
+            </div>
+          )}
         </section>
       </div>
     </OwnerFrame>

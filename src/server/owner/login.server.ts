@@ -7,11 +7,13 @@ const SEND_TIMEOUT_MS = 8000;
  * Sends a sign-in email only to allow-listed addresses. Callers always get the
  * same neutral reply. Accounts are created here (never by public sign-up).
  *
- * The sign-in service only makes the code and the link here; it sends nothing.
- * We send our own email carrying both, so the link works in a browser and the
- * code can be typed into the installed app. Neither is ever logged.
+ * The sign-in service only makes the code here; it sends nothing. We send our
+ * own email carrying the code and no link: a link opened from the mail app
+ * signs in the browser, never the app on the home screen. The service has no
+ * way to make a code without also making a link, so the link it returns is
+ * dropped here, unread. The code is never logged.
  */
-export async function sendOwnerLink(email: string, redirectTo: string): Promise<void> {
+export async function sendOwnerCode(email: string): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("owner_allowlist")
@@ -32,11 +34,9 @@ export async function sendOwnerLink(email: string, redirectTo: string): Promise<
   const { data: made, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
     type: "magiclink",
     email,
-    options: { redirectTo },
   });
   const code = made?.properties?.email_otp;
-  const link = made?.properties?.action_link;
-  if (linkErr || !code || !link) {
+  if (linkErr || !code) {
     console.error("[owner][login] make sign-in failed:", linkErr?.message ?? "nothing returned");
     return;
   }
@@ -47,8 +47,6 @@ export async function sendOwnerLink(email: string, redirectTo: string): Promise<
       "[owner][login] the sign-in code cannot be typed into the page; length",
       code.length,
     );
-  if (made.properties.redirect_to !== redirectTo)
-    console.error("[owner][login] the sign-in link will not land on the page that was asked for");
 
   const apiKey = process.env["RESEND_API_KEY"];
   if (!apiKey) {
@@ -60,7 +58,7 @@ export async function sendOwnerLink(email: string, redirectTo: string): Promise<
       apiKey,
       from: SIGN_IN_FROM,
       to: email,
-      ...signInEmail({ code, link }),
+      ...signInEmail({ code }),
       timeoutMs: SEND_TIMEOUT_MS,
     });
     if (!res.ok)

@@ -116,7 +116,7 @@ import { sendReply } from "../src/server/owner/inbox-send.server";
 import { sendQuote } from "../src/server/owner/quote-send.server";
 import { handleQuoteRequest } from "../src/server/booking/quote-request.server";
 import type { Nudge } from "../src/lib/owner/nudges";
-import { sendOwnerLink } from "../src/server/owner/login.server";
+import { sendOwnerCode } from "../src/server/owner/login.server";
 import { signInEmail, spacedCode } from "../src/lib/owner/sign-in-email";
 
 const SMS_URL = "https://services.leadconnectorhq.com/conversations/messages";
@@ -744,7 +744,6 @@ describe("every send path obeys the list", () => {
 // The owner must be able to get into his own app whatever the test list says.
 describe("the sign-in email", () => {
   const OWNER = "derrick@example.com";
-  const BACK = `https://topeliteauto.com/app/auth/callback?email=${encodeURIComponent(OWNER)}`;
   const quiet = () => {
     const lines: string[] = [];
     const real = console.error;
@@ -752,28 +751,29 @@ describe("the sign-in email", () => {
     return { lines, restore: () => void (console.error = real) };
   };
 
-  test("the test list is on and the owner is not on it: the email still goes, with the code and the link, and nothing is recorded as held", async () => {
+  test("the test list is on and the owner is not on it: the email still goes, with the code and no link, and nothing is recorded as held", async () => {
     process.env["SEND_ALLOWLIST"] = "9085550000, tester@example.com";
     process.env["RESEND_API_KEY"] = "offline-key";
     owners.add(OWNER);
     const p = fakeProviders();
     const log = quiet();
-    await sendOwnerLink(OWNER, BACK);
+    await sendOwnerCode(OWNER);
     log.restore();
 
     expect(signIn.created).toEqual([OWNER]);
-    expect(signIn.links).toEqual([{ type: "magiclink", email: OWNER, redirectTo: BACK }]);
+    expect(signIn.links).toEqual([{ type: "magiclink", email: OWNER, redirectTo: undefined }]);
     expect(p.emails()).toHaveLength(1);
     const sent = p.emails()[0]!.body;
     expect(sent["from"]).toBe("Top Elite Auto Shop App <signin@mail.topeliteauto.com>");
     expect(sent["to"]).toEqual([OWNER]);
     expect(Object.keys(sent).sort()).toEqual(["from", "html", "subject", "text", "to"]);
-    // Both ways in, in one message; the link is the one the sign-in service made.
-    const link = `${ACTION_LINK}&redirect_to=${encodeURIComponent(BACK)}`;
+    // One way in: the code. The link the sign-in service made is dropped, so
+    // the message carries no address of any kind and nothing to tap.
     expect(String(sent["text"])).toContain("482913");
-    expect(String(sent["text"])).toContain(link);
     expect(String(sent["html"])).toContain("482 913");
-    expect(String(sent["html"])).toContain(link.replace(/&/g, "&amp;"));
+    expect(`${String(sent["text"])} ${String(sent["html"])}`).not.toMatch(
+      /https?:|href|<a\b|hashed-abc|\blink\b/i,
+    );
     expect(String(sent["subject"])).not.toContain("482913");
     // Not a refusal, and neither the code nor the link was logged.
     expect(rpcs).toEqual([]);
@@ -790,7 +790,7 @@ describe("the sign-in email", () => {
     for (const list of [undefined, "stranger@example.com"]) {
       if (list) process.env["SEND_ALLOWLIST"] = list;
       const p = fakeProviders();
-      await sendOwnerLink("stranger@example.com", BACK);
+      await sendOwnerCode("stranger@example.com");
       expect(p.calls).toEqual([]);
     }
     expect(signIn.created).toEqual([]);
@@ -803,20 +803,20 @@ describe("the sign-in email", () => {
     const log = quiet();
     signIn.fail = true;
     const p = fakeProviders();
-    await sendOwnerLink(OWNER, BACK);
+    await sendOwnerCode(OWNER);
     expect(p.emails()).toEqual([]);
 
     signIn.fail = false;
     globalThis.fetch = (async () => new Response("domain not verified", { status: 403 })) as never;
-    await sendOwnerLink(OWNER, BACK);
+    await sendOwnerCode(OWNER);
     globalThis.fetch = (async () => {
       throw new Error(`timeout sending 482913`);
     }) as never;
-    await sendOwnerLink(OWNER, BACK);
+    await sendOwnerCode(OWNER);
 
     delete process.env["RESEND_API_KEY"];
     const none = fakeProviders();
-    await sendOwnerLink(OWNER, BACK);
+    await sendOwnerCode(OWNER);
     expect(none.emails()).toEqual([]);
     log.restore();
     expect(log.lines.some((l) => l.includes("403"))).toBe(true);
@@ -832,7 +832,7 @@ describe("the sign-in email", () => {
     const real = console.log;
     console.log = (...a: unknown[]) => void lines.push(a.map(String).join(" "));
     try {
-      await sendOwnerLink(OWNER, BACK);
+      await sendOwnerCode(OWNER);
     } finally {
       console.log = real;
     }
@@ -843,17 +843,17 @@ describe("the sign-in email", () => {
     expect(lines.join("\n")).not.toMatch(/482913|hashed-abc/);
   });
 
-  test("the words: the code, then the link, who asked, and what to do if it wasn't them", () => {
-    const m = signInEmail({ code: "482913", link: "https://x.example/v?a=1&b=2" });
-    expect(m.text.indexOf("482913")).toBeLessThan(m.text.indexOf("https://x.example/v?a=1&b=2"));
+  test("the words: the code and no link, who asked, and what to do if it wasn't them", () => {
+    const m = signInEmail({ code: "482913" });
+    expect(m.text).toContain("\n482913\n");
+    expect(`${m.subject} ${m.text} ${m.html}`).not.toMatch(/https?:|href|<a\b|\blink\b|either/i);
     expect(m.text).toContain("requested for the Top Elite Auto shop app");
     expect(m.text).toContain("If it wasn't you, ignore this email");
-    expect(m.html).toContain('href="https://x.example/v?a=1&amp;b=2"');
     expect(spacedCode("482913")).toBe("482 913");
     // The sign-in service makes eight digits today: none may be dropped or left unreadable.
     expect(spacedCode("48291377")).toBe("4829 1377");
     expect(spacedCode("4829137")).toBe("4829137");
-    const eight = signInEmail({ code: "48291377", link: "https://x.example/v" });
+    const eight = signInEmail({ code: "48291377" });
     expect(eight.text).toContain("\n48291377\n");
     expect(eight.html).toContain(">4829 1377<");
     expect(`${eight.text} ${eight.html}`).not.toMatch(/6-digit|six/i);
