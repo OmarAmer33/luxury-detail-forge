@@ -311,7 +311,7 @@ test("every column the owner app reads from saved bookings has been granted to t
   }
   const columns = (list: string) => list.split(",").map((c) => c.trim());
   const quoteReads = readFileSync(
-    join(import.meta.dir, "..", "src", "lib", "owner", "shop-settings.functions.ts"),
+    join(import.meta.dir, "..", "src", "server", "owner", "quote-inquiries.server.ts"),
     "utf8",
   );
   const quoteSelect = /from\("booking_submissions"\)\s*\.select\("([^"]+)"\)/.exec(quoteReads)?.[1];

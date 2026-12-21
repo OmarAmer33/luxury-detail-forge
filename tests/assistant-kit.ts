@@ -204,6 +204,7 @@ export function fakeReads(
   const weeks: string[] = [];
   return {
     weeks,
+    inquiries: async () => [],
     week: async (date) => {
       weeks.push(date);
       return {

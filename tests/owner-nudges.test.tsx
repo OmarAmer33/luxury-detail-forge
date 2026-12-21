@@ -608,6 +608,46 @@ const benEvent: CrmEvent = {
 };
 
 describe("the run", () => {
+  test("test people found only after contact enrichment never cause an owner alert", async () => {
+    const { posts } = mockSms();
+    const { crm } = fakeCrm(
+      [{ ...benEvent, title: "Appointment", contactId: "unlisted-test-id" }],
+      {
+        getContact: async () => ({ firstName: "ZZ", lastName: "TEST", phone: "2014529152" }),
+      },
+    );
+    const store = fakeStore();
+    const out = await runNudges(LIVE, at(WED, "11:00"), { crm, store: store.store });
+    expect(out).toMatchObject({ ran: true, due: 0, sent: 0 });
+    expect(store.rows).toEqual([]);
+    expect(posts).toEqual([]);
+  });
+  test("test Wave quotes never cause an accepted-but-unbooked owner alert", async () => {
+    const { posts } = mockSms();
+    const { crm } = fakeCrm([]);
+    const store = fakeStore({ startedAt: at("2026-12-01", "09:30") });
+    const out = await runNudges(LIVE, at(WED, "11:00"), {
+      crm,
+      store: store.store,
+      quotes: async () => [
+        {
+          id: "test",
+          number: "379",
+          customer: "ZZ TEST - DELETE ME",
+          phone: "2014529152",
+          service: "Full Detail",
+          email: "test@example.com",
+          totalCents: 40518,
+          dueDate: "2027-01-19",
+          events: [{ type: "accepted", at: iso(MON, "10:00") }],
+        },
+      ],
+    });
+    expect(out).toMatchObject({ ran: true, due: 0, sent: 0, waveRead: true });
+    expect(store.rows).toEqual([]);
+    expect(posts).toEqual([]);
+  });
+
   test("switched off, it returns before reading anything at all", async () => {
     const { posts, gets } = mockSms();
     const s = fakeStore();

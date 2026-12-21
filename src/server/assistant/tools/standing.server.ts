@@ -10,7 +10,7 @@ import { z } from "zod";
 import { waitingMinutes } from "@/lib/owner/inbox";
 import { chaseList } from "@/lib/owner/quotes";
 import { nyWall } from "@/lib/owner/time";
-import { isMissed } from "@/lib/owner/waiting";
+import { waitingLists, waitingTotal, isMissed } from "@/lib/owner/waiting";
 import type { LookTool } from "../registry.server";
 import { isOpenQuote } from "./send.server";
 
@@ -28,11 +28,12 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
   parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
   async run(_args, ctx) {
     const wall = nyWall(ctx.now);
-    const [week, unconfirmed, conversations, books] = await Promise.allSettled([
+    const [week, unconfirmed, conversations, books, inquiries] = await Promise.allSettled([
       ctx.reads.week(wall.date, ctx.now),
       ctx.reads.unconfirmed(ctx.now),
       ctx.reads.conversations(ctx.now),
       ctx.reads.books(),
+      ctx.reads.inquiries(ctx.now),
     ]);
     const mayOffer: { offer: string; about: string }[] = [];
     /** Handed over only the first time for these exact things. */
@@ -45,7 +46,9 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
     let bookedToday: number | string = UNREAD;
     if (week.status === "fulfilled")
       bookedToday = week.value.jobs.filter(
-        (j) => nyWall(Date.parse(j.startTime)).date <= wall.date && nyWall(Date.parse(j.endTime)).date >= wall.date,
+        (j) =>
+          nyWall(Date.parse(j.startTime)).date <= wall.date &&
+          nyWall(Date.parse(j.endTime)).date >= wall.date,
       ).length;
 
     let toConfirm: number | string = UNREAD;
@@ -58,7 +61,8 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
       await offer(
         "confirm_bookings",
         live.map((r) => r.id),
-        (c) => `go through the ${n(c, "booking request", "booking requests")} waiting to be confirmed`,
+        (c) =>
+          `go through the ${n(c, "booking request", "booking requests")} waiting to be confirmed`,
       );
       await offer(
         "close_missed",
@@ -93,11 +97,37 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
       );
     }
 
+    const lists = waitingLists(
+      {
+        requests: unconfirmed.status === "fulfilled" ? unconfirmed.value : [],
+        inquiries: inquiries.status === "fulfilled" ? inquiries.value : [],
+        conversations: conversations.status === "fulfilled" ? conversations.value : [],
+      },
+      ctx.now,
+    );
+    const price =
+      inquiries.status === "fulfilled" && unconfirmed.status === "fulfilled" ? lists.price : null;
+    if (price)
+      await offer(
+        "price_jobs",
+        price.map((r) => r.id),
+        (c) => `price the ${n(c, "job", "jobs")} waiting for a quote`,
+      );
+    const total = waitingTotal({
+      confirm: unconfirmed.status === "fulfilled" ? lists.confirm.length : null,
+      price: price ? price.length : null,
+      reply: conversations.status === "fulfilled" ? lists.reply.length : null,
+    });
     const minutes = wall.minutes;
     return {
       partOfDay: minutes < 12 * 60 ? "morning" : minutes < 17 * 60 ? "afternoon" : "evening",
       bookedToday,
-      waitingOnHim: { bookingsToConfirm: toConfirm, customersWaitingOnAReply: waitingOnReply },
+      waitingOnHim: {
+        total: total ?? UNREAD,
+        bookingsToConfirm: toConfirm,
+        jobsToPrice: price ? price.length : UNREAD,
+        customersWaitingOnAReply: waitingOnReply,
+      },
       // Not counted as waiting on him today: listed at the bottom of Waiting.
       missedBookingRequests: missed,
       quotesGoneQuiet: quietQuotes,

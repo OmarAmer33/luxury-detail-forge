@@ -137,6 +137,21 @@ async function contactFor(
   };
 }
 
+/** Only Wave's own HTTPS customer link, never an arbitrary address from a record. */
+export function waveLink(raw: string | undefined): boolean {
+  try {
+    const url = new URL(raw ?? "");
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "link.waveapps.com" &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
 const textArgs = z.object({
   about: z.enum(["their_quote", "their_quote_link", "something_else"]),
   names: z.array(name).min(1).max(MAX_SENDS_PER_YES).nullable(),
@@ -225,7 +240,7 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
           `That is ${targets.length} quotes. At most ${MAX_SENDS_PER_YES} texts go at once. Ask him which ones.`,
         );
       for (const q of targets) {
-        if (link && !q.viewUrl) {
+        if (link && !waveLink(q.viewUrl)) {
           leave(q.customer, `Wave gives no link for quote ${q.number}`, q.phone ?? "");
           continue;
         }
@@ -704,7 +719,7 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
   description:
     "Change a quote the customer was already sent: write a new quote with every line as it should now be and have Wave email it, saying on it that it replaces the earlier one. The earlier quote is not edited or deleted. Give every line of the new quote, not only what changed. He is asked once, shown the whole new quote, before anything goes.",
   permission: "confirm",
-  footer: OLD_ONE_STAYS,
+  footer: `${QUOTE_GOES} ${OLD_ONE_STAYS}`,
   noUndo: SENT_STAYS_SENT,
   closing: "the new one goes to their email",
   shows: "quote",
@@ -739,13 +754,16 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
         `No quote that was sent and is still open matches ${args.name}, so there is nothing to replace. If they have not been sent one yet, send a new quote. Nothing was sent.`,
       );
     const old = pick.one;
+    if (args.email && args.email.trim().toLowerCase() !== old.email.trim().toLowerCase())
+      throw new Error(
+        `Quote ${old.number} went to ${old.email}. A replacement goes to the same customer at that address, not a different one. Nothing was sent.`,
+      );
     const replaces: QuoteReplaces = {
       id: old.id,
       number: old.number,
       sentOn: shopDay(old.events.find((e) => e.type === "sent")?.at),
     };
-    const { replaces: _number, ...rest } = args;
-    const q = await buildQuote(rest, ctx, old.email.trim() || null);
+    const q = await buildQuote({ ...args, name: old.customer }, ctx, old.email.trim() || null);
     return {
       line: [
         `Got it. New quote for ${q.who}, to ${q.email}${q.size ? ` (${SIZE_LABELS[q.size]})` : ""}, replacing quote ${old.number} (${formatCents(old.totalCents)}):`,
@@ -840,11 +858,9 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
       );
     const body = [q.service, `Total: ${formatCents(q.totalCents)}`];
     return {
-      line: [
-        `Quote ${q.number} to ${q.customer} at ${email}, again:`,
-        ...body,
-        AGAIN_SAME,
-      ].join("\n"),
+      line: [`Quote ${q.number} to ${q.customer} at ${email}, again:`, ...body, AGAIN_SAME].join(
+        "\n",
+      ),
       plan: {
         quoteId: q.id,
         number: q.number,

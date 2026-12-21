@@ -7,7 +7,7 @@ import { assertOwner } from "@/server/owner/guard.server";
 import { toClosedDates, type ClosedDate } from "@/lib/closed-dates";
 import { toHolds, type ServiceHold } from "./holds";
 import { toStatedPrices, type StatedPrice } from "./price-options";
-import { customersOnly } from "./not-customers";
+import { quoteInquiries } from "@/server/owner/quote-inquiries.server";
 import type { Inquiry } from "./quotes";
 
 export type ShopSettings = { holds: ServiceHold[]; closed: ClosedDate[]; prices: StatedPrice[] };
@@ -86,33 +86,12 @@ export const ownerRemoveClosedDay = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** How far back a website quote request stays listed, the same as Requests. */
-const QUOTE_REQUEST_BACK_DAYS = 90;
-
 /** Website requests for a quote that he hasn't put away yet, newest first. */
 export const ownerQuoteRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Inquiry[]> => {
     await assertOwner(context.supabase);
-    const { data, error } = await context.supabase
-      .from("booking_submissions")
-      .select("id, created_at, name, phone, email, vehicle, service")
-      .eq("kind", "quote")
-      .eq("status", "new")
-      .gte("created_at", new Date(Date.now() - QUOTE_REQUEST_BACK_DAYS * 86_400_000).toISOString())
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (error) throw new Error("Could not load quote requests");
-    return customersOnly(data ?? []).map((r) => ({
-      id: r.id,
-      name: r.name,
-      email: r.email,
-      phone: r.phone,
-      service: r.service,
-      vehicle: r.vehicle,
-      receivedAt: r.created_at,
-      source: "website" as const,
-    }));
+    return quoteInquiries(context.supabase, Date.now());
   });
 
 /**

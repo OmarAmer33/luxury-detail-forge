@@ -362,6 +362,7 @@ describe("what it is allowed to import", () => {
   // Everything the assistant takes from the rest of the app, name by name.
   // Adding to this list is a decision: each name must be a read.
   const ALLOWED: Record<string, string[]> = {
+    "@/server/owner/quote-inquiries.server": ["quoteInquiries"],
     "@/server/owner/calendar.server": ["listCalendar"],
     "@/server/owner/requests.server": ["listRequests", "customerEvents", "enrich"],
     "@/server/owner/inbox.server": ["listConversations"],
@@ -400,8 +401,10 @@ describe("what it is allowed to import", () => {
     "@/server/owner/guard.server": ["assertOwner", "crmFromEnv"],
     "@/integrations/supabase/auth-middleware": ["requireSupabaseAuth"],
     "@/integrations/supabase/types": ["Database"],
+    "@/lib/owner/waiting": ["isMissed", "waitingLists", "waitingTotal"],
     "@/lib/owner/quotes": [
       "CatalogProduct",
+      "Inquiry",
       "MapRow",
       "SIZES",
       "SIZE_LABELS",
@@ -409,6 +412,10 @@ describe("what it is allowed to import", () => {
       "VehicleSize",
       "QuoteDiscount",
       "QuoteLine",
+      "QuoteReplaces",
+      "markReplaced",
+      "quoteLinkMessage",
+      "replacesNote",
       "SentQuote",
       "buildDraftLines",
       "chaseList",
@@ -588,6 +595,7 @@ describe("the registry", () => {
     expect(
       TOOLS.map((t) => [t.name, t.permission, t.permission === "act" ? t.changes : null]),
     ).toEqual([
+      ["where_things_stand", "act", false],
       ["calendar_for", "act", false],
       ["unconfirmed_upcoming", "act", false],
       ["price_for", "act", false],
@@ -600,6 +608,8 @@ describe("the registry", () => {
       ["add_customer_note", "act", true],
       ["set_reminder", "act", true],
       ["draft_reply", "act", true],
+      ["log_call", "act", true],
+      ["calls_logged", "act", false],
       ["mark_job_finished", "act", true],
       ["block_time", "act", true],
       ["book_appointment", "confirm", null],
@@ -608,6 +618,7 @@ describe("the registry", () => {
       ["send_message", "confirm", null],
       ["send_quote", "confirm", null],
       ["send_quote_again", "confirm", null],
+      ["replace_quote", "confirm", null],
       ["move_money_out", "never", null],
       ["change_price_list", "never", null],
       ["change_automatic_messages", "never", null],
@@ -633,7 +644,7 @@ describe("the registry", () => {
   });
 
   test("every act that changes something has its reversal registered, and one that changes nothing has none", () => {
-    expect(changing.length).toBe(5);
+    expect(changing.length).toBe(6);
     for (const t of acts) {
       const keys = Object.keys(t);
       if (t.changes) {
@@ -681,6 +692,7 @@ describe("the registry", () => {
       ["send_message", "confirm"],
       ["send_quote", "confirm"],
       ["send_quote_again", "confirm"],
+      ["replace_quote", "confirm"],
     ]);
     // The calendar port is handed over in exactly one place: inside runHeld.
     expect(registry.match(/ports\.calendar/g)?.length).toBe(1);
@@ -707,6 +719,7 @@ describe("the registry", () => {
       add_customer_note: { name: "Maria Lopez", note: "Likes the car back by noon" },
       set_reminder: { what: "Order pads", date: "2026-12-22", time: "09:30" },
       draft_reply: { name: "Maria Lopez", text: "Tuesday is fine." },
+      log_call: { name: "Maria Lopez", phone: null, wanted: "Tint", toldThem: "Thursday" },
       mark_job_finished: { name: "Maria Lopez" },
       block_time: { date: "2026-12-22", from: "13:00", to: "15:00", why: "Dentist" },
     };

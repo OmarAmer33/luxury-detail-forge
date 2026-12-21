@@ -5,6 +5,7 @@
 // Wave against (lineFigures, totals), so what he sees here is what is sent or
 // nothing is.
 import { z } from "zod";
+import { CONFIRM_FRESH_MS } from "@/lib/assistant/contract";
 import {
   STATE_TAX_ID,
   lineFigures,
@@ -15,7 +16,7 @@ import {
 } from "./quotes";
 
 /** How long a question stays open. The same ten minutes the assistant holds to. */
-export const QUESTION_FRESH_MS = 10 * 60 * 1000;
+export const QUESTION_FRESH_MS = CONFIRM_FRESH_MS;
 /** The tools whose held plan is a whole quote. */
 export const QUOTE_TOOLS = ["send_quote", "replace_quote"] as const;
 
@@ -125,12 +126,17 @@ export function questionState(
   if (answer === "yes") return "yes";
   if (answer === "no") return "no";
   if (answer === "dropped") return "closed";
-  return now - Date.parse(askedAt) <= QUESTION_FRESH_MS ? "open" : "lapsed";
+  const age = now - Date.parse(askedAt);
+  return Number.isFinite(age) && age >= 0 && age <= QUESTION_FRESH_MS ? "open" : "lapsed";
 }
 
 /** Every quote held under one question, as sheets. */
 export function previewOf(
-  question: { askedAt: string; actions: { tool: string; plan: unknown }[]; answer: "yes" | "no" | "dropped" | null } | null,
+  question: {
+    askedAt: string;
+    actions: { tool: string; plan: unknown }[];
+    answer: "yes" | "no" | "dropped" | null;
+  } | null,
   now: number,
   validDays: number,
 ): QuotePreview {

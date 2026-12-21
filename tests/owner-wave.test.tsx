@@ -134,7 +134,12 @@ describe("a Wave estimate on the Quotes screen", () => {
       false,
     ],
     // Edited after it went out: Wave puts it back to approved but it was sent.
-    ["APPROVED, sent before,", { status: "APPROVED", lastViewedAt: null }, "sent", false],
+    [
+      "APPROVED, sent before then edited,",
+      { status: "APPROVED", lastViewedAt: null },
+      "saved",
+      false,
+    ],
     ["CONVERTED", { status: "CONVERTED" }, "accepted", true],
     ["EXPIRED", { status: "EXPIRED" }, "expired", false],
   ];

@@ -171,7 +171,7 @@ export function liveSends(env: SendEnv): CustomerSends {
       case "not_connected":
         return { state: "failed", why: "Wave isn't linked here" };
       case "blocked":
-        return { state: "failed", why: "the quote no longer passes its checks" };
+        return { state: "failed", why: out.detail ?? "the quote no longer passes its checks" };
       case "bad_token":
         return { state: "failed", why: "the quote could not be cleared to send" };
       default:

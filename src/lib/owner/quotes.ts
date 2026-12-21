@@ -249,7 +249,10 @@ export type LineFigure = {
  * tax is worked out on that line and rounded half up. The quote's totals are
  * these added up, and nothing else.
  */
-export function lineFigures(lines: QuoteLine[], discount: QuoteDiscount | null = null): LineFigure[] {
+export function lineFigures(
+  lines: QuoteLine[],
+  discount: QuoteDiscount | null = null,
+): LineFigure[] {
   const gross = lines.map((l) => (l.unitCents ?? 0) * l.quantity);
   const subtotal = gross.reduce((a, b) => a + b, 0);
   const off = discountProblem(lines, discount) ? null : discount;
@@ -395,6 +398,8 @@ export type SentQuote = {
   printedDate?: string;
   /** Wave's own link to the quote as the customer sees it. */
   viewUrl?: string;
+  /** Wave holds this as saved (APPROVED), including after an edit; it is not sent as it now reads. */
+  saved?: boolean;
   /** Set when a later quote was sent in its place. Wave still holds it as it was sent. */
   replacedBy?: string;
 };
@@ -459,17 +464,17 @@ export function needsBooking(q: SentQuote, now: number, startedAt: number | null
 
 /** Nothing is asked of him: invoiced, expired, or accepted before he started here. */
 export function isHistory(q: SentQuote, now: number, startedAt: number | null): boolean {
-  if (isFinished(q, now)) return true;
+  if (isFinished(q, now) || quoteState(q, now) === "saved") return true;
   return quoteState(q, now) === "accepted" && !needsBooking(q, now, startedAt);
 }
 
 export function quoteState(q: SentQuote, now: number): QuoteState {
   const has = (t: QuoteEvent["type"]) => quoteHas(q, t);
-  if (has("accepted")) return "accepted";
   if (q.replacedBy) return "replaced";
+  if (has("accepted")) return "accepted";
   if (has("expired") || Date.parse(`${q.dueDate}T23:59:59-05:00`) < now) return "expired";
-  // Written and never emailed or seen: nobody has it yet.
-  if (!has("sent") && !has("viewed")) return "saved";
+  // Saved, or written and never emailed or seen: nobody has it as it now reads.
+  if (q.saved || (!has("sent") && !has("viewed"))) return "saved";
   const last = lastActivity(q);
   if (now - last >= QUIET_AFTER_DAYS * DAY) return "quiet";
   return has("viewed") ? "viewed" : "sent";
@@ -502,7 +507,8 @@ export function chaseList(qs: SentQuote[], now: number): SentQuote[] {
 /** Words that are never somebody's first name. */
 const NOT_A_NAME =
   /^(mr|mrs|ms|miss|mx|dr|sir|the|no|test|tester|customer|client|unknown|n\/?a|none|shop|auto|llc|inc|corp|co|ltd)$/i;
-const BUSINESS = /\b(llc|inc|corp|ltd|company|group|services?|auto|motors?|detailing|dealership)\b|&/i;
+const BUSINESS =
+  /\b(llc|inc|corp|ltd|company|group|services?|auto|motors?|detailing|dealership)\b|&/i;
 
 /**
  * A first name to greet somebody by, from the name as it is stored, or null

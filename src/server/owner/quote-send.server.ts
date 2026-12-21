@@ -37,6 +37,7 @@
 // never gain one.
 import {
   STATE_TAX_ID,
+  STATE_TAX_RATE,
   lineFigures,
   quoteHash,
   quoteValidDays,
@@ -127,9 +128,13 @@ export type WaveWritten = {
   items?:
     | {
         unitPrice?: string | null;
+        quantity?: string | null;
+        product?: { id?: string | null } | null;
         subtotal?: Money;
         total?: Money;
-        taxes?: { amount?: Money; salesTax?: { id?: string | null } | null }[] | null;
+        taxes?:
+          | { amount?: Money; salesTax?: { id?: string | null; rate?: string | null } | null }[]
+          | null;
       }[]
     | null;
 };
@@ -151,7 +156,9 @@ export function figureMismatch(
   const got = (m: Money) => waveCents(m?.value);
   const say = (c: number | null) => (c === null ? "nothing it would say" : dollars(c));
   const off = (what: string, wave_: number | null, ours: number) =>
-    wave_ === ours ? null : `Wave has ${what} as ${say(wave_)}, not the ${dollars(ours)} you were shown`;
+    wave_ === ours
+      ? null
+      : `Wave has ${what} as ${say(wave_)}, not the ${dollars(ours)} you were shown`;
   const items = wave.items ?? [];
   if (items.length !== lines.length)
     return `Wave wrote ${items.length} ${items.length === 1 ? "line" : "lines"}, not the ${lines.length} you were shown`;
@@ -161,10 +168,17 @@ export function figureMismatch(
     const ours = each[i];
     if (!line || !item || !ours) return "Wave's lines could not be read";
     const name = `the ${line.name} line`;
+    if (item.product?.id !== line.productId) return `Wave wrote a different item on ${name}`;
+    if (Number(item.quantity ?? NaN) !== line.quantity)
+      return `Wave wrote a different quantity on ${name}`;
     const taxes = item.taxes ?? [];
     // State Tax or nothing, on every line, as Wave itself wrote it.
     if (taxes.some((t) => t.salesTax?.id !== STATE_TAX_ID))
       return `Wave put a tax other than State Tax on ${name}`;
+    if (taxes.length !== (line.taxId === STATE_TAX_ID ? 1 : 0))
+      return `Wave did not put exactly the tax you were shown on ${name}`;
+    if (taxes.some((t) => Number(t.salesTax?.rate ?? NaN) !== STATE_TAX_RATE))
+      return `Wave's State Tax rate on ${name} is not 6.625%`;
     const tax = taxes.reduce<number | null>((sum, t) => {
       const c = got(t.amount);
       return sum === null || c === null ? null : sum + c;
@@ -208,8 +222,8 @@ export async function sendQuote(input: {
 }): Promise<SendResult> {
   if (!quoteSendingEnabled(input.flag, input.host)) return { sent: false, reason: "disabled" };
   const discount = input.discount ?? null;
-  if (sendBlockers(input.lines, input.email, input.holds, discount).length)
-    return { sent: false, reason: "blocked" };
+  const blockers = sendBlockers(input.lines, input.email, input.holds, discount);
+  if (blockers.length) return { sent: false, reason: "blocked", detail: blockers.join(" ") };
   // Every line names a product on his list. Its price is that list's, or his
   // own stated figure, which the assistant has read back to him as his.
   if (input.lines.some((l) => !l.productId || (l.source !== "catalog" && l.source !== "owner")))
@@ -282,7 +296,7 @@ export async function sendQuote(input: {
       estimate: ({ id: string; estimateNumber: string | null } & WaveWritten) | null;
     };
   }>(
-    "mutation($input:EstimateCreateInput!){ estimateCreate(input:$input){ didSucceed inputErrors{ message } estimate{ id estimateNumber items{ unitPrice subtotal{ value } total{ value } taxes{ amount{ value } salesTax{ id } } } subtotal{ value } discountTotal{ value } taxTotal{ value } total{ value } } } }",
+    "mutation($input:EstimateCreateInput!){ estimateCreate(input:$input){ didSucceed inputErrors{ message } estimate{ id estimateNumber items{ product{ id } quantity unitPrice subtotal{ value } total{ value } taxes{ amount{ value } salesTax{ id rate } } } subtotal{ value } discountTotal{ value } taxTotal{ value } total{ value } } } }",
     {
       input: {
         businessId: WAVE_BUSINESS_ID,

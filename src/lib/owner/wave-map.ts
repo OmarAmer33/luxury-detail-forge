@@ -117,6 +117,7 @@ export function estimateToQuote(e: WaveEstimate, skipped: Skipped): SentQuote | 
     dueDate: e.dueDate,
     events,
     ...(undated.length ? { undated } : {}),
+    ...(e.status === "APPROVED" ? { saved: true } : {}),
     ...(e.viewUrl?.trim() ? { viewUrl: e.viewUrl.trim() } : {}),
     ...(e.estimateDate && e.estimateDate !== writtenDay ? { printedDate: e.estimateDate } : {}),
   };

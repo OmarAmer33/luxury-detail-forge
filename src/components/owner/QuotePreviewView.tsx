@@ -106,9 +106,7 @@ function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
               {l.source === "list"
                 ? "From your price list."
                 : `Your figure, not from your price list.${
-                    l.listCents === null
-                      ? ""
-                      : ` Your price list says ${formatCents(l.listCents)}.`
+                    l.listCents === null ? "" : ` Your price list says ${formatCents(l.listCents)}.`
                   }`}
             </p>
             <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-base text-section-dark/80">

@@ -447,19 +447,28 @@ export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): A
       };
     },
     async replacedQuotes() {
-      const { data, error } = await db
-        .from("assistant_sends")
-        .select("wave_id, detail")
-        .eq("kind", "quote")
-        .eq("outcome", "sent")
-        .not("wave_id", "is", null)
-        .not("detail->replaces", "is", null)
-        .limit(1000);
-      if (error) throw new Error(`replaced quotes not read: ${error.message}`);
-      return (data ?? []).flatMap((r) => {
-        const old = (r.detail as { replaces?: { id?: unknown } } | null)?.replaces?.id;
-        return typeof old === "string" && r.wave_id ? [{ oldId: old, newId: r.wave_id }] : [];
-      });
+      const pairs: { oldId: string; newId: string }[] = [];
+      let offset = 0;
+      for (;;) {
+        const { data, error } = await db
+          .from("assistant_sends")
+          .select("wave_id, detail")
+          .eq("kind", "quote")
+          .eq("outcome", "sent")
+          .not("wave_id", "is", null)
+          .not("detail->replaces", "is", null)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + 199);
+        if (error) throw new Error(`replaced quotes not read: ${error.message}`);
+        if (!data?.length) break;
+        for (const r of data) {
+          const old = (r.detail as { replaces?: { id?: unknown } } | null)?.replaces?.id;
+          if (typeof old === "string" && r.wave_id) pairs.push({ oldId: old, newId: r.wave_id });
+        }
+        offset += data.length;
+      }
+      return pairs;
     },
     async answer(questionId, kind, turn) {
       own(turn.ownerId);

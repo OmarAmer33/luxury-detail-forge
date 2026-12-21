@@ -23,13 +23,15 @@ async function failingSince(): Promise<{ since?: string }> {
   }
 }
 /**
- * Quotes a later quote was sent in place of, read from the record of what was
- * sent. For the whole shop, whichever login sent it: the books are shared. If
- * it can't be read the quotes are still shown, unmarked, rather than hidden.
+ * Quotes a later quote was sent in place of, read from the permanent send
+ * record for the whole shop. An unreadable record is not a guess that nothing
+ * was replaced: the quotes read fails rather than showing duplicate open money.
  */
 async function replacedPairs(): Promise<{ oldId: string; newId: string }[]> {
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const pairs: { oldId: string; newId: string }[] = [];
+  let offset = 0;
+  for (;;) {
     const { data, error } = await supabaseAdmin
       .from("assistant_sends")
       .select("wave_id, detail")
@@ -37,16 +39,18 @@ async function replacedPairs(): Promise<{ oldId: string; newId: string }[]> {
       .eq("outcome", "sent")
       .not("wave_id", "is", null)
       .not("detail->replaces", "is", null)
-      .limit(1000);
-    if (error) throw new Error(error.message);
-    return (data ?? []).flatMap((r) => {
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + 199);
+    if (error) throw new Error(`Replaced quotes could not be read: ${error.message}`);
+    if (!data?.length) break;
+    for (const r of data) {
       const old = (r.detail as { replaces?: { id?: unknown } } | null)?.replaces?.id;
-      return typeof old === "string" && r.wave_id ? [{ oldId: old, newId: r.wave_id }] : [];
-    });
-  } catch (e) {
-    console.error(`[owner] replaced quotes not read: ${e instanceof Error ? e.message : e}`);
-    return [];
+      if (typeof old === "string" && r.wave_id) pairs.push({ oldId: old, newId: r.wave_id });
+    }
+    offset += data.length;
   }
+  return pairs;
 }
 export type OwnerCatalog =
   | { ok: true; products: Record<string, CatalogProduct> }
@@ -61,7 +65,14 @@ export const ownerWaveBooks = createServerFn({ method: "GET" })
       const books = await loadWaveBooks();
       return { ok: true, ...books, quotes: markReplaced(books.quotes, await replacedPairs()) };
     } catch (error) {
-      return { ok: false, reason: waveReason(error), ...(await failingSince()) };
+      return {
+        ok: false,
+        reason:
+          error instanceof Error && error.message.startsWith("Replaced quotes")
+            ? "Could not check which quotes have been replaced. Open quotes are not shown until that can be checked."
+            : waveReason(error),
+        ...(await failingSince()),
+      };
     }
   });
 

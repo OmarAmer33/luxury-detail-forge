@@ -86,15 +86,22 @@ function tokens(): TokenStore & { used: Set<string> } {
 
 type Step = "ok" | "refused" | "unclear";
 type WaveInput = {
-  items: { unitPrice: string; quantity: string; taxes: { salesTaxId?: string }[] }[];
+  items: {
+    productId: string;
+    unitPrice: string;
+    quantity: string;
+    taxes: { salesTaxId?: string }[];
+  }[];
   discounts?: { discountType: string; amount?: string; percentage?: string }[];
 };
 type WaveWrote = {
   items: {
     unitPrice: string;
+    product?: { id: string };
+    quantity?: string;
     subtotal: { value: string };
     total: { value: string };
-    taxes: { amount: { value: string }; salesTax: { id: string } }[];
+    taxes: { amount: { value: string }; salesTax: { id: string; rate?: string } }[];
   }[];
   subtotal: { value: string };
   discountTotal: { value: string };
@@ -131,11 +138,13 @@ function waveWrote(input: WaveInput): WaveWrote {
     items: input.items.map((item, i) => ({
       // Wave gives the price back without padding: "380", not "380.00".
       unitPrice: String(Number(item.unitPrice)),
+      product: { id: item.productId },
+      quantity: item.quantity,
       subtotal: money(after[i] ?? 0),
       total: money((after[i] ?? 0) + (taxes[i] ?? 0)),
       taxes: item.taxes.map((t) => ({
         amount: money(taxes[i] ?? 0),
-        salesTax: { id: t.salesTaxId ?? "" },
+        salesTax: { id: t.salesTaxId ?? "", rate: "0.06625" },
       })),
     })),
     subtotal: money(sub),
@@ -314,6 +323,7 @@ describe("sending a quote through Wave", () => {
     expect(await sendQuote({ ...unpriced, ...LIVE, wave: w })).toEqual({
       sent: false,
       reason: "blocked",
+      detail: "Every line needs a price.",
     });
     // A line with no price behind it at all never goes.
     const needed = {
@@ -342,6 +352,7 @@ describe("sending a quote through Wave", () => {
     expect(await sendQuote({ ...otherTax, ...LIVE, wave: w })).toEqual({
       sent: false,
       reason: "blocked",
+      detail: "A line has a tax other than State Tax.",
     });
     const held = {
       ...input,
@@ -352,6 +363,7 @@ describe("sending a quote through Wave", () => {
     expect(await sendQuote({ ...heldLines, ...LIVE, wave: w })).toEqual({
       sent: false,
       reason: "blocked",
+      detail: "Full Detail is on hold. x Take that line off, or switch it back on in Account.",
     });
     // The test list, with this address not on it.
     process.env["SEND_ALLOWLIST"] = "owner@example.com";
@@ -529,6 +541,7 @@ describe("sending a quote through Wave", () => {
     expect(await sendQuote({ ...base, token: t4, discount: tooMuch, ...LIVE, wave: w4 })).toEqual({
       sent: false,
       reason: "blocked",
+      detail: "A discount of $100,000.00 is more than the $330.00 on the quote.",
     });
     expect(w4.log).toEqual([]);
   });
@@ -615,7 +628,13 @@ describe("every line Wave wrote is checked against what he was shown, before any
     const [first] = buildDraftLines("Full Detail", "car", MAP);
     return [
       { ...first!, key: "l1", unitCents: 38000 },
-      { ...first!, key: "l2", name: "Headlight Restoration", unitCents: 9999, source: "owner" as const },
+      {
+        ...first!,
+        key: "l2",
+        name: "Headlight Restoration",
+        unitCents: 9999,
+        source: "owner" as const,
+      },
     ];
   };
   const OFF = { kind: "percent" as const, percent: 7.5 };
@@ -645,15 +664,21 @@ describe("every line Wave wrote is checked against what he was shown, before any
         items: [
           {
             unitPrice: "380",
+            product: { id: twoLines()[0]!.productId! },
+            quantity: "1",
             subtotal: { value: "351.50" },
             total: { value: "374.79" },
-            taxes: [{ amount: { value: "23.29" }, salesTax: { id: STATE_TAX_ID } }],
+            taxes: [
+              { amount: { value: "23.29" }, salesTax: { id: STATE_TAX_ID, rate: "0.06625" } },
+            ],
           },
           {
             unitPrice: "99.99",
+            product: { id: twoLines()[1]!.productId! },
+            quantity: "1",
             subtotal: { value: "92.49" },
             total: { value: "98.62" },
-            taxes: [{ amount: { value: "6.13" }, salesTax: { id: STATE_TAX_ID } }],
+            taxes: [{ amount: { value: "6.13" }, salesTax: { id: STATE_TAX_ID, rate: "0.06625" } }],
           },
         ],
         subtotal: { value: "479.99" },
@@ -667,20 +692,29 @@ describe("every line Wave wrote is checked against what he was shown, before any
   test("it goes when every figure agrees", async () => {
     const { out, w } = await go();
     expect(out.sent).toBe(true);
-    expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", "estimateApprove", `email est-9 ${EMAIL}`]);
+    expect(w.log).toEqual([
+      `find ${EMAIL}`,
+      "estimateCreate",
+      "estimateApprove",
+      `email est-9 ${EMAIL}`,
+    ]);
   });
 
   test("a cent of tax on the wrong line is caught even though every total still agrees", async () => {
-    const { out, w } = await go((e: { items: { total: { value: string }; taxes: { amount: { value: string } }[] }[] }) => {
-      // One cent of tax moved from the second line to the first. Tax total and total are unchanged.
-      e.items[0]!.taxes[0]!.amount.value = "23.30";
-      e.items[0]!.total.value = "374.80";
-      e.items[1]!.taxes[0]!.amount.value = "6.12";
-      e.items[1]!.total.value = "98.61";
-    });
+    const { out, w } = await go(
+      (e: { items: { total: { value: string }; taxes: { amount: { value: string } }[] }[] }) => {
+        // One cent of tax moved from the second line to the first. Tax total and total are unchanged.
+        e.items[0]!.taxes[0]!.amount.value = "23.30";
+        e.items[0]!.total.value = "374.80";
+        e.items[1]!.taxes[0]!.amount.value = "6.12";
+        e.items[1]!.total.value = "98.61";
+      },
+    );
     expect(out).toMatchObject({ sent: false, reason: "failed" });
     expect(JSON.stringify(out)).toContain("Wave has the tax on the");
-    expect(JSON.stringify(out)).toContain("$23.30, not the $23.29 you were shown, so it was not emailed");
+    expect(JSON.stringify(out)).toContain(
+      "$23.30, not the $23.29 you were shown, so it was not emailed",
+    );
     expect(JSON.stringify(out)).toContain("The unsent quote was taken out of Wave again.");
     // Written, compared, deleted. Never approved, never emailed.
     expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", "estimateDelete"]);
@@ -688,24 +722,52 @@ describe("every line Wave wrote is checked against what he was shown, before any
 
   type Wrote = {
     items: {
+      product?: { id: string };
+      quantity?: string;
       unitPrice: string;
       subtotal: { value: string };
       total: { value: string };
-      taxes: { amount: { value: string }; salesTax: { id: string } }[];
+      taxes: { amount: { value: string }; salesTax: { id: string; rate?: string } }[];
     }[];
     discountTotal: { value: string };
     taxTotal: { value: string };
   };
   const wrongs: [string, (e: Wrote) => void, string][] = [
-    ["a price on a line", (e) => (e.items[1]!.unitPrice = "120"), "the price on the Headlight Restoration line"],
-    ["a line after the discount", (e) => (e.items[0]!.subtotal.value = "351.49"), "after the discount"],
-    ["a line's total", (e) => (e.items[1]!.total.value = "98.63"), "the total of the Headlight Restoration line"],
+    ["a different product", (e) => (e.items[0]!.product = { id: "different" }), "a different item"],
+    ["a different quantity", (e) => (e.items[0]!.quantity = "2"), "a different quantity"],
+    [
+      "a price on a line",
+      (e) => (e.items[1]!.unitPrice = "120"),
+      "the price on the Headlight Restoration line",
+    ],
+    [
+      "a line after the discount",
+      (e) => (e.items[0]!.subtotal.value = "351.49"),
+      "after the discount",
+    ],
+    [
+      "a line's total",
+      (e) => (e.items[1]!.total.value = "98.63"),
+      "the total of the Headlight Restoration line",
+    ],
     ["the discount", (e) => (e.discountTotal.value = "35.99"), "the discount"],
     ["the tax", (e) => (e.taxTotal.value = "29.41"), "the tax"],
-    ["a tax that is not State Tax", (e) => (e.items[0]!.taxes[0]!.salesTax.id = "card-fee"), "a tax other than State Tax"],
-    ["a second tax on a line", (e) => e.items[0]!.taxes.push({ amount: { value: "0.00" }, salesTax: { id: "amex" } }), "a tax other than State Tax"],
+    [
+      "a tax that is not State Tax",
+      (e) => (e.items[0]!.taxes[0]!.salesTax.id = "card-fee"),
+      "a tax other than State Tax",
+    ],
+    [
+      "a second tax on a line",
+      (e) => e.items[0]!.taxes.push({ amount: { value: "0.00" }, salesTax: { id: "amex" } }),
+      "a tax other than State Tax",
+    ],
     ["a line missing", (e) => e.items.pop(), "Wave wrote 1 line, not the 2 you were shown"],
-    ["a figure Wave did not give", (e) => (e.items[0]!.subtotal = null as never), "nothing it would say"],
+    [
+      "a figure Wave did not give",
+      (e) => (e.items[0]!.subtotal = null as never),
+      "nothing it would say",
+    ],
   ];
   for (const [name, tamper, words] of wrongs)
     test(`${name}: not emailed, and the draft comes out again`, async () => {
@@ -741,7 +803,12 @@ describe("a quote that takes the place of an earlier one", () => {
       "This quote replaces quote 380, sent Dec 20, 2026. Please go by this one and disregard quote 380.",
     );
     // One create, one approve, one email, all for the new quote. Nothing names the old one's id.
-    expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", "estimateApprove", `email est-9 ${EMAIL}`]);
+    expect(w.log).toEqual([
+      `find ${EMAIL}`,
+      "estimateCreate",
+      "estimateApprove",
+      `email est-9 ${EMAIL}`,
+    ]);
     expect(JSON.stringify(w.inputs)).not.toContain("est-old");
   });
   test("a yes to an ordinary quote cannot send one that replaces another, or the other way round", async () => {
@@ -752,7 +819,11 @@ describe("a quote that takes the place of an earlier one", () => {
       [OLD, { ...OLD, id: "est-other", number: "381" }],
     ] as const) {
       const store = tokens();
-      const token = await mintSendToken(store, "owner-1", await quoteHash(lines, EMAIL, null, minted));
+      const token = await mintSendToken(
+        store,
+        "owner-1",
+        await quoteHash(lines, EMAIL, null, minted),
+      );
       const w = wave();
       const out = await sendQuote({
         store,
@@ -778,13 +849,13 @@ describe("a quote that takes the place of an earlier one", () => {
     expect("memo" in w.inputs[w.log.indexOf("estimateCreate") - 1]!).toBe(false);
   });
   test("the module still has exactly its four changes to Wave and no way to edit or delete a sent quote", () => {
-    const src = readFileSync(join(import.meta.dir, "../src/server/owner/quote-send.server.ts"), "utf8");
-    expect([...new Set([...src.matchAll(/\b(\w+)\(input:\$input\)/g)].map((m) => m[1]))].sort()).toEqual([
-      "customerCreate",
-      "estimateApprove",
-      "estimateCreate",
-      "estimateDelete",
-    ]);
+    const src = readFileSync(
+      join(import.meta.dir, "../src/server/owner/quote-send.server.ts"),
+      "utf8",
+    );
+    expect(
+      [...new Set([...src.matchAll(/\b(\w+)\(input:\$input\)/g)].map((m) => m[1]))].sort(),
+    ).toEqual(["customerCreate", "estimateApprove", "estimateCreate", "estimateDelete"]);
     expect(src).not.toMatch(/estimatePatch|estimateMarkSent|estimateClone/);
   });
 });

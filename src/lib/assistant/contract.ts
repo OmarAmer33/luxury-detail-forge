@@ -129,7 +129,8 @@ export const QUOTE_VIEW = "See it laid out before you answer:";
 /** The page in his own app that shows a quote he has been asked about. Read-only. */
 export const quoteViewPath = (questionId: string): string => `/app/quote/${questionId}`;
 /** Finds that page's address in a reply, so a screen can make it a link. */
-export const QUOTE_VIEW_PATH = /\/app\/quote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+export const QUOTE_VIEW_PATH =
+  /\/app\/quote\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
 /** Said under a question about texts. The shop pays for each one. */
 export const TEXTS_CHARGED = "Each text is charged, and once it's gone I can't pull it back.";

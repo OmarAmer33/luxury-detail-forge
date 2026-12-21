@@ -126,3 +126,15 @@
 - [ ] Owner decisions: older missed bookings in the count; accepted quotes outside it; oldest-first versus soonest-first for bookings (see the Phase E report).
 - [ ] Browser scripts written for the six-tab layout need rewriting: sweep, search, customer-texts, dec13-rules, quote-drawer, attention, money-line, tracking-boundary's path list. tests/browser/four-tabs.py covers the new layout.
 - [ ] RequestsView, InboxView and QuotesView (the old whole screens) are no longer shown anywhere; their cards, sheets and builder are reused. Remove the unused screen shells and move their tests once the layout is accepted.
+
+## Final owner handover build (20 Dec, no publish)
+- [x] Pending quote preview from the recorded question; no Wave creation before yes.
+- [x] Call logging against a clearly matched person or a new app-only person, reversible and unsent.
+- [x] Text an already-emailed open quote's Wave link, as a copy for their phone, through the existing consent and gate.
+- [x] Replace a sent quote with a new one carrying a replacement note; never edit or delete the earlier one.
+- [x] Conversational wording and a persistent, once-only next-step rule tied to the actual underlying items.
+- [x] APPROVED is saved, not accepted; check each Wave line and its tax before emailing; usable first-name greeting and catalogue case.
+- [x] App's alert texts filter test records after enrichment and from Wave quotes.
+- [ ] Existing test alerts in the owner's messages came from appointment workflows. Those cannot be filtered by app code; waits on an explicitly approved workflow change, which this request forbids.
+- [x] Final offline suite, phone-width quote/link checks and four-tab checks passed; independent review clean. No live customer send, booking change or publish.
+- [ ] Whole-repository lint has existing failures in unchanged files; changed files have no lint errors. Kept outside this handover request.

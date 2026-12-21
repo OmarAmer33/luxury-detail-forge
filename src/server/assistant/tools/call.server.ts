@@ -68,8 +68,16 @@ export const logCallTool: ActTool<z.infer<typeof callArgs>, z.infer<typeof callU
         : [];
       if (byPhone.length === 1) onFile = byPhone[0] ?? null;
       else if (byPhone.length === 0) {
-        const byName = (await ctx.reads.people(args.name)).filter((p) => sameName(p.name, args.name));
-        if (byName.length === 1) onFile = byName[0] ?? null;
+        const byName = (await ctx.reads.people(args.name)).filter((p) =>
+          sameName(p.name, args.name),
+        );
+        if (
+          byName.length === 1 &&
+          (!phone ||
+            !digits(byName[0]?.phone ?? null) ||
+            digits(byName[0]?.phone ?? null) === phone)
+        )
+          onFile = byName[0] ?? null;
       }
     } catch {
       looked = false;

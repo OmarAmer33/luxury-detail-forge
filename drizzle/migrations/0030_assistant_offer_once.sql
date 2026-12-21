@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX assistant_offer_once ON public.assistant_kept(owner_id, customer_key, md5(body)) WHERE kind = 'offer';

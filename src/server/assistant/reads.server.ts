@@ -5,10 +5,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { OwnerRequest } from "@/lib/owner/types";
-import type { CatalogProduct, MapRow } from "@/lib/owner/quotes";
+import type { CatalogProduct, MapRow, Inquiry } from "@/lib/owner/quotes";
 import { toHolds, type ServiceHold } from "@/lib/owner/holds";
 import { normalizeMessage, type Conversation, type Message } from "@/lib/owner/inbox";
 import type { WaveBooks } from "@/lib/owner/wave-map";
+import { quoteInquiries } from "@/server/owner/quote-inquiries.server";
 import { listCalendar } from "@/server/owner/calendar.server";
 import { listConversations } from "@/server/owner/inbox.server";
 import { customerEvents, enrich, listRequests } from "@/server/owner/requests.server";
@@ -67,6 +68,8 @@ export type SendSettings = {
 };
 
 export type AssistantReads = {
+  /** The same open website jobs to price that Waiting reads. */
+  inquiries(now: number): Promise<Inquiry[]>;
   /** The website tick-boxes that give permission to text. */
   consent(): Promise<ConsentRow[]>;
   /** Whether texts and quotes can go from here, and whether one destination is clear of the test list. */
@@ -129,6 +132,7 @@ export function liveReads(
   settings: SendSettings,
 ): AssistantReads {
   return {
+    inquiries: (now) => quoteInquiries(db, now),
     consent: () => loadConsentRows(),
     async sendCheck() {
       // The read-only side of the send list: it can look, and cannot send or clear anything.
