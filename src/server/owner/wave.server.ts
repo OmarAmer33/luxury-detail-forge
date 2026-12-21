@@ -246,9 +246,9 @@ export type WaveOwed = {
   dueDate: string | null;
   total: { value: string } | null;
   amountDue: { value: string } | null;
-  customer: { name: string | null } | null;
+  customer: { name: string | null; email?: string | null } | null;
 };
-const OWED = `invoices(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id invoiceNumber status invoiceDate dueDate total{value} amountDue{value} customer{name} }}}`;
+const OWED = `invoices(page:$page,pageSize:${PAGE}){ pageInfo{totalPages} edges{node{ id invoiceNumber status invoiceDate dueDate total{value} amountDue{value} customer{name email} }}}`;
 
 /** Every invoice in Wave with what is still due on it, as Wave says it. No health note. Reads only. */
 export async function readWaveInvoicesUnnoted(): Promise<WaveOwed[]> {

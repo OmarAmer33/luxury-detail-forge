@@ -4,6 +4,8 @@ export type BookingOutcomeRow = {
   created_at: string;
   name: string;
   phone: string;
+  /** Read only to tell our own test bookings from customers; never shown. */
+  email?: string | null;
   vehicle: string;
   service: string;
   preferred_date: string;

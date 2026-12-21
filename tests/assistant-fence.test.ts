@@ -441,7 +441,7 @@ describe("what it is allowed to import", () => {
     "@/lib/owner/quote-preview.functions": ["ownerQuotePreview"],
     "@/components/owner/QuoteInline": ["QUOTE_LINK_CLASS", "QuoteInline"],
     // Leaves our own test records out of what is listed unasked. Reads nothing.
-    "@/lib/owner/not-customers": ["plainlyNotCustomer"],
+    "@/lib/owner/not-customers": ["customersOnly", "notCustomer"],
     "@/lib/owner/holds": ["ServiceHold", "heldBy", "holdLine", "toHolds"],
     "@/lib/owner/calendar": ["validCalendarDate", "workingMonday"],
     "@/lib/owner/time": ["OWNER_TZ", "addDays", "nyInstant", "nyWall"],

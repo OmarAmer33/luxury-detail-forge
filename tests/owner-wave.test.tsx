@@ -28,7 +28,7 @@ import {
   type SentQuote,
 } from "../src/lib/owner/quotes";
 import { bucketOf, moneySummary } from "../src/lib/owner/money";
-import { plainlyNotCustomer } from "../src/lib/owner/not-customers";
+import { notCustomer } from "../src/lib/owner/not-customers";
 import { usableCatalog } from "../src/lib/owner/quotes";
 import {
   WAVE_BUSINESS_ID,
@@ -330,9 +330,26 @@ describe("a quote written for one of our own test records", () => {
         hidden: 0,
       });
     }
-    expect(plainlyNotCustomer({ name: "Test Test" })).toBe(true);
-    expect(plainlyNotCustomer({ name: "Jane Smith", phone: "+1 201 452 9152" })).toBe(true);
-    expect(plainlyNotCustomer({ name: "No name in Wave" })).toBe(false);
+    expect(notCustomer({ name: "Test Test" })).toBe(true);
+    expect(notCustomer({ name: "Jane Smith", phone: "+1 201 452 9152" })).toBe(true);
+    expect(notCustomer({ name: "No name in Wave" })).toBe(false);
+  });
+  test("a quote made out to one of the shop's own addresses is ours whatever name it carries", () => {
+    const { quotes, testQuotes } = booksFromWave(
+      [
+        est({
+          id: "ours",
+          customer: { name: "Jane Smith", email: "Omar@PriklPay.com", phone: null, mobile: null },
+        }),
+        est({
+          id: "real",
+          customer: { name: "Jane Smith", email: "jane@example.com", phone: null, mobile: null },
+        }),
+      ],
+      [],
+    );
+    expect(quotes.map((q) => q.id)).toEqual(["real"]);
+    expect(testQuotes.map((q) => q.id)).toEqual(["ours"]);
   });
   test("money paid is never left out with it: a payment recorded in Wave still counts", () => {
     const paid = est({

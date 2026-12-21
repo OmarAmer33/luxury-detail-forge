@@ -299,17 +299,98 @@ describe("an automatic notice is not an answer", () => {
 });
 
 describe("the shop's own records are not customers", () => {
-  test("the shop's contact, its numbers in any format, and test names are left out", () => {
+  test("the shop's contact, its numbers and its addresses are left out however they are written", () => {
     expect(notCustomer({ contactId: NOT_CUSTOMERS.contactIds[0] })).toBe(true);
-    expect(notCustomer({ phone: "+1 (908) 293-3934" })).toBe(true);
-    expect(notCustomer({ phone: "908.293.3934" })).toBe(true);
-    for (const name of ["Tester Mac", "Zz Test Omar (blend)", "ZZ API Shape Test"])
-      expect(notCustomer({ name })).toBe(true);
-    expect(notCustomer({ title: "SYNC TEST — IGNORE" })).toBe(true);
+    for (const phone of [
+      "+1 (908) 293-3934",
+      "908.293.3934",
+      "(908) 341-0202",
+      "19083410202",
+      "201-452-9152",
+      "+1 201 452 9152",
+    ])
+      expect({ phone, ours: notCustomer({ name: "Jane Smith", phone }) }).toEqual({
+        phone,
+        ours: true,
+      });
+    for (const email of [
+      "topeliteautomarketing@gmail.com",
+      "  TopEliteAutoMarketing@Gmail.com ",
+      "top.elite.auto.marketing@gmail.com",
+      "topeliteautomarketing+form@gmail.com",
+      "topeliteauto01@gmail.com",
+      "derrick@topeliteauto.com",
+      "DerrickGoode@gmail.com",
+      "omar@priklpay.com",
+      "omar+test@priklpay.com",
+    ])
+      expect({ email, ours: notCustomer({ name: "Jane Smith", email }) }).toEqual({
+        email,
+        ours: true,
+      });
+    // A record with no name is labelled with its address or number: still ours.
+    expect(notCustomer({ name: "topeliteautomarketing@gmail.com" })).toBe(true);
+    expect(notCustomer({ name: "+1 908-293-3934" })).toBe(true);
+    expect(
+      customersOnly([
+        { name: "Jane Smith", email: "jane@example.com" },
+        { name: "Jane Smith", email: "omar@priklpay.com" },
+      ]),
+    ).toHaveLength(1);
   });
-  test("a real customer is never left out by it", () => {
-    for (const name of ["Jane Smith", "Esteban Ruiz", "Tess Contest", "Lizzy Zane"])
-      expect(notCustomer({ name, phone: "908-555-0100", contactId: "real" })).toBe(false);
+  test("a name or title that can only be a test is left out", () => {
+    for (const name of [
+      "Zz Test Omar (blend)",
+      "ZZ API Shape Test",
+      "ZZ TEST - DELETE ME",
+      "Tester",
+      "Test Test",
+      "test customer",
+    ])
+      expect({ name, ours: notCustomer({ name }) }).toEqual({ name, ours: true });
+    for (const title of ["SYNC TEST — IGNORE", "API SHAPE TEST — DO NOT BOOK", "ZZ block"])
+      expect({ title, ours: notCustomer({ title }) }).toEqual({ title, ours: true });
+  });
+  test("a real customer is never left out: the word test in a name or title decides nothing", () => {
+    for (const name of [
+      "Jane Smith",
+      "Esteban Ruiz",
+      "Tess Contest",
+      "Lizzy Zane",
+      "Maria Test",
+      "Test Valley Motors",
+      "Tester Mac",
+      "Road Test Motors",
+    ])
+      expect({
+        name,
+        ours: notCustomer({
+          name,
+          phone: "908-555-0100",
+          email: "x@example.com",
+          contactId: "real",
+        }),
+      }).toEqual({ name, ours: false });
+    for (const title of [
+      "Website request — Full Detail — Maria Test",
+      "Test Valley Motors — fleet wash",
+      "Road test after ceramic",
+      "Ignore the gate code, park out front",
+    ])
+      expect({ title, ours: notCustomer({ title }) }).toEqual({ title, ours: false });
+    // Someone else's address or number that only looks like ours.
+    for (const email of [
+      "derrick@gmail.com",
+      "omar@example.com",
+      "topeliteauto@gmail.com",
+      "derrick.goode@yahoo.com",
+      "omar.x@priklpay.com",
+    ])
+      expect({ email, ours: notCustomer({ name: "Jane Smith", email }) }).toEqual({
+        email,
+        ours: false,
+      });
+    expect(notCustomer({ name: "Jane Smith", phone: "908-293-3935" })).toBe(false);
     expect(customersOnly([{ name: "Jane Smith" }, { name: "Tester" }])).toHaveLength(1);
   });
   test("an appointment is judged by the name in its title as well as its contact", () => {
@@ -322,11 +403,36 @@ describe("the shop's own records are not customers", () => {
     });
     const kept = customerEvents([
       ev("Website request — Full Detail — Jane Smith"),
-      ev("Website request — Full Detail — Tester Mac"),
+      ev("Website request — Full Detail — Maria Test"),
+      ev("Website request — Full Detail — Tester"),
+      ev("Website request — Full Detail — Zz Test Omar"),
       ev("Website request — Interior — Someone", NOT_CUSTOMERS.contactIds[0]),
       ev("API SHAPE TEST — DO NOT BOOK"),
     ]);
-    expect(kept.map((e) => e.title)).toEqual(["Website request — Full Detail — Jane Smith"]);
+    expect(kept.map((e) => e.title)).toEqual([
+      "Website request — Full Detail — Jane Smith",
+      "Website request — Full Detail — Maria Test",
+    ]);
+  });
+  test("there is one rule: no looser name test, and every list asks again once the contact is read", () => {
+    const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+    const list = read("src/lib/owner/not-customers.ts");
+    expect(list.match(/^export function /gm)).toHaveLength(2);
+    // No pattern anywhere in the list is the bare word "test".
+    for (const p of [...NOT_CUSTOMERS.names, ...NOT_CUSTOMERS.titles])
+      expect({ p: String(p), hidesMaria: p.test("Maria Test") }).toEqual({
+        p: String(p),
+        hidesMaria: false,
+      });
+    const requests = read("src/server/owner/requests.server.ts");
+    for (const fn of ["listRequests", "listToday"]) {
+      const body = requests.slice(requests.indexOf(`export async function ${fn}`));
+      expect(body.slice(0, body.indexOf("\n}\n"))).toContain("customersOnly");
+    }
+    expect(read("src/server/owner/calendar.server.ts")).toContain("customersOnly(requests)");
+    expect(read("src/server/assistant/reads.server.ts")).toContain("customersOnly(await enrich(");
+    expect(read("src/server/owner/quote-inquiries.server.ts")).toContain("customersOnly(");
+    expect(read("src/lib/owner/wave-map.ts")).toContain("email: q.email");
   });
   test("every reader that lists or counts people asks the one list, and nothing else decides", () => {
     const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -345,7 +451,11 @@ describe("the shop's own records are not customers", () => {
       "src/server/owner/calendar.server.ts",
       "src/server/nudges/nudge-run.server.ts",
     ])
-      for (const secret of [...NOT_CUSTOMERS.contactIds, ...NOT_CUSTOMERS.phones])
+      for (const secret of [
+        ...NOT_CUSTOMERS.contactIds,
+        ...NOT_CUSTOMERS.phones,
+        ...NOT_CUSTOMERS.emails,
+      ])
         expect(read(p)).not.toContain(secret);
   });
 });

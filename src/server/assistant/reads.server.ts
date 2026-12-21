@@ -13,6 +13,7 @@ import { quoteInquiries } from "@/server/owner/quote-inquiries.server";
 import { listCalendar } from "@/server/owner/calendar.server";
 import { listConversations } from "@/server/owner/inbox.server";
 import { customerEvents, enrich, listRequests } from "@/server/owner/requests.server";
+import { customersOnly } from "@/lib/owner/not-customers";
 import {
   readWaveBooksUnnoted,
   readWaveCatalogUnnoted,
@@ -178,7 +179,8 @@ export function liveReads(
       const status = new Map(
         events.map((e) => [e.id, e.appointmentStatus as Appointment["status"]]),
       );
-      return (await enrich(client, events)).map((r) => ({
+      // Asked again once the number and address are known, as every list does.
+      return customersOnly(await enrich(client, events)).map((r) => ({
         ...r,
         status: status.get(r.id) ?? "new",
       }));

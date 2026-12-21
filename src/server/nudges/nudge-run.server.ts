@@ -16,7 +16,7 @@ import { quoteHas, quoteState, type SentQuote } from "@/lib/owner/quotes";
 import { isShopOpen } from "@/lib/owner/shop-hours";
 import { createCrm, type Crm, type CrmEvent } from "@/server/owner/crm.server";
 import { enrich, isUnconfirmed } from "@/server/owner/requests.server";
-import { customersOnly, notCustomer, plainlyNotCustomer } from "@/lib/owner/not-customers";
+import { customersOnly, notCustomer } from "@/lib/owner/not-customers";
 import { ownerNudgesEnabled } from "./nudge-switch.server";
 import { sendOwnerNudge, type NudgeConfig, type NudgeRecords } from "./owner-nudge-send.server";
 
@@ -197,7 +197,7 @@ export async function runNudges(
         // record is never something he is texted about.
         quotes = acceptedToChase(
           (await deps.quotes()).filter(
-            (q) => !plainlyNotCustomer({ name: q.customer, phone: q.phone }),
+            (q) => !notCustomer({ name: q.customer, phone: q.phone, email: q.email }),
           ),
           events,
           now,

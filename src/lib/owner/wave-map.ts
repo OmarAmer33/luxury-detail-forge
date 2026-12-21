@@ -9,7 +9,7 @@ import {
   type QuoteEvent,
   type SentQuote,
 } from "./quotes";
-import { plainlyNotCustomer } from "./not-customers";
+import { notCustomer } from "./not-customers";
 import type { Payment } from "./money";
 
 export type WaveMoney = { value: string } | null;
@@ -194,7 +194,7 @@ export function booksFromWave(estimates: WaveEstimate[], invoices: WaveInvoice[]
   const read = estimates
     .map((e) => estimateToQuote(e, skipped))
     .filter((q): q is SentQuote => q !== null);
-  const ours = (q: SentQuote) => plainlyNotCustomer({ name: q.customer, phone: q.phone });
+  const ours = (q: SentQuote) => notCustomer({ name: q.customer, phone: q.phone, email: q.email });
   const quotes = read.filter((q) => !ours(q));
   const testQuotes = read.filter(ours);
   // Refunds are not noted here: Money counts them inside its own window and

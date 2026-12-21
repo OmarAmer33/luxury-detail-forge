@@ -23,7 +23,11 @@ export function parseTitle(title: string | undefined): {
   return { service: title, name: null };
 }
 
-/** Appointments that belong to customers: the shop's own contact and test records are left out. */
+/**
+ * Appointments that belong to customers. Left out here: the shop's own contact
+ * and titles or names that can only be a test. The number and address are only
+ * known once the contact is read, so every list asks customersOnly again after enrich.
+ */
 export function customerEvents(events: CrmEvent[]): CrmEvent[] {
   return events.filter(
     (e) => !notCustomer({ contactId: e.contactId, title: e.title, name: parseTitle(e.title).name }),
