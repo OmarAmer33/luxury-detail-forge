@@ -8,7 +8,7 @@ import type { ServiceHold } from "@/lib/owner/holds";
 import { BigButton } from "./OwnerShell";
 
 const fieldClass =
-  "min-h-12 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field px-3 text-lg text-section-dark-fg";
+  "min-h-12 w-full min-w-0 rounded-xl border-2 border-app-line bg-app-surface px-3 text-lg text-app-text";
 
 function dayLabel(c: ClosedDate): string {
   const d = new Date(`${c.date}T12:00:00Z`);
@@ -49,30 +49,31 @@ export function ShopSettings({
   const [asking, setAsking] = useState<string | null>(null);
   const locked = offline || busy;
   if (status === "loading")
-    return <p className="text-base text-section-dark-fg/70">Loading your shop settings…</p>;
+    return <p className="text-base text-app-muted">Loading your shop settings…</p>;
   if (status === "failed")
     return (
-      <p role="status" className="rounded-2xl border-2 border-border-dark p-4 text-base">
+      <p role="status" className="rounded-2xl border-2 border-app-line p-4 text-base">
         Couldn't load services on hold and closed days. Pull down to try again.
       </p>
     );
   return (
     <>
-      <section className="rounded-2xl border-2 border-border-dark p-4" aria-labelledby="on-hold">
+      <section className="rounded-2xl border-2 border-app-line p-4" aria-labelledby="on-hold">
         <h2 id="on-hold" className="flex items-center gap-2 text-xl font-bold">
-          <PauseCircle className="h-6 w-6 shrink-0 text-star-gold" aria-hidden /> Services on hold
+          <PauseCircle className="h-6 w-6 shrink-0 text-app-gold-text" aria-hidden /> Services on
+          hold
         </h2>
-        <p className="mt-1 text-base text-section-dark-fg/70">
+        <p className="mt-1 text-base text-app-muted">
           A service on hold can't be put on a quote. Nothing already quoted or invoiced changes.
         </p>
         <ul className="mt-3 flex flex-col gap-3">
           {holds.map((h) => (
-            <li key={h.name} data-hold={h.name} className="border-t border-border-dark pt-3">
+            <li key={h.name} data-hold={h.name} className="border-t border-app-line pt-3">
               <p className="text-lg font-bold break-words">{h.name}</p>
               <p className="text-base font-semibold">
                 {h.onHold ? "On hold — can't be quoted" : "On — can be quoted"}
               </p>
-              {h.onHold && <p className="text-base text-section-dark-fg/80">{h.reason}</p>}
+              {h.onHold && <p className="text-base text-app-muted">{h.reason}</p>}
               {asking === h.name ? (
                 <div className="mt-2 flex flex-col gap-2">
                   <p className="text-base">
@@ -109,14 +110,11 @@ export function ShopSettings({
         </ul>
       </section>
 
-      <section
-        className="rounded-2xl border-2 border-border-dark p-4"
-        aria-labelledby="closed-days"
-      >
+      <section className="rounded-2xl border-2 border-app-line p-4" aria-labelledby="closed-days">
         <h2 id="closed-days" className="flex items-center gap-2 text-xl font-bold">
-          <CalendarOff className="h-6 w-6 shrink-0 text-star-gold" aria-hidden /> Closed days
+          <CalendarOff className="h-6 w-6 shrink-0 text-app-gold-text" aria-hidden /> Closed days
         </h2>
-        <p className="mt-1 text-base text-section-dark-fg/70">
+        <p className="mt-1 text-base text-app-muted">
           The website won't offer these days for booking. Sundays are always closed. Jobs already
           booked on a day are not moved or cancelled.
         </p>
@@ -125,11 +123,11 @@ export function ShopSettings({
             <li
               key={c.date}
               data-closed-day={c.date}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border-dark pt-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-app-line pt-2"
             >
               <div className="min-w-0">
                 <p className="text-lg font-bold break-words">{dayLabel(c)}</p>
-                {c.reason && <p className="text-base text-section-dark-fg/70">{c.reason}</p>}
+                {c.reason && <p className="text-base text-app-muted">{c.reason}</p>}
               </div>
               <button
                 type="button"
@@ -144,7 +142,7 @@ export function ShopSettings({
                   onRemoveClosed(c.date);
                   setAsking(null);
                 }}
-                className="min-h-12 shrink-0 rounded-xl border-2 border-border-dark px-3 text-base font-semibold disabled:opacity-50"
+                className="min-h-12 shrink-0 rounded-xl border-2 border-app-line px-3 text-base font-semibold disabled:opacity-50"
               >
                 {asking === `day:${c.date}` ? "Yes, open it" : "Open it"}
               </button>
@@ -159,7 +157,7 @@ export function ShopSettings({
             <li className="text-base">No closed days listed. Only Sundays are closed.</li>
           )}
         </ul>
-        <div className="mt-4 flex flex-col gap-2 border-t border-border-dark pt-3">
+        <div className="mt-4 flex flex-col gap-2 border-t border-app-line pt-3">
           <label className="flex flex-col gap-1 text-base" htmlFor="closed-date">
             Close another day
             <input
@@ -201,7 +199,7 @@ export function ShopSettings({
           >
             Close this day
           </BigButton>
-          <p className="text-sm text-section-dark-fg/70">
+          <p className="text-sm text-app-muted">
             Changes the website's booking form. Sends nothing to anyone.
           </p>
         </div>
@@ -212,7 +210,7 @@ export function ShopSettings({
         </p>
       )}
       {failed && (
-        <p role="alert" className="text-base text-red-soft">
+        <p role="alert" className="text-base text-app-red-text">
           {failed}
         </p>
       )}

@@ -1,8 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { AssistantView, type AssistantLine } from "@/components/owner/AssistantView";
+import { QUOTE_LINK_CLASS, QuoteInline } from "@/components/owner/QuoteInline";
+import { ownerQuotePreview } from "@/lib/owner/quote-preview.functions";
 import {
   ownerAssistantSay,
   ownerAssistantThread,
@@ -117,6 +119,7 @@ function AssistantPage() {
       waitingFor={waitingFor}
       failed={failed}
       online={online}
+      quoteCard={(questionId) => <LiveQuote questionId={questionId} />}
       remindersUnreadable={thread.data?.remindersUnreadable ?? false}
       sending={
         sending.status === "error"
@@ -143,6 +146,35 @@ function AssistantPage() {
             minute: "2-digit",
           }),
         }))}
+    />
+  );
+}
+
+/** The quote behind a question, read the same way the full preview reads it. Shows; sends nothing. */
+function LiveQuote({ questionId }: { questionId: string }) {
+  const load = useServerFn(ownerQuotePreview);
+  const query = useQuery({
+    queryKey: ["owner", "quote-preview", questionId],
+    queryFn: () => load({ data: { questionId } }),
+    // Never kept on the phone as if it were live: read again each time it is shown.
+    staleTime: 0,
+    gcTime: 0,
+    retry: 1,
+  });
+  return (
+    <QuoteInline
+      preview={query.data ?? null}
+      status={query.status}
+      open={
+        <Link
+          to="/app/quote/$questionId"
+          params={{ questionId }}
+          data-quote-link
+          className={QUOTE_LINK_CLASS}
+        >
+          Open the full quote
+        </Link>
+      }
     />
   );
 }

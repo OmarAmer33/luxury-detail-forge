@@ -60,9 +60,9 @@ export function CallsNotSetUp() {
   const [visible, setVisible] = useState(true);
   if (!visible) return null;
   return (
-    <div className="mt-4 flex items-start gap-3 rounded-2xl border border-border-dark p-4 text-base">
-      <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-section-dark-fg/60" aria-hidden />
-      <p className="min-w-0 flex-1 text-section-dark-fg/80">
+    <div className="mt-4 flex items-start gap-3 rounded-2xl border border-app-line p-4 text-base">
+      <PhoneOff className="mt-0.5 h-5 w-5 shrink-0 text-app-muted" aria-hidden />
+      <p className="min-w-0 flex-1 text-app-muted">
         Call tracking isn't set up yet. Calls to the shop number aren't recorded here, so missed
         calls won't show.
       </p>
@@ -154,7 +154,7 @@ export function InboxView({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Inbox</h1>
-          <p className="mt-1 text-lg text-section-dark-fg/70">
+          <p className="mt-1 text-lg text-app-muted">
             {conversations.length} {conversations.length === 1 ? "conversation" : "conversations"}
             {conversations.length > 0 && ` · ${waiting} waiting for a reply`}
           </p>
@@ -182,12 +182,10 @@ export function InboxView({
       />
       <CallsNotSetUp />
       {conversations.length === 0 ? (
-        <section className="mt-5 rounded-2xl border-2 border-border-dark p-5 text-center">
-          <MessageCircle className="mx-auto h-8 w-8 text-section-dark-fg/60" aria-hidden />
+        <section className="mt-5 rounded-2xl border-2 border-app-line p-5 text-center">
+          <MessageCircle className="mx-auto h-8 w-8 text-app-muted" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">No messages</h2>
-          <p className="mt-2 text-base text-section-dark-fg/70">
-            There are no text conversations to show.
-          </p>
+          <p className="mt-2 text-base text-app-muted">There are no text conversations to show.</p>
         </section>
       ) : (
         <ul className="mt-5 space-y-3">
@@ -199,10 +197,10 @@ export function InboxView({
             const quote = openQuoteFor(c, openQuotes);
             const tone =
               urgency === "urgent"
-                ? "border-red"
+                ? "border-app-red"
                 : urgency === "watch"
-                  ? "border-star-gold"
-                  : "border-border-dark";
+                  ? "border-app-gold"
+                  : "border-app-line";
             return (
               <li key={c.id} className={`rounded-2xl border-2 p-4 ${tone}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -214,7 +212,7 @@ export function InboxView({
                       className="text-xl"
                     />
                     {(c.vehicle || vehiclesKnown) && (
-                      <p className="mt-1 text-base text-section-dark-fg/70">
+                      <p className="mt-1 text-base text-app-muted">
                         {c.vehicle ?? NO_VEHICLE_ON_FILE}
                       </p>
                     )}
@@ -222,7 +220,7 @@ export function InboxView({
                   <CallButton name={c.name} phone={c.phone} />
                 </div>
                 <button type="button" onClick={() => setOpen(c)} className="mt-2 w-full text-left">
-                  <span className="line-clamp-2 block text-base break-words text-section-dark-fg/80">
+                  <span className="line-clamp-2 block text-base break-words text-app-muted">
                     {previewLead(c)}
                     {c.preview || "(no text)"}
                   </span>
@@ -236,30 +234,30 @@ export function InboxView({
                   )}
                   <span className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
                     {state === "automatic" ? (
-                      <span className="flex items-center gap-1 text-section-dark-fg/70">
+                      <span className="flex items-center gap-1 text-app-muted">
                         <Clock className="h-4 w-4" aria-hidden /> {INBOX_STATES.automatic} ·{" "}
                         {formatAgo(c.lastAt, clock)}
                       </span>
                     ) : w === null ? (
-                      <span className="flex items-center gap-1 text-success">
+                      <span className="flex items-center gap-1 text-app-green">
                         <CheckCircle2 className="h-4 w-4" aria-hidden /> Answered ·{" "}
                         {formatAgo(c.lastAt, clock)}
                       </span>
                     ) : urgency === "urgent" ? (
-                      <span className="flex items-center gap-1 rounded-full bg-red px-2 py-1 text-section-dark-fg">
+                      <span className="flex items-center gap-1 rounded-full bg-app-red px-2 py-1 text-app-on-red">
                         <AlertTriangle className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
                       </span>
                     ) : urgency === "watch" ? (
-                      <span className="flex items-center gap-1 rounded-full bg-star-gold px-2 py-1 text-section-dark">
+                      <span className="flex items-center gap-1 rounded-full bg-app-gold px-2 py-1 text-app-on-gold">
                         <Clock className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-section-dark-fg/70">
+                      <span className="flex items-center gap-1 text-app-muted">
                         <Clock className="h-4 w-4" aria-hidden /> {waitingLabel(w)}
                       </span>
                     )}
                     {quote && (
-                      <span className="flex items-center gap-1 rounded-full border border-border-dark px-2 py-0.5">
+                      <span className="flex items-center gap-1 rounded-full border border-app-line px-2 py-0.5">
                         <FileText className="h-4 w-4" aria-hidden /> Quote open · {quote.label}
                       </span>
                     )}
@@ -376,19 +374,17 @@ export function Thread({
     <>
       {review && reply ? (
         <div>
-          <p className="text-base text-section-dark-fg/70">To</p>
+          <p className="text-base text-app-muted">To</p>
           <p className="text-xl font-bold">{c.name}</p>
-          <p className="text-base text-section-dark-fg/70">{c.phone ?? "No phone number"}</p>
+          <p className="text-base text-app-muted">{c.phone ?? "No phone number"}</p>
           {(c.vehicle || vehiclesKnown) && (
-            <p className="text-base text-section-dark-fg/70">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
+            <p className="text-base text-app-muted">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
           )}
-          <p className="mt-5 text-base text-section-dark-fg/70">Exact text that will be sent</p>
-          <p className="mt-2 rounded-xl border-2 border-border-dark p-4 text-lg whitespace-pre-wrap break-words">
+          <p className="mt-5 text-base text-app-muted">Exact text that will be sent</p>
+          <p className="mt-2 rounded-xl border-2 border-app-line p-4 text-lg whitespace-pre-wrap break-words">
             {reply}
           </p>
-          <p className="mt-3 text-sm text-section-dark-fg/70">
-            This is the final check. There is no undo.
-          </p>
+          <p className="mt-3 text-sm text-app-muted">This is the final check. There is no undo.</p>
           <BigButton
             type="button"
             className="mt-4"
@@ -427,12 +423,12 @@ export function Thread({
             {c.phone ? (
               <a
                 href={telHref(c.phone)}
-                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
+                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-app-line text-lg font-bold"
               >
                 <Phone className="h-5 w-5" aria-hidden /> Call back
               </a>
             ) : (
-              <p className="flex min-h-14 items-center justify-center text-base text-section-dark-fg/60">
+              <p className="flex min-h-14 items-center justify-center text-base text-app-muted">
                 No phone number
               </p>
             )}
@@ -440,7 +436,7 @@ export function Thread({
               <button
                 type="button"
                 onClick={onOpenQuote}
-                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-border-dark text-lg font-bold"
+                className="flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-app-line text-lg font-bold"
               >
                 <FileText className="h-5 w-5" aria-hidden /> Open quote
               </button>
@@ -449,23 +445,17 @@ export function Thread({
             )}
           </div>
           {(c.vehicle || vehiclesKnown) && (
-            <p className="mt-3 text-base text-section-dark-fg/70">
-              {c.vehicle ?? NO_VEHICLE_ON_FILE}
-            </p>
+            <p className="mt-3 text-base text-app-muted">{c.vehicle ?? NO_VEHICLE_ON_FILE}</p>
           )}
           {standingLine(c) && (
             <p className="mt-2 text-base font-semibold break-words">{standingLine(c)}</p>
           )}
-          {quote && (
-            <p className="mt-1 text-base text-section-dark-fg/80">Quote open · {quote.label}</p>
-          )}
+          {quote && <p className="mt-1 text-base text-app-muted">Quote open · {quote.label}</p>}
           <div className="mt-4 space-y-2" aria-live="polite">
             {failed === "unlinked" ? (
-              <p className="text-base font-semibold text-section-dark-fg/70">
-                {CRM_NOT_CONNECTED_MESSAGES}
-              </p>
+              <p className="text-base font-semibold text-app-muted">{CRM_NOT_CONNECTED_MESSAGES}</p>
             ) : failed === "denied" ? (
-              <p className="text-base font-semibold text-section-dark-fg/70">{NO_ACCESS_READ}</p>
+              <p className="text-base font-semibold text-app-muted">{NO_ACCESS_READ}</p>
             ) : failed ? (
               <p className="text-base">
                 Couldn't load this conversation. Close it and open it again.
@@ -478,7 +468,7 @@ export function Thread({
               msgs.map((m) => (
                 <div
                   key={m.id}
-                  className={`max-w-[85%] rounded-2xl px-4 py-2 text-base break-words ${m.direction === "outbound" ? "ml-auto border border-border-dark bg-owner-field" : "border border-border-dark"}`}
+                  className={`max-w-[85%] rounded-2xl px-4 py-2 text-base break-words ${m.direction === "outbound" ? "ml-auto border border-app-line bg-app-surface" : "border border-app-line"}`}
                 >
                   <p className="whitespace-pre-wrap">{m.body}</p>
                   <p className="mt-1 text-xs opacity-70">
@@ -496,7 +486,7 @@ export function Thread({
             )}
           </div>
           {recordWarning && (
-            <p role="alert" className="mt-3 text-base text-star-gold">
+            <p role="alert" className="mt-3 text-base text-app-gold-text">
               The text was sent, but couldn't be added to Sent to customers.
             </p>
           )}
@@ -512,10 +502,10 @@ export function Thread({
             }}
             maxLength={MAX_REPLY_CHARS}
             rows={3}
-            className="mt-2 w-full rounded-xl border-2 border-border-dark bg-transparent p-3 text-lg"
+            className="mt-2 w-full rounded-xl border-2 border-app-line bg-transparent p-3 text-lg"
           />
           {sendError && (
-            <p role="alert" className="mt-2 text-base font-semibold text-red-soft">
+            <p role="alert" className="mt-2 text-base font-semibold text-app-red-text">
               {sendError === "denied"
                 ? NO_ACCESS_SEND
                 : sendError === "held"
@@ -531,7 +521,7 @@ export function Thread({
           >
             Review exact text
           </BigButton>
-          <p className="mt-2 text-sm text-section-dark-fg/60">
+          <p className="mt-2 text-sm text-app-muted">
             {!sendingEnabled
               ? sendLockWords(sendingLock).note
               : c.sendHeld

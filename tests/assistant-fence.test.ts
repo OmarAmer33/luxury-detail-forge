@@ -437,6 +437,9 @@ describe("what it is allowed to import", () => {
     // What the Ask screen opens with, and the read of the switches it is worded from.
     "@/lib/owner/ask-opening": ["ASK_OPENING", "ASK_STARTERS", "AskSending", "askSendingLine"],
     "@/lib/owner/welcome.functions": ["ownerSendingState"],
+    // The quote shown inside the conversation: the same read the preview page makes. Sends nothing.
+    "@/lib/owner/quote-preview.functions": ["ownerQuotePreview"],
+    "@/components/owner/QuoteInline": ["QUOTE_LINK_CLASS", "QuoteInline"],
     // Leaves our own test records out of what is listed unasked. Reads nothing.
     "@/lib/owner/not-customers": ["plainlyNotCustomer"],
     "@/lib/owner/holds": ["ServiceHold", "heldBy", "holdLine", "toHolds"],

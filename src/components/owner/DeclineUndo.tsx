@@ -117,7 +117,7 @@ export function useUndoableDecline(actions: RequestActions) {
 export function DeclineUndoBar({ undo }: { undo: ReturnType<typeof useUndoableDecline> }) {
   if (!undo.pending && !undo.note) return null;
   return (
-    <div className="sticky bottom-2 z-10 rounded-2xl border-2 border-section-dark-fg bg-section-dark p-4 shadow-lg">
+    <div className="sticky bottom-2 z-10 rounded-2xl border-2 border-app-text bg-app-bg p-4 shadow-lg">
       {undo.pending ? (
         <div data-decline-pending={undo.pending.r.id}>
           <p role="status" className="text-lg font-semibold">
@@ -126,7 +126,7 @@ export function DeclineUndoBar({ undo }: { undo: ReturnType<typeof useUndoableDe
           <button
             type="button"
             onClick={undo.undo}
-            className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-section-dark-fg px-4 text-lg font-bold text-section-dark"
+            className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-app-text px-4 text-lg font-bold text-app-bg"
           >
             <Undo2 className="h-5 w-5 shrink-0" aria-hidden /> {undoLabel(undo.pending.how)}
           </button>
@@ -137,7 +137,7 @@ export function DeclineUndoBar({ undo }: { undo: ReturnType<typeof useUndoableDe
           <button
             type="button"
             onClick={undo.dismiss}
-            className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-bold"
+            className="mt-3 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-bold"
           >
             OK
           </button>

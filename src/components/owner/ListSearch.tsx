@@ -105,7 +105,7 @@ export function ListSearch({
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-section-dark-fg/60"
+            className="pointer-events-none absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 text-app-muted"
             aria-hidden
           />
           <input
@@ -124,7 +124,7 @@ export function ListSearch({
             onChange={(e) => onChange({ q: e.target.value, show: state.show })}
             // Room for the clear button only once there is something to clear,
             // so the hint is not cut short beside the Filter button.
-            className={`${search.q !== "" ? "pr-14" : "pr-2"} min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field pl-11 text-lg text-section-dark-fg placeholder:text-base placeholder:text-section-dark-fg/50`}
+            className={`${search.q !== "" ? "pr-14" : "pr-2"} min-h-14 w-full min-w-0 rounded-xl border-2 border-app-line bg-app-surface pl-11 text-lg text-app-text placeholder:text-base placeholder:text-app-muted`}
           />
           {search.q !== "" && (
             <button
@@ -144,7 +144,7 @@ export function ListSearch({
             aria-label={`Filter ${screen}`}
             onClick={() => setOpened((o) => !o)}
             className={`flex min-h-14 shrink-0 items-center rounded-xl border-2 px-3 text-base font-bold ${
-              filter ? "border-star-gold" : "border-border-dark"
+              filter ? "border-app-gold" : "border-app-line"
             }`}
           >
             Filter
@@ -170,13 +170,13 @@ export function ListSearch({
       {active && (
         <div
           data-search-result={empty ? "none" : "some"}
-          className="mt-3 rounded-xl border-2 border-star-gold p-3"
+          className="mt-3 rounded-xl border-2 border-app-gold p-3"
         >
           <div role="status" aria-live="polite">
             {words ? (
               <>
                 <h2 className="text-xl font-bold break-words">{words.title}</h2>
-                <p className="mt-1 text-base break-words text-section-dark-fg/80">{words.detail}</p>
+                <p className="mt-1 text-base break-words text-app-muted">{words.detail}</p>
               </>
             ) : (
               <p className="text-base font-semibold break-words">

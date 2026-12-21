@@ -54,10 +54,10 @@ describe("visible location", () => {
     const active = ownerTabClass(true);
     const inactive = ownerTabClass(false);
     expect(active).not.toBe(inactive);
-    expect(active).toContain("text-star-gold");
-    expect(active).toContain("border-star-gold");
+    expect(active).toContain("text-app-gold-text");
+    expect(active).toContain("border-app-gold");
     expect(active).toContain("font-extrabold");
-    expect(inactive).not.toContain("text-star-gold");
+    expect(inactive).not.toContain("text-app-gold-text");
   });
 
   for (const path of OWNER_TAB_PATHS)
@@ -69,7 +69,7 @@ describe("visible location", () => {
     expect(list).toContain('data-today-view="list" aria-pressed="true"');
     expect(list).toContain('data-today-view="calendar" aria-pressed="false"');
     expect(calendar).toContain('data-today-view="calendar" aria-pressed="true"');
-    expect(calendar).toContain("bg-star-gold");
+    expect(calendar).toContain("bg-app-gold");
   });
 
   test("the pinned title remains present for primary and secondary screens", () => {

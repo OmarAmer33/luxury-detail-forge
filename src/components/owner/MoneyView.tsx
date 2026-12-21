@@ -1,6 +1,6 @@
-import { CheckCircle2, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatCents } from "@/lib/owner/quotes";
+import { Headline } from "./OwnerShell";
 import {
   BEFORE_START_NOTE,
   BUCKET_LABELS,
@@ -21,15 +21,17 @@ function FigureLine({ figure, one, many }: { figure: Figure; one: string; many: 
   if (figure.kind === "ok")
     return (
       <>
-        <p className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</p>
-        <p className="text-base text-section-dark-fg/70">{plural(figure.count, one, many)}</p>
+        <p className="font-lead text-2xl font-extrabold tabular-nums">
+          {formatCents(figure.cents)}
+        </p>
+        <p className="text-base text-app-muted">{plural(figure.count, one, many)}</p>
       </>
     );
   if (figure.kind === "count")
     return (
       <>
         <p className="text-2xl font-bold">{plural(figure.count, one, many)}</p>
-        <p className="text-base text-section-dark-fg/70">{figure.note}</p>
+        <p className="text-base text-app-muted">{figure.note}</p>
       </>
     );
   return (
@@ -37,7 +39,7 @@ function FigureLine({ figure, one, many }: { figure: Figure; one: string; many: 
       {figure.count !== undefined && (
         <p className="text-xl font-bold">{plural(figure.count, one, many)}</p>
       )}
-      <p className="mt-1 text-base font-semibold text-section-dark-fg/70">{figure.reason}</p>
+      <p className="mt-1 text-base font-semibold text-app-muted">{figure.reason}</p>
     </>
   );
 }
@@ -56,27 +58,32 @@ function BucketButton({
       type="button"
       aria-label={`Show quotes: ${BUCKET_LABELS[bucket]}`}
       onClick={onClick}
-      className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border-2 border-border-dark p-4 text-left"
+      className="flex min-h-24 w-full min-w-0 flex-col justify-between gap-2 rounded-2xl border-2 border-app-line bg-app-surface p-4 text-left"
     >
-      <span className="min-w-0">
-        <span className="block text-lg font-bold">{BUCKET_LABELS[bucket]}</span>
-        {figure.kind === "ok" ? (
-          <span className="block text-base">
-            <span className="text-2xl font-bold tabular-nums">{formatCents(figure.cents)}</span> ·{" "}
+      <span className="block text-xs font-semibold tracking-wide text-app-muted uppercase">
+        {BUCKET_LABELS[bucket]}
+      </span>
+      {figure.kind === "ok" ? (
+        <span className="block min-w-0">
+          <span className="block font-lead text-2xl font-extrabold break-words tabular-nums">
+            {formatCents(figure.cents)}
+          </span>
+          <span className="block text-xs text-app-muted">
             {plural(figure.count, "quote", "quotes")}
           </span>
-        ) : figure.kind === "count" ? (
-          <span className="block text-base">
-            <span className="text-2xl font-bold tabular-nums">{figure.count}</span>{" "}
+        </span>
+      ) : figure.kind === "count" ? (
+        <span className="block min-w-0">
+          <span className="block font-lead text-2xl font-extrabold tabular-nums">
+            {figure.count}
+          </span>
+          <span className="block text-xs text-app-muted">
             {figure.count === 1 ? "quote" : "quotes"}
           </span>
-        ) : (
-          <span className="block text-base font-semibold text-section-dark-fg/70">
-            {figure.reason}
-          </span>
-        )}
-      </span>
-      <ChevronDown className="h-6 w-6 shrink-0" aria-hidden />
+        </span>
+      ) : (
+        <span className="block text-sm font-semibold text-app-muted">{figure.reason}</span>
+      )}
     </button>
   );
 }
@@ -108,44 +115,23 @@ export function MoneyView({
   const cameIn = summary.collected.kind === "ok" && summary.collected.cents > 0;
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-3xl font-bold">Money</h1>
-      {started ? (
-        <p className="text-base text-section-dark-fg/70">
-          <strong className="text-section-dark-fg">
-            {SINCE_START}: {started}
-          </strong>
-          {summary.sinceStart ? "" : ` · showing the last 7 days, since ${since}`}
-        </p>
-      ) : (
-        <p className="text-base text-section-dark-fg/70">
-          Nothing counted yet. This screen starts counting the day the shop starts using this app.
-        </p>
-      )}
-
-      <section
-        className={`mt-4 rounded-2xl border-2 p-5 ${cameIn ? "border-success bg-success/5" : "border-border-dark"}`}
-        aria-labelledby="collected-heading"
-      >
-        <div className={`flex items-center gap-2 ${cameIn ? "text-success" : ""}`}>
-          <CheckCircle2 className="h-5 w-5" aria-hidden />
-          <h2 id="collected-heading" className="text-sm font-bold tracking-wide uppercase">
-            Collected
-          </h2>
-        </div>
+      {/* The figure itself is the headline. With no figure, one plain line and the reason. */}
+      <section aria-labelledby="collected-heading">
         {summary.collected.kind === "ok" ? (
           <>
-            <p
-              className={`mt-2 text-4xl font-bold break-words tabular-nums ${cameIn ? "text-success" : ""}`}
-            >
-              {formatCents(summary.collected.cents)}
-            </p>
-            <p className="text-base text-section-dark-fg/70">
+            <Headline
+              first={formatCents(summary.collected.cents)}
+              second="collected."
+              className={cameIn ? "text-app-green" : ""}
+              attrs={{ id: "collected-heading" }}
+            />
+            <p className="mt-3 text-base text-app-muted">
               {plural(summary.collected.count, "payment", "payments")} recorded in Wave {span}
             </p>
             {summary.collectedBefore.kind === "ok" && (
-              <p className="mt-2 text-base text-section-dark-fg/70">
+              <p className="text-base text-app-muted">
                 The 7 days before:{" "}
-                <strong className="tabular-nums text-section-dark-fg">
+                <strong className="font-lead text-app-text tabular-nums">
                   {formatCents(summary.collectedBefore.cents)}
                 </strong>{" "}
                 · {plural(summary.collectedBefore.count, "payment", "payments")}
@@ -153,71 +139,84 @@ export function MoneyView({
             )}
           </>
         ) : (
-          <p className="mt-2 text-lg font-semibold text-section-dark-fg/70">
-            {summary.collected.kind === "missing" ? summary.collected.reason : null}
-          </p>
+          <>
+            <Headline first="Money" attrs={{ id: "collected-heading" }} />
+            <p className="mt-3 text-lg font-semibold text-app-muted">
+              <span className="text-app-text">Collected: </span>
+              {summary.collected.kind === "missing" ? summary.collected.reason : null}
+            </p>
+          </>
         )}
       </section>
+      {started ? (
+        <p className="mt-2 text-sm text-app-muted">
+          <strong className="text-app-text">
+            {SINCE_START}: {started}
+          </strong>
+          {summary.sinceStart ? "" : ` · showing the last 7 days, since ${since}`}
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-app-muted">
+          Nothing counted yet. This screen starts counting the day the shop starts using this app.
+        </p>
+      )}
+
+      {/* The two that matter next: what is out with customers, and what to chase. */}
+      <h2 className="mt-6 text-xl font-bold">Quotes still out</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-3">
+        {summary.buckets.map(({ bucket, figure }) => (
+          <li key={bucket} className="flex min-w-0">
+            <BucketButton bucket={bucket} figure={figure} onClick={() => onBucket(bucket)} />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-sm text-app-muted">
+        Customers holding a price right now, whenever it was sent. This is not money owed to you.
+      </p>
 
       <section
-        className="mt-5 rounded-xl border border-border-dark p-3 text-base"
+        className="mt-5 rounded-xl border border-app-line p-3 text-base"
         aria-label={`Quoted ${span}`}
       >
-        <span className="text-section-dark-fg/70">Quoted {span} · </span>
+        <span className="text-app-muted">Quoted {span} · </span>
         {summary.quoted.kind === "ok" ? (
           <span>
-            <strong className="tabular-nums">{formatCents(summary.quoted.cents)}</strong> ·{" "}
-            {plural(summary.quoted.count, "quote", "quotes")}
+            <strong className="font-lead tabular-nums">{formatCents(summary.quoted.cents)}</strong>{" "}
+            · {plural(summary.quoted.count, "quote", "quotes")}
           </span>
         ) : (
-          <span className="font-semibold text-section-dark-fg/70">
+          <span className="font-semibold text-app-muted">
             {summary.quoted.kind === "missing" ? summary.quoted.reason : null}
           </span>
         )}
       </section>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <section className="rounded-2xl border-2 border-border-dark p-4">
-          <h2 className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">
-            Booked
-          </h2>
+        <section className="min-w-0 rounded-2xl border-2 border-app-line p-4">
+          <h2 className="text-sm font-bold tracking-wide text-app-muted uppercase">Booked</h2>
           <div className="mt-2">
             <FigureLine figure={summary.booked} one="job" many="jobs" />
           </div>
         </section>
-        <section className="rounded-2xl border-2 border-border-dark p-4">
-          <h2 className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">
-            Accepted
-          </h2>
+        <section className="min-w-0 rounded-2xl border-2 border-app-line p-4">
+          <h2 className="text-sm font-bold tracking-wide text-app-muted uppercase">Accepted</h2>
           <div className="mt-2">
             <FigureLine figure={summary.accepted} one="quote" many="quotes" />
           </div>
         </section>
       </div>
 
-      <h2 className="mt-8 text-xl font-bold">Quotes still out</h2>
-      <p className="mt-1 text-sm text-section-dark-fg/60">
-        Customers holding a price right now, whenever it was sent. This is not money owed to you.
-      </p>
-      <ul className="mt-3 space-y-3">
-        {summary.buckets.map(({ bucket, figure }) => (
-          <li key={bucket}>
-            <BucketButton bucket={bucket} figure={figure} onClick={() => onBucket(bucket)} />
-          </li>
-        ))}
-      </ul>
-
       {children}
 
       {summary.notes.length === 0 && (
-        <p className="mt-8 text-base text-section-dark-fg/80">{BEFORE_START_NOTE}</p>
+        <p className="mt-8 text-base text-app-muted">{BEFORE_START_NOTE}</p>
       )}
       {summary.notes.length > 0 && (
         <section className="mt-8" aria-labelledby="money-limits">
           <h2 id="money-limits" className="text-xl font-bold">
             What these numbers leave out
           </h2>
-          <ul className="mt-2 space-y-2 text-base text-section-dark-fg/80">
+          <ul className="mt-2 space-y-2 text-base text-app-muted">
             {summary.notes.map((n) => (
               <li key={n}>{n}</li>
             ))}

@@ -95,7 +95,7 @@ function StateLine({ e, stuck = false }: { e: MoneyEvent; stuck?: boolean }) {
     const settled = e.writeState === "saved";
     return (
       <span
-        className={`text-base ${settled ? "text-section-dark-fg/70" : "font-bold text-red"}`}
+        className={`text-base ${settled ? "text-app-muted" : "font-bold text-app-red-text"}`}
         data-reversal-state={e.writeState}
       >
         {reversalLine(e.writeState, stuck)}
@@ -104,10 +104,10 @@ function StateLine({ e, stuck = false }: { e: MoneyEvent; stuck?: boolean }) {
   }
   const tone =
     e.writeState === "not_saved"
-      ? "text-red"
+      ? "text-app-red-text"
       : e.writeState === "saved" || e.writeState === "received"
-        ? "text-success"
-        : "text-star-gold";
+        ? "text-app-green"
+        : "text-app-gold-text";
   const Icon =
     e.writeState === "not_saved"
       ? AlertTriangle
@@ -235,25 +235,23 @@ export function JobView({
         <p
           role="note"
           data-job-joined={job.joined?.car}
-          className={`mt-1 text-base break-words ${job.joined?.car === "same" ? "text-section-dark-fg/70" : "font-semibold text-star-gold"}`}
+          className={`mt-1 text-base break-words ${job.joined?.car === "same" ? "text-app-muted" : "font-semibold text-app-gold-text"}`}
         >
           {joinLine(job)}
         </p>
       )}
-      <p className="text-lg break-words text-section-dark-fg/80">
-        {job.service ?? "Work not given"}
-      </p>
+      <p className="text-lg break-words text-app-muted">{job.service ?? "Work not given"}</p>
       {job.scheduledStart && (
-        <p className="text-base text-section-dark-fg/70">
+        <p className="text-base text-app-muted">
           Booked for {day(job.scheduledStart)} at {timeOfDay(Date.parse(job.scheduledStart))}
         </p>
       )}
 
       <section
-        className="mt-5 rounded-2xl border-2 border-border-dark p-4"
+        className="mt-5 rounded-2xl border-2 border-app-line p-4"
         aria-label="Where the car is"
       >
-        <p className="text-sm font-bold tracking-wide text-section-dark-fg/70 uppercase">Now</p>
+        <p className="text-sm font-bold tracking-wide text-app-muted uppercase">Now</p>
         <p className="text-2xl font-bold" data-job-status={status}>
           {JOB_STATUS_LABEL[status]}
         </p>
@@ -263,11 +261,11 @@ export function JobView({
               type="button"
               onClick={step}
               disabled={offline || stepBusy}
-              className={`${big} mt-3 border-2 border-section-dark-fg`}
+              className={`${big} mt-3 border-2 border-app-text`}
             >
               {stepBusy ? "Saving…" : NEXT_STEP_LABEL[next]}
             </button>
-            <p className="mt-2 text-sm break-words text-section-dark-fg/70" data-step-note>
+            <p className="mt-2 text-sm break-words text-app-muted" data-step-note>
               {stepNote(next, job, texts, settings.reviewUrl)}
             </p>
           </>
@@ -280,7 +278,7 @@ export function JobView({
       </section>
 
       <section
-        className="mt-4 rounded-2xl border-2 border-border-dark p-4"
+        className="mt-4 rounded-2xl border-2 border-app-line p-4"
         aria-label="Money on this job"
       >
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-lg">
@@ -297,19 +295,19 @@ export function JobView({
             {ledger.owedCents === null ? "Not known" : formatCents(ledger.owedCents)}
           </dd>
         </dl>
-        {totalNote && <p className="mt-2 text-base text-section-dark-fg/70">{totalNote}</p>}
+        {totalNote && <p className="mt-2 text-base text-app-muted">{totalNote}</p>}
         {ledger.overCents > 0 && (
           <p className="mt-2 text-base font-semibold">
             {formatCents(ledger.overCents)} more than the total has been taken.
           </p>
         )}
         {ledger.takenCents !== ledger.inWaveCents && (
-          <p className="mt-2 text-base font-semibold text-red" data-not-in-wave>
+          <p className="mt-2 text-base font-semibold text-app-red-text" data-not-in-wave>
             {formatCents(ledger.takenCents - ledger.inWaveCents)} of that isn't in Wave yet.
           </p>
         )}
         {askLine(ask) && (
-          <p className="mt-3 rounded-xl bg-star-gold/10 p-3 text-lg font-bold" data-ask={ask?.why}>
+          <p className="mt-3 rounded-xl bg-app-gold/10 p-3 text-lg font-bold" data-ask={ask?.why}>
             {askLine(ask)}
           </p>
         )}
@@ -317,26 +315,24 @@ export function JobView({
           type="button"
           onClick={() => setPaying(true)}
           disabled={offline}
-          className={`${big} mt-3 bg-star-gold text-black`}
+          className={`${big} mt-3 bg-app-gold text-app-on-gold`}
         >
           Take payment
         </button>
         {!writesOn && (
-          <p className="mt-2 text-sm text-section-dark-fg/70">
+          <p className="mt-2 text-sm text-app-muted">
             Saving to Wave isn't switched on yet. A payment you record is kept here and marked not
             saved until it is.
           </p>
         )}
         {offline && (
-          <p className="mt-2 text-sm text-section-dark-fg/70">
-            Offline: payments can't be recorded.
-          </p>
+          <p className="mt-2 text-sm text-app-muted">Offline: payments can't be recorded.</p>
         )}
       </section>
 
       {unreadNotices.length > 0 && (
-        <p className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-red p-4 text-base font-semibold">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red" aria-hidden />
+        <p className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-app-red p-4 text-base font-semibold">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
           <span className="min-w-0">
             Wave says money came in on this job, but the amount couldn't be read, so it isn't
             counted above. Check this job in Wave.
@@ -361,23 +357,21 @@ export function JobView({
                 <li
                   key={e.id}
                   data-money-event={e.id}
-                  className={`rounded-2xl border-2 p-4 ${needsHim && e.writeState === "not_saved" ? "border-red" : "border-border-dark"} ${undone ? "opacity-60" : ""}`}
+                  className={`rounded-2xl border-2 p-4 ${needsHim && e.writeState === "not_saved" ? "border-app-red" : "border-app-line"} ${undone ? "opacity-60" : ""}`}
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-xl font-bold tabular-nums">
                       {e.amountCents < 0 ? "−" : ""}
                       {formatCents(Math.abs(e.amountCents))}
                     </p>
-                    <p className="text-base text-section-dark-fg/70">
+                    <p className="text-base text-app-muted">
                       {METHOD_LABEL[e.method]} · {day(e.takenAt)},{" "}
                       {timeOfDay(Date.parse(e.takenAt))}
                     </p>
                   </div>
                   <div className="mt-1">
                     {undone ? (
-                      <span className="text-base text-section-dark-fg/70">
-                        Entered wrong, taken back
-                      </span>
+                      <span className="text-base text-app-muted">Entered wrong, taken back</span>
                     ) : (
                       <StateLine e={e} stuck={stuck} />
                     )}
@@ -403,7 +397,7 @@ export function JobView({
                       type="button"
                       onClick={() => retry(e)}
                       disabled={offline || rowBusy === e.id}
-                      className={`${big} mt-3 border-2 border-section-dark-fg`}
+                      className={`${big} mt-3 border-2 border-app-text`}
                     >
                       {rowBusy === e.id
                         ? "Checking…"
@@ -422,7 +416,7 @@ export function JobView({
                       type="button"
                       onClick={() => setUndoing(e)}
                       disabled={offline}
-                      className="mt-2 min-h-12 text-sm text-section-dark-fg/60 underline"
+                      className="mt-2 min-h-12 text-sm text-app-muted underline"
                     >
                       Entered wrong?
                     </button>
@@ -524,14 +518,12 @@ function TakePaymentSheet({
             <StateLine e={result} />
           </div>
           {result.writeState === "saved" && (
-            <p className="mt-2 text-base text-section-dark-fg/80">
-              It's on this job and in your books.
-            </p>
+            <p className="mt-2 text-base text-app-muted">It's on this job and in your books.</p>
           )}
           {(result.writeState === "not_saved" || result.writeState === "unsure") && (
             <>
               <p className="mt-2 text-base break-words">{result.failure}</p>
-              <p className="mt-2 text-base text-section-dark-fg/80">
+              <p className="mt-2 text-base text-app-muted">
                 The payment is recorded on this job and stays on Today until it's in Wave. Don't
                 enter it again.
               </p>
@@ -539,7 +531,7 @@ function TakePaymentSheet({
                 type="button"
                 onClick={again}
                 disabled={busy}
-                className={`${big} mt-3 border-2 border-section-dark-fg`}
+                className={`${big} mt-3 border-2 border-app-text`}
               >
                 {busy
                   ? "Checking…"
@@ -554,7 +546,11 @@ function TakePaymentSheet({
               Couldn't reach the app. Check your signal.
             </p>
           )}
-          <button type="button" onClick={onClose} className={`${big} mt-3 bg-star-gold text-black`}>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${big} mt-3 bg-app-gold text-app-on-gold`}
+          >
             Done
           </button>
         </div>
@@ -577,11 +573,11 @@ function TakePaymentSheet({
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           disabled={busy}
-          className="min-h-14 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field px-3 text-2xl font-bold text-section-dark-fg tabular-nums"
+          className="min-h-14 w-full min-w-0 rounded-xl border-2 border-app-line bg-app-surface px-3 text-2xl font-bold text-app-text tabular-nums"
         />
       </div>
       {suggestedCents === null && (
-        <p className="mt-1 text-sm text-section-dark-fg/70">
+        <p className="mt-1 text-sm text-app-muted">
           This job's total isn't known, so no amount is filled in.
         </p>
       )}
@@ -593,7 +589,7 @@ function TakePaymentSheet({
             aria-pressed={method === m}
             onClick={() => setMethod(m)}
             disabled={busy}
-            className={`min-h-16 rounded-xl border-2 text-xl font-bold ${method === m ? "border-star-gold bg-star-gold text-black" : "border-border-dark"}`}
+            className={`min-h-16 rounded-xl border-2 text-xl font-bold ${method === m ? "border-app-gold bg-app-gold text-app-on-gold" : "border-app-line"}`}
           >
             {METHOD_LABEL[m]}
             {!accounts[m] && (
@@ -603,7 +599,11 @@ function TakePaymentSheet({
         ))}
       </div>
       {method && accountUnsetNote(method, accounts) && (
-        <p role="status" data-account-unset className="mt-3 text-base font-semibold text-star-gold">
+        <p
+          role="status"
+          data-account-unset
+          className="mt-3 text-base font-semibold text-app-gold-text"
+        >
           {accountUnsetNote(method, accounts)}
         </p>
       )}
@@ -616,7 +616,7 @@ function TakePaymentSheet({
         type="button"
         onClick={save}
         disabled={busy || cents === null || !method}
-        className={`${big} mt-4 bg-star-gold text-black`}
+        className={`${big} mt-4 bg-app-gold text-app-on-gold`}
       >
         {busy
           ? "Saving…"
@@ -647,11 +647,7 @@ function UndoSheet({
         <p role="alert" className="text-lg font-semibold" data-removal-note>
           {stillInWave}
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${big} mt-4 border-2 border-border-dark`}
-        >
+        <button type="button" onClick={onClose} className={`${big} mt-4 border-2 border-app-line`}>
           OK
         </button>
       </BottomSheet>
@@ -689,11 +685,11 @@ function UndoSheet({
             setBusy(false);
           }
         }}
-        className={`${big} mt-4 border-2 border-red`}
+        className={`${big} mt-4 border-2 border-app-red`}
       >
         {busy ? "Working…" : `Take back ${formatCents(e.amountCents)}`}
       </button>
-      <button type="button" onClick={onClose} className={`${big} mt-3 border-2 border-border-dark`}>
+      <button type="button" onClick={onClose} className={`${big} mt-3 border-2 border-app-line`}>
         Leave it
       </button>
     </BottomSheet>
@@ -722,7 +718,7 @@ function Photos({
           return (
             <div key={kind} className="min-w-0">
               <label
-                className={`flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-border-dark px-3 text-lg font-bold ${offline || busy ? "opacity-50" : ""}`}
+                className={`flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-app-line px-3 text-lg font-bold ${offline || busy ? "opacity-50" : ""}`}
               >
                 <Camera className="h-5 w-5 shrink-0" aria-hidden />
                 {busy === kind ? "Saving…" : kind === "before" ? "Before" : "After"}
@@ -749,7 +745,7 @@ function Photos({
                   }}
                 />
               </label>
-              <p className="mt-1 text-sm text-section-dark-fg/70">
+              <p className="mt-1 text-sm text-app-muted">
                 {mine.length === 0
                   ? "None yet"
                   : `${mine.length} ${mine.length === 1 ? "photo" : "photos"}`}
@@ -765,7 +761,7 @@ function Photos({
                         className="aspect-square w-full rounded-lg object-cover"
                       />
                     ) : (
-                      <span className="flex aspect-square items-center justify-center rounded-lg border border-border-dark text-xs text-section-dark-fg/60">
+                      <span className="flex aspect-square items-center justify-center rounded-lg border border-app-line text-xs text-app-muted">
                         Can't show
                       </span>
                     )}

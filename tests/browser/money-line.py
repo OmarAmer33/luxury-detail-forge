@@ -35,7 +35,7 @@ async def main():
             if MODE == "owner":
                 # A new owner meets the first-run screen; the tap is what starts the count.
                 await page.get_by_role("button", name="Show me").click()
-            await expect(page.get_by_role("heading", name="Money", exact=True)).to_be_visible()
+            await expect(page.locator("#collected-heading")).to_be_visible()
             await expect(page.get_by_role("heading", name="Collected")).to_be_visible()
             main_el = page.locator("main").first
             text = await main_el.inner_text()

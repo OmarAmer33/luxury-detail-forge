@@ -1,4 +1,11 @@
-import { Fragment, useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { QUOTE_VIEW_PATH } from "@/lib/assistant/contract";
 import {
@@ -7,7 +14,7 @@ import {
   askSendingLine,
   type AskSending,
 } from "@/lib/owner/ask-opening";
-import { Chip } from "./OwnerShell";
+import { Chip, Headline } from "./OwnerShell";
 
 export type AssistantLine = { id: string; role: "owner" | "assistant"; body: string };
 
@@ -30,7 +37,10 @@ export function AssistantView({
   due = [],
   remindersUnreadable = false,
   sending = null,
+  quoteCard,
 }: {
+  /** Draws a quote he was asked about inside the answer; without it, a link to the quote. */
+  quoteCard?: (questionId: string) => ReactNode;
   /** What can really leave right now; null while it is being read. */
   sending?: AskSending | null;
   remindersUnreadable?: boolean;
@@ -76,18 +86,16 @@ export function AssistantView({
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col gap-4">
       <header>
-        <h1 className="text-3xl font-bold">Ask</h1>
-        <p className="mt-1 text-base text-section-dark-fg/70">{ASK_OPENING}</p>
+        <Headline first="Ask" />
+        <p className="mt-3 text-base text-app-muted">{ASK_OPENING}</p>
         {askSendingLine(sending) && (
-          <p className="mt-2 text-base font-semibold text-section-dark-fg/90">
-            {askSendingLine(sending)}
-          </p>
+          <p className="mt-2 text-base font-semibold text-app-muted">{askSendingLine(sending)}</p>
         )}
       </header>
 
       {status === "pending" && <p className="text-lg">Loading…</p>}
       {status === "error" && (
-        <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
+        <p role="alert" className="rounded-2xl border-2 border-app-red p-4 text-lg">
           Couldn't load your last conversation. You can still ask below.
         </p>
       )}
@@ -100,14 +108,14 @@ export function AssistantView({
       {due.length > 0 && (
         <section
           aria-label="Reminders due"
-          className="flex flex-col gap-2 rounded-2xl border-2 border-star-gold p-4"
+          className="flex flex-col gap-2 rounded-2xl border-2 border-app-gold p-4"
         >
           <h2 className="text-base font-bold">Reminders due</h2>
           <ul className="flex flex-col gap-2">
             {due.map((r) => (
               <li key={r.id} className="text-lg break-words">
                 {r.text}
-                <span className="block text-sm text-section-dark-fg/70">Set for {r.when}</span>
+                <span className="block text-sm text-app-muted">Set for {r.when}</span>
               </li>
             ))}
           </ul>
@@ -116,7 +124,7 @@ export function AssistantView({
 
       {empty && (
         <div className="flex flex-col gap-3">
-          <p className="text-base font-semibold text-section-dark-fg/80">Try one of these</p>
+          <p className="text-base font-semibold text-app-muted">Try one of these</p>
           <div className="flex flex-col items-start gap-3">
             {ASSISTANT_STARTERS.map((q) => (
               <Chip
@@ -135,17 +143,17 @@ export function AssistantView({
 
       <ol aria-label="Conversation" className="flex flex-col gap-3">
         {lines.map((l) => (
-          <Bubble key={l.id} role={l.role} body={l.body} />
+          <Bubble key={l.id} role={l.role} body={l.body} quoteCard={quoteCard} />
         ))}
         {waitingFor !== null && <Bubble role="owner" body={waitingFor} />}
       </ol>
       {busy && (
-        <p role="status" className="text-base text-section-dark-fg/70">
+        <p role="status" className="text-base text-app-muted">
           Working on it…
         </p>
       )}
       {failed && (
-        <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
+        <p role="alert" className="rounded-2xl border-2 border-app-red p-4 text-lg">
           That didn't send. Your message is still in the box below.
         </p>
       )}
@@ -153,7 +161,7 @@ export function AssistantView({
         <button
           type="button"
           onClick={onNew}
-          className="min-h-12 self-start rounded-xl px-1 text-base font-semibold text-section-dark-fg/70 underline underline-offset-4"
+          className="min-h-12 self-start rounded-xl px-1 text-base font-semibold text-app-muted underline underline-offset-4"
         >
           Start a new conversation
         </button>
@@ -162,10 +170,10 @@ export function AssistantView({
 
       <form
         onSubmit={submit}
-        className="sticky -bottom-6 -mx-4 mt-auto -mb-6 flex flex-col gap-2 border-t border-border-dark bg-section-dark px-4 pt-3 pb-4"
+        className="sticky -bottom-6 -mx-4 mt-auto -mb-6 flex flex-col gap-2 border-t border-app-line bg-app-bg px-4 pt-3 pb-4"
       >
         {!online && (
-          <p role="status" className="text-sm font-semibold text-star-gold">
+          <p role="status" className="text-sm font-semibold text-app-gold-text">
             Offline. You can't ask right now. What you've typed stays in the box.
           </p>
         )}
@@ -183,12 +191,12 @@ export function AssistantView({
             enterKeyHint="send"
             maxLength={2000}
             placeholder="Ask, or say what to do"
-            className="max-h-40 min-h-14 w-full min-w-0 resize-none rounded-xl border-2 border-border-dark bg-transparent px-3 py-3 text-lg text-section-dark-fg placeholder:text-section-dark-fg/40"
+            className="max-h-40 min-h-14 w-full min-w-0 resize-none rounded-xl border-2 border-app-line bg-transparent px-3 py-3 text-lg text-app-text placeholder:text-app-muted"
           />
           <button
             type="submit"
             disabled={!canSend}
-            className="min-h-14 shrink-0 rounded-xl bg-section-dark-fg px-5 text-lg font-bold text-section-dark disabled:opacity-50"
+            className="min-h-14 shrink-0 rounded-xl bg-app-text px-5 text-lg font-bold text-app-bg disabled:opacity-50"
           >
             Ask
           </button>
@@ -198,20 +206,26 @@ export function AssistantView({
   );
 }
 
-function Bubble({ role, body }: { role: "owner" | "assistant"; body: string }) {
+function Bubble({
+  role,
+  body,
+  quoteCard,
+}: {
+  role: "owner" | "assistant";
+  body: string;
+  quoteCard?: ((questionId: string) => ReactNode) | undefined;
+}) {
   const mine = role === "owner";
   return (
     <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
         data-assistant-role={role}
         className={`max-w-[88%] min-w-0 rounded-2xl px-4 py-3 text-lg break-words whitespace-pre-wrap ${
-          mine
-            ? "bg-section-dark-fg text-section-dark"
-            : "border-2 border-border-dark text-section-dark-fg"
+          mine ? "bg-app-text text-app-bg" : "border border-app-line bg-app-surface text-app-text"
         }`}
       >
         <span className="sr-only">{mine ? "You asked: " : "Answer: "}</span>
-        {mine ? body : <WithQuoteLinks body={body} />}
+        {mine ? body : <WithQuoteLinks body={body} quoteCard={quoteCard} />}
       </div>
     </li>
   );
@@ -221,7 +235,13 @@ function Bubble({ role, body }: { role: "owner" | "assistant"; body: string }) {
  * The answer's text, with the address of a quote to look over turned into a
  * button that opens it. The page only shows the quote: it sends nothing.
  */
-function WithQuoteLinks({ body }: { body: string }) {
+function WithQuoteLinks({
+  body,
+  quoteCard,
+}: {
+  body: string;
+  quoteCard?: ((questionId: string) => ReactNode) | undefined;
+}) {
   const parts: { text: string; questionId?: string }[] = [];
   let at = 0;
   for (const m of body.matchAll(QUOTE_VIEW_PATH)) {
@@ -234,13 +254,15 @@ function WithQuoteLinks({ body }: { body: string }) {
   return (
     <>
       {parts.map((p, i) =>
-        p.questionId ? (
+        p.questionId && quoteCard ? (
+          <Fragment key={i}>{quoteCard(p.questionId)}</Fragment>
+        ) : p.questionId ? (
           <Link
             key={i}
             to="/app/quote/$questionId"
             params={{ questionId: p.questionId }}
             data-quote-link
-            className="my-1 flex min-h-12 items-center justify-center rounded-xl border-2 border-section-dark-fg px-4 font-bold underline"
+            className="my-1 flex min-h-12 items-center justify-center rounded-xl border-2 border-app-text px-4 font-bold underline"
           >
             Open the quote
           </Link>

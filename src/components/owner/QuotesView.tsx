@@ -84,13 +84,13 @@ export type PrepareSend = (
 ) => Promise<{ token: string | null; sendingEnabled: boolean }>;
 
 export const STATE_UI: Record<QuoteState, { label: string; icon: typeof Eye; cls: string }> = {
-  accepted: { label: "Accepted — book it", icon: CheckCircle2, cls: "border-success" },
-  quiet: { label: "Gone quiet — chase", icon: Hourglass, cls: "border-border-dark" },
-  viewed: { label: "Viewed", icon: Eye, cls: "border-border-dark" },
-  sent: { label: "Sent", icon: Send, cls: "border-border-dark" },
-  expired: { label: "Expired", icon: XCircle, cls: "border-border-dark opacity-75" },
-  saved: { label: "Saved, not sent", icon: Hourglass, cls: "border-border-dark opacity-75" },
-  replaced: { label: "Replaced", icon: XCircle, cls: "border-border-dark opacity-75" },
+  accepted: { label: "Accepted — book it", icon: CheckCircle2, cls: "border-app-green" },
+  quiet: { label: "Gone quiet — chase", icon: Hourglass, cls: "border-app-line" },
+  viewed: { label: "Viewed", icon: Eye, cls: "border-app-line" },
+  sent: { label: "Sent", icon: Send, cls: "border-app-line" },
+  expired: { label: "Expired", icon: XCircle, cls: "border-app-line opacity-75" },
+  saved: { label: "Saved, not sent", icon: Hourglass, cls: "border-app-line opacity-75" },
+  replaced: { label: "Replaced", icon: XCircle, cls: "border-app-line opacity-75" },
 };
 /** How many invoiced/expired quotes are listed before he asks for the rest. */
 const FINISHED_SHOWN = 10;
@@ -105,8 +105,8 @@ export const EVENT_LABEL: Record<QuoteEvent["type"], string> = {
 };
 
 const fieldClass =
-  "min-h-12 w-full min-w-0 rounded-xl border-2 border-border-dark bg-owner-field px-3 text-lg text-section-dark-fg";
-const heading = "mt-8 text-xl font-bold text-section-dark-fg";
+  "min-h-12 w-full min-w-0 rounded-xl border-2 border-app-line bg-app-surface px-3 text-lg text-app-text";
+const heading = "mt-8 text-xl font-bold text-app-text";
 
 export function QuotesView({
   inquiries: allInquiries,
@@ -256,7 +256,7 @@ export function QuotesView({
   return (
     <div className="mx-auto max-w-xl">
       <h1 className="text-3xl font-bold">Quotes</h1>
-      <p className="mt-1 text-lg text-section-dark-fg/70">
+      <p className="mt-1 text-lg text-app-muted">
         {actionCount} {actionCount === 1 ? "item needs" : "items need"} action
         {narrowed ? "" : " · all shown below"}
       </p>
@@ -275,7 +275,7 @@ export function QuotesView({
       {bucket && !filter && (!searching || inBucket.length > 0) && (
         <section aria-label={BUCKET_LABELS[bucket]}>
           <div className="mt-8 flex items-center justify-between gap-3">
-            <h2 className="min-w-0 text-xl font-bold text-section-dark-fg">
+            <h2 className="min-w-0 text-xl font-bold text-app-text">
               {BUCKET_LABELS[bucket]} — biggest first
             </h2>
             {onBucketDone && (
@@ -298,7 +298,7 @@ export function QuotesView({
               {(hiddenBucket ? inBucket.slice(0, BUCKET_SHOWN) : inBucket).map((q) => (
                 <li
                   key={q.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border-2 border-border-dark p-4"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-2xl border-2 border-app-line p-4"
                 >
                   <span className="min-w-0">
                     <CustomerName
@@ -306,7 +306,7 @@ export function QuotesView({
                       {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
                       className="text-xl"
                     />
-                    <span className="block text-base text-section-dark-fg/80">
+                    <span className="block text-base text-app-muted">
                       {q.number} · {q.service}
                     </span>
                   </span>
@@ -321,7 +321,7 @@ export function QuotesView({
             <button
               type="button"
               onClick={() => setAllBucket(true)}
-              className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+              className="mt-3 min-h-12 w-full rounded-xl border-2 border-app-line px-3 text-base font-semibold"
             >
               Show the other {hiddenBucket}
             </button>
@@ -340,9 +340,9 @@ export function QuotesView({
                   if ((e.target as HTMLElement).closest("button,a"))
                     attention.mark(itemKey.accepted(q.id));
                 }}
-                className="rounded-2xl border-2 border-success bg-success/5 p-4"
+                className="rounded-2xl border-2 border-app-green bg-app-green/5 p-4"
               >
-                <p className="flex items-center gap-2 text-base font-bold text-success">
+                <p className="flex items-center gap-2 text-base font-bold text-app-green">
                   <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> Accepted — book it
                 </p>
                 <div className="mt-2 flex items-start justify-between gap-3">
@@ -353,14 +353,12 @@ export function QuotesView({
                   />
                   <CallButton name={q.customer} phone={q.phone ?? null} />
                 </div>
-                <p className="text-base text-section-dark-fg/80">{q.service}</p>
+                <p className="text-base text-app-muted">{q.service}</p>
                 {q.vehicle !== undefined && (
-                  <p className="text-base text-section-dark-fg/70">
-                    {q.vehicle ?? "Vehicle not given"}
-                  </p>
+                  <p className="text-base text-app-muted">{q.vehicle ?? "Vehicle not given"}</p>
                 )}
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
-                <p className="mt-1 text-sm text-section-dark-fg/60">
+                <p className="mt-1 text-sm text-app-muted">
                   Call {calledAs(q.customer)} to agree a day. No customer message is sent from here.
                 </p>
               </li>
@@ -377,7 +375,7 @@ export function QuotesView({
           ) : (
             <ul className="mt-3 space-y-3">
               {inquiries.map((q) => (
-                <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
+                <li key={q.id} className="rounded-2xl border-2 border-app-line p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <CustomerName
@@ -385,9 +383,7 @@ export function QuotesView({
                         {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
                         className="text-xl"
                       />
-                      <p className="text-sm text-section-dark-fg/60">
-                        {formatAgo(q.receivedAt, clock)}
-                      </p>
+                      <p className="text-sm text-app-muted">{formatAgo(q.receivedAt, clock)}</p>
                     </div>
                     <CallButton name={q.name} phone={q.phone} />
                   </div>
@@ -397,7 +393,7 @@ export function QuotesView({
                     className="mt-2 w-full text-left"
                   >
                     <span className="block text-base break-words">{q.service}</span>
-                    <span className="block text-base text-section-dark-fg/70">
+                    <span className="block text-base text-app-muted">
                       {q.vehicle ?? "Vehicle not given"}
                     </span>
                     <InquiryNotes q={q} holds={holds} />
@@ -407,9 +403,9 @@ export function QuotesView({
                         {formatAgo(local[q.id]!.updatedAt, clock)} — continue →
                       </span>
                     ) : (
-                      <span className="mt-2 block min-h-12 rounded-xl border-2 border-border-dark px-3 py-2 text-sm font-semibold">
+                      <span className="mt-2 block min-h-12 rounded-xl border-2 border-app-line px-3 py-2 text-sm font-semibold">
                         Build the quote →
-                        <span className="block font-normal text-section-dark-fg/60">
+                        <span className="block font-normal text-app-muted">
                           Nothing is sent until you review it.
                         </span>
                       </span>
@@ -430,7 +426,7 @@ export function QuotesView({
           ) : (
             <ul className="mt-3 space-y-3">
               {toChase.map((q) => (
-                <li key={q.id} className="rounded-2xl border-2 border-border-dark p-4">
+                <li key={q.id} className="rounded-2xl border-2 border-app-line p-4">
                   <p className="flex items-center gap-2 text-base font-bold">
                     <Hourglass className="h-5 w-5 shrink-0" aria-hidden /> No reply for{" "}
                     {Math.floor((clock - lastActivity(q)) / 86_400_000)} days
@@ -443,11 +439,9 @@ export function QuotesView({
                     />
                     <CallButton name={q.customer} phone={q.phone ?? null} />
                   </div>
-                  <p className="text-base text-section-dark-fg/80">{q.service}</p>
+                  <p className="text-base text-app-muted">{q.service}</p>
                   {q.vehicle !== undefined && (
-                    <p className="text-base text-section-dark-fg/70">
-                      {q.vehicle ?? "Vehicle not given"}
-                    </p>
+                    <p className="text-base text-app-muted">{q.vehicle ?? "Vehicle not given"}</p>
                   )}
                   <p className="mt-2 text-2xl font-bold tabular-nums">
                     {formatCents(q.totalCents)}
@@ -455,7 +449,7 @@ export function QuotesView({
                   <BigButton variant="ghost" className="mt-3" onClick={() => setChase(q)}>
                     Write a chase message
                   </BigButton>
-                  <p className="mt-1 text-sm text-section-dark-fg/60">
+                  <p className="mt-1 text-sm text-app-muted">
                     Opens a message to copy. Nothing is sent to {calledAs(q.customer)} from here.
                   </p>
                 </li>
@@ -471,17 +465,17 @@ export function QuotesView({
           {allQuotes.length === 0 && (
             <p className="mt-3 text-lg">{sentNote ?? "No quotes sent yet."}</p>
           )}
-          <p className="mt-1 text-sm text-section-dark-fg/60">
+          <p className="mt-1 text-sm text-app-muted">
             {allQuotes.length} total ·{" "}
             {sentShown.length === allQuotes.length ? "all shown" : `${sentShown.length} shown`}
           </p>
           {notes.map((n) => (
-            <p key={n} className="mt-2 text-sm text-section-dark-fg/70">
+            <p key={n} className="mt-2 text-sm text-app-muted">
               {n}
             </p>
           ))}
           {acceptedBefore > 0 && (
-            <p className="mt-2 text-sm text-section-dark-fg/70">
+            <p className="mt-2 text-sm text-app-muted">
               {acceptedBefore} {acceptedBefore === 1 ? "quote was" : "quotes were"} accepted before
               you started using this app. {acceptedBefore === 1 ? "It is" : "They are"} listed with
               your older quotes, not as needing you: this app can't tell what became of{" "}
@@ -491,9 +485,9 @@ export function QuotesView({
           <ul className="mt-3 space-y-3">
             {sentShown.map((q) => {
               const ui = quoteHas(q, "invoiced")
-                ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-success" }
+                ? { label: "Invoiced in Wave", icon: CheckCircle2, cls: "border-app-green" }
                 : quoteState(q, clock) === "accepted" && !needsBooking(q, clock, startMs)
-                  ? { label: "Accepted", icon: CheckCircle2, cls: "border-border-dark opacity-75" }
+                  ? { label: "Accepted", icon: CheckCircle2, cls: "border-app-line opacity-75" }
                   : STATE_UI[quoteState(q, clock)];
               const isOpen = expanded === q.id;
               return (
@@ -515,12 +509,12 @@ export function QuotesView({
                     onClick={() => setExpanded(isOpen ? null : q.id)}
                     className="mt-2 w-full text-left"
                   >
-                    <span className="block text-base text-section-dark-fg/80">
+                    <span className="block text-base text-app-muted">
                       {q.number ? `No. ${q.number} · ` : ""}
                       {q.service}
                     </span>
                     {q.vehicle !== undefined && (
-                      <span className="block text-base text-section-dark-fg/70">
+                      <span className="block text-base text-app-muted">
                         {q.vehicle ?? "Vehicle not given"}
                       </span>
                     )}
@@ -530,26 +524,23 @@ export function QuotesView({
                   </button>
                   {isOpen && (
                     <ol
-                      className="mx-4 mb-4 border-l-2 border-border-dark pl-4"
+                      className="mx-4 mb-4 border-l-2 border-app-line pl-4"
                       aria-label={`Timeline for ${q.customer}`}
                     >
                       {q.events.map((e) => (
                         <li key={e.type + e.at} className="py-1.5 text-base">
                           <span className="font-semibold">{EVENT_LABEL[e.type]}</span>
-                          <span className="text-section-dark-fg/60">
-                            {" "}
-                            · {formatAgo(e.at, clock)}
-                          </span>
+                          <span className="text-app-muted"> · {formatAgo(e.at, clock)}</span>
                         </li>
                       ))}
                       {(q.undated ?? []).map((t) => (
                         <li key={t} className="py-1.5 text-base">
                           <span className="font-semibold">{EVENT_LABEL[t]}</span>
-                          <span className="text-section-dark-fg/60"> · Wave doesn't say when</span>
+                          <span className="text-app-muted"> · Wave doesn't say when</span>
                         </li>
                       ))}
                       {q.printedDate && (
-                        <li className="py-1.5 text-base text-section-dark-fg/60">
+                        <li className="py-1.5 text-base text-app-muted">
                           Dated {q.printedDate} on the estimate
                         </li>
                       )}
@@ -563,7 +554,7 @@ export function QuotesView({
             <button
               type="button"
               onClick={() => setAllSent(true)}
-              className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+              className="mt-3 min-h-12 w-full rounded-xl border-2 border-app-line px-3 text-base font-semibold"
             >
               Show the other {hiddenSent} older quotes
             </button>
@@ -611,7 +602,7 @@ export function ChaseBody({ q }: { q: SentQuote }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-3">
-      <p className="text-base text-section-dark-fg/70">
+      <p className="text-base text-app-muted">
         {q.customer}
         {q.vehicle ? ` · ${q.vehicle}` : ""} · {q.service}
       </p>
@@ -622,7 +613,7 @@ export function ChaseBody({ q }: { q: SentQuote }) {
         className={`${fieldClass} py-3`}
         aria-label="Chase message"
       />
-      <p className="flex items-center gap-2 text-sm text-section-dark-fg/70">
+      <p className="flex items-center gap-2 text-sm text-app-muted">
         <MessageCircle className="h-4 w-4 shrink-0" aria-hidden /> Nothing is sent from here. Copy
         it and send it yourself.
       </p>
@@ -742,12 +733,12 @@ function DraftSheet({
   if (review)
     return (
       <BottomSheet open title="Review quote" onClose={onClose}>
-        <p className="text-base text-section-dark-fg/70">To</p>
+        <p className="text-base text-app-muted">To</p>
         <p className="text-lg font-bold break-words">
           {inquiry.name}
           {inquiry.email ? ` · ${inquiry.email}` : ""}
         </p>
-        <ul className="mt-4 divide-y divide-border-dark border-y border-border-dark">
+        <ul className="mt-4 divide-y divide-app-line border-y border-app-line">
           {lines.map((l) => (
             <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3">
               <span className="min-w-0 break-words">
@@ -763,11 +754,11 @@ function DraftSheet({
         <button
           type="button"
           disabled
-          className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-dark px-4 text-lg font-bold text-section-dark-fg/60"
+          className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-app-line px-4 text-lg font-bold text-app-muted"
         >
           <Lock className="h-5 w-5" aria-hidden /> Sending isn't switched on yet
         </button>
-        <p className="mt-2 text-sm text-section-dark-fg/70">
+        <p className="mt-2 text-sm text-app-muted">
           Your prices come from Wave, but sending a quote from here isn't switched on yet. Nothing
           has been sent to the customer.
           {prep === "failed" && " This quote could not be prepared; try again."}
@@ -782,26 +773,26 @@ function DraftSheet({
   return (
     <BottomSheet open title={`Quote for ${inquiry.name}`} onClose={onClose}>
       {savedNote && (
-        <p className="-mt-3 mb-2 text-sm text-section-dark-fg/60" aria-live="polite">
+        <p className="-mt-3 mb-2 text-sm text-app-muted" aria-live="polite">
           {savedNote}
         </p>
       )}
       <p className="text-base break-words">{inquiry.service}</p>
-      <p className="text-base text-section-dark-fg/70">{inquiry.vehicle ?? "No vehicle given"}</p>
+      <p className="text-base text-app-muted">{inquiry.vehicle ?? "No vehicle given"}</p>
       {askedHold && (
-        <p role="status" className="mt-3 rounded-xl border-2 border-border-dark p-3 text-base">
+        <p role="status" className="mt-3 rounded-xl border-2 border-app-line p-3 text-base">
           <span className="font-bold">{holdLine(askedHold)}</span> It can't go on a quote until you
           switch it back on in Account.
         </p>
       )}
       {catalogNote && (
-        <p role="status" className="mt-3 rounded-xl border-2 border-border-dark p-3 text-base">
+        <p role="status" className="mt-3 rounded-xl border-2 border-app-line p-3 text-base">
           {catalogNote}, so no prices are filled in from your price list. You can type your own.
         </p>
       )}
 
-      <h3 className="mt-5 text-sm font-bold text-section-dark-fg/70 uppercase">Vehicle size</h3>
-      <p className="text-sm text-section-dark-fg/70">
+      <h3 className="mt-5 text-sm font-bold text-app-muted uppercase">Vehicle size</h3>
+      <p className="text-sm text-app-muted">
         {size
           ? "Changing the size rebuilds the lines."
           : guess
@@ -824,7 +815,7 @@ function DraftSheet({
 
       {size && (
         <>
-          <h3 className="mt-5 text-sm font-bold text-section-dark-fg/70 uppercase">Lines</h3>
+          <h3 className="mt-5 text-sm font-bold text-app-muted uppercase">Lines</h3>
           <ul className="mt-2 space-y-3">
             {lines.map((l) => (
               <LineEditor
@@ -850,7 +841,7 @@ function DraftSheet({
                 setLines((ls) => addLine(ls, newLine));
                 setNewLine("");
               }}
-              className="flex min-h-12 items-center gap-1 rounded-xl border-2 border-border-dark px-4 font-bold"
+              className="flex min-h-12 items-center gap-1 rounded-xl border-2 border-app-line px-4 font-bold"
             >
               <Plus className="h-5 w-5" aria-hidden /> Add
             </button>
@@ -864,7 +855,7 @@ function DraftSheet({
       )}
       {onPutAway &&
         (puttingAway ? (
-          <div className="mt-6 flex flex-col gap-2 border-t border-border-dark pt-4">
+          <div className="mt-6 flex flex-col gap-2 border-t border-app-line pt-4">
             <p className="text-base">
               Take {inquiry.name}'s request off this list? Do this once you've dealt with it. The
               customer is not told anything, and a draft you started is kept.
@@ -877,11 +868,11 @@ function DraftSheet({
             </BigButton>
           </div>
         ) : (
-          <div className="mt-6 border-t border-border-dark pt-4">
+          <div className="mt-6 border-t border-app-line pt-4">
             <BigButton variant="ghost" onClick={() => setPuttingAway(true)}>
               Done with this request
             </BigButton>
-            <p className="mt-2 text-sm text-section-dark-fg/60">
+            <p className="mt-2 text-sm text-app-muted">
               Takes it off this list. Sends nothing to the customer.
             </p>
           </div>
@@ -907,14 +898,14 @@ function LineEditor({
   // The price box keeps what he types; a tapped price remounts it with that figure.
   const [filled, setFilled] = useState(0);
   return (
-    <li className="rounded-xl border-2 border-border-dark p-3">
+    <li className="rounded-xl border-2 border-app-line p-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <p className="min-w-0 text-base font-semibold break-words">{l.name}</p>
         <button
           type="button"
           aria-label={`Remove ${l.name}`}
           onClick={() => onChange((ls) => removeLine(ls, l.key))}
-          className="flex h-11 w-11 items-center justify-center text-section-dark-fg/70"
+          className="flex h-11 w-11 items-center justify-center text-app-muted"
         >
           <Trash2 className="h-5 w-5" aria-hidden />
         </button>
@@ -926,7 +917,7 @@ function LineEditor({
         </p>
       )}
       {l.unitCents === null && (
-        <p className="mt-1 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
+        <p className="mt-1 flex items-center gap-2 text-sm font-bold text-app-muted">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> Price needed — this can't be
           priced automatically
         </p>
@@ -934,9 +925,7 @@ function LineEditor({
       {l.source === "catalog" && !editing ? (
         <p className="mt-1 text-lg font-bold">
           {formatCents(l.unitCents ?? 0)}{" "}
-          <span className="text-sm font-normal text-section-dark-fg/60">
-            from your Wave price list
-          </span>{" "}
+          <span className="text-sm font-normal text-app-muted">from your Wave price list</span>{" "}
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -961,7 +950,7 @@ function LineEditor({
           />
           {options.length > 0 && !hold && (
             <div className="mt-3">
-              <p className="text-sm text-section-dark-fg/70">
+              <p className="text-sm text-app-muted">
                 Or tap one of your prices. It's only put in when you tap it.
               </p>
               <div className="mt-2 flex flex-col gap-2">
@@ -974,11 +963,11 @@ function LineEditor({
                       onChange((ls) => applyPriceOption(ls, l.key, o));
                       setFilled((n) => n + 1);
                     }}
-                    className={`grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-base font-semibold ${l.unitCents === o.cents && l.name === o.lineName ? "border-section-dark-fg" : "border-border-dark"}`}
+                    className={`grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-base font-semibold ${l.unitCents === o.cents && l.name === o.lineName ? "border-app-text" : "border-app-line"}`}
                   >
                     <span className="min-w-0 break-words">
                       {o.label}
-                      <span className="block text-sm font-normal text-section-dark-fg/60">
+                      <span className="block text-sm font-normal text-app-muted">
                         From {o.from}
                       </span>
                     </span>
@@ -996,7 +985,7 @@ function LineEditor({
           type="button"
           aria-label="Fewer"
           onClick={() => onChange((ls) => setQuantity(ls, l.key, l.quantity - 1))}
-          className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-border-dark"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-app-line"
         >
           <Minus className="h-4 w-4" aria-hidden />
         </button>
@@ -1005,7 +994,7 @@ function LineEditor({
           type="button"
           aria-label="More"
           onClick={() => onChange((ls) => setQuantity(ls, l.key, l.quantity + 1))}
-          className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-border-dark"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border-2 border-app-line"
         >
           <Plus className="h-4 w-4" aria-hidden />
         </button>
@@ -1017,7 +1006,7 @@ function LineEditor({
 function Totals({ t, incomplete }: { t: ReturnType<typeof totals>; incomplete: boolean }) {
   if (incomplete)
     return (
-      <p className="mt-4 flex items-center gap-2 text-lg font-bold text-section-dark-fg/70">
+      <p className="mt-4 flex items-center gap-2 text-lg font-bold text-app-muted">
         <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden /> Total shows once every line has a
         price
       </p>
@@ -1042,10 +1031,7 @@ function Totals({ t, incomplete }: { t: ReturnType<typeof totals>; incomplete: b
 
 function Blockers({ list }: { list: string[] }) {
   return (
-    <ul
-      className="mt-2 space-y-1 text-sm text-section-dark-fg/80"
-      aria-label="Before it can be sent"
-    >
+    <ul className="mt-2 space-y-1 text-sm text-app-muted" aria-label="Before it can be sent">
       {list.map((b) => (
         <li key={b}>• {b}</li>
       ))}
@@ -1076,7 +1062,7 @@ export function InquiryNotes({ q, holds }: { q: Inquiry; holds: ServiceHold[] })
         </span>
       )}
       {!q.email && (
-        <span className="mt-2 flex items-center gap-2 text-sm font-bold text-section-dark-fg/70">
+        <span className="mt-2 flex items-center gap-2 text-sm font-bold text-app-muted">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> No email on file — can't be
           sent from Wave
         </span>

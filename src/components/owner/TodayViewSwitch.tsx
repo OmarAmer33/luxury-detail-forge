@@ -12,7 +12,7 @@ export function TodayViewSwitch({
     <div
       role="group"
       aria-label="Today view"
-      className="mx-auto mb-5 grid max-w-xl grid-cols-2 rounded-xl border-2 border-border-dark bg-owner-field p-1"
+      className="mx-auto mb-5 grid max-w-xl grid-cols-2 rounded-xl border-2 border-app-line bg-app-surface p-1"
     >
       <button
         type="button"
@@ -20,9 +20,7 @@ export function TodayViewSwitch({
         aria-pressed={!calendar}
         onClick={() => onChange(false)}
         className={`flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-base ${
-          !calendar
-            ? "bg-star-gold font-extrabold text-section-dark"
-            : "font-semibold text-section-dark-fg/60"
+          !calendar ? "bg-app-gold font-extrabold text-app-on-gold" : "font-semibold text-app-muted"
         }`}
       >
         <List className="h-5 w-5" aria-hidden /> Today
@@ -33,9 +31,7 @@ export function TodayViewSwitch({
         aria-pressed={calendar}
         onClick={() => onChange(true)}
         className={`flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 text-base ${
-          calendar
-            ? "bg-star-gold font-extrabold text-section-dark"
-            : "font-semibold text-section-dark-fg/60"
+          calendar ? "bg-app-gold font-extrabold text-app-on-gold" : "font-semibold text-app-muted"
         }`}
       >
         <CalendarDays className="h-5 w-5" aria-hidden /> Calendar

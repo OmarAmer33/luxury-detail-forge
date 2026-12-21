@@ -58,8 +58,10 @@ async def run(p, width):
         total = int(await badge.get_attribute("data-waiting-badge"))
         print(f"[{width}] ok 1: four tabs; the Waiting tab reads {total}")
 
-        # Today: time on the left, rows open in place, the bottom line names the badge number.
-        await expect(page.get_by_role("heading", name=f"{total} waiting on you")).to_be_visible()
+        # Today: the headline is the day's shape; the line under it and the bottom line name the badge
+        # number. Rows lead with the car (or the person), the time alone on the right, and open in place.
+        await expect(page.locator("[data-headline]")).to_have_text(re.compile(r"^(No jobs|\d+ jobs?)today\.$"))
+        await expect(page.locator("[data-today-waiting]")).to_have_text(f"{total} waiting on you")
         line = page.locator("[data-waiting-line]")
         await expect(line).to_contain_text(f"{total} waiting on you")
         job = page.locator('[data-row^="job:"]').first
@@ -134,7 +136,8 @@ async def run(p, width):
         scroller = page.locator("[data-owner-scroll]")
         await scroller.evaluate("e => { e.scrollTop = 300; e.dispatchEvent(new Event('scroll')); }")
         await tab(page, "Money")
-        await expect(page.get_by_role("heading", name="Money", exact=True)).to_be_visible()
+        # The collected figure is the headline; with no figure it is the one word "Money".
+        await expect(page.locator("[data-headline]")).to_have_text(re.compile(r"^(\$[\d,]+\.\d\dcollected\.|Money)$"))
         await expect(badge).to_have_attribute("data-waiting-badge", str(total))
         mrow = page.locator("[data-quote-section]").first
         await expect(mrow.locator("[data-row-lead]")).to_have_text(re.compile(r"^\$[\d,]+\.\d\d$"))
@@ -167,7 +170,8 @@ async def run(p, width):
         await page.goto(BASE + "/app/demo?screen=today&day=empty", wait_until="domcontentloaded")
         await expect(page.locator('[data-waiting-badge="0"]')).to_be_visible()
         await expect(page.locator("[data-waiting-line]")).to_contain_text("Nothing waiting on you")
-        await expect(page.get_by_role("heading", name="Nothing waiting on you")).to_be_visible()
+        await expect(page.locator("[data-today-waiting]")).to_have_text("Nothing waiting on you")
+        await expect(page.locator("[data-headline]")).to_have_text("No jobstoday.")
         await page.locator("nav").screenshot(path=str(OUT / f"nav-clear-{width}.png"))
         print(f"[{width}] ok 7: with nothing waiting the tab reads 0")
 

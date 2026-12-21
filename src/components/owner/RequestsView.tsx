@@ -88,7 +88,7 @@ export function fmtSlot(iso: string) {
 }
 
 const fieldClass =
-  "min-h-14 rounded-xl border-2 border-border-dark bg-owner-field px-4 text-lg text-section-dark-fg";
+  "min-h-14 rounded-xl border-2 border-app-line bg-app-surface px-4 text-lg text-app-text";
 
 export function RequestsView({
   requests,
@@ -149,9 +149,7 @@ export function RequestsView({
       <div className="flex items-baseline gap-3">
         <h1 className="text-3xl font-bold">Requests</h1>
         {shown && (
-          <span className="text-lg font-semibold text-section-dark-fg/70">
-            {shown.length} waiting
-          </span>
+          <span className="text-lg font-semibold text-app-muted">{shown.length} waiting</span>
         )}
       </div>
       {shown && listed && matched && (
@@ -169,9 +167,9 @@ export function RequestsView({
           />
         </div>
       )}
-      {status === "pending" && <p className="text-lg text-section-dark-fg/70">Loading requests…</p>}
+      {status === "pending" && <p className="text-lg text-app-muted">Loading requests…</p>}
       {status === "error" && (
-        <div className="flex flex-col gap-3 rounded-2xl border-2 border-red p-4">
+        <div className="flex flex-col gap-3 rounded-2xl border-2 border-app-red p-4">
           <p className="text-lg">Couldn't load appointments.</p>
           {onRetry && (
             <BigButton variant="ghost" onClick={onRetry}>
@@ -181,19 +179,19 @@ export function RequestsView({
         </div>
       )}
       {shown && shown.length === 0 && (
-        <section className="rounded-2xl border-2 border-success/60 bg-success/5 p-5 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-success" aria-hidden />
+        <section className="rounded-2xl border-2 border-app-green/60 bg-app-green/5 p-5 text-center">
+          <CheckCircle2 className="mx-auto h-8 w-8 text-app-green" aria-hidden />
           <h2 className="mt-3 text-xl font-bold">No requests waiting</h2>
-          <p className="mt-2 text-base text-section-dark-fg/70">You're all caught up.</p>
+          <p className="mt-2 text-base text-app-muted">You're all caught up.</p>
         </section>
       )}
       {ahead?.map(card)}
       {elapsed && elapsed.length > 0 && (
         <section
           aria-labelledby="elapsed-requests"
-          className={`flex flex-col gap-4 ${ahead?.length ? "border-t border-border-dark pt-4" : ""}`}
+          className={`flex flex-col gap-4 ${ahead?.length ? "border-t border-app-line pt-4" : ""}`}
         >
-          <h2 id="elapsed-requests" className="text-lg font-bold text-section-dark-fg/70">
+          <h2 id="elapsed-requests" className="text-lg font-bold text-app-muted">
             Missed — still needs a new time
           </h2>
           {elapsed.map(card)}
@@ -213,12 +211,12 @@ export function RequestsView({
 }
 
 export const STATE_LABEL: Record<SlotState, { word: string; Icon: typeof Clock; cls: string }> = {
-  past: { word: "Missed", Icon: AlertTriangle, cls: "border border-border-dark" },
-  soon: { word: "Soon", Icon: Clock, cls: "bg-star-gold text-section-dark" },
+  past: { word: "Missed", Icon: AlertTriangle, cls: "border border-app-line" },
+  soon: { word: "Soon", Icon: Clock, cls: "bg-app-gold text-app-on-gold" },
   later: {
     word: "Upcoming",
     Icon: CalendarClock,
-    cls: "border border-border-dark text-section-dark-fg/80",
+    cls: "border border-app-line text-app-muted",
   },
 };
 
@@ -273,10 +271,10 @@ export function RequestCard({
   const recentlyMissed = state === "past" && now - Date.parse(r.startTime) <= 24 * 60 * 60 * 1000;
   const withinThreeHours = state === "soon" && Date.parse(r.startTime) - now <= 3 * 60 * 60 * 1000;
   const tone = recentlyMissed
-    ? "border-red"
+    ? "border-app-red"
     : withinThreeHours
-      ? "border-star-gold"
-      : "border-border-dark";
+      ? "border-app-gold"
+      : "border-app-line";
   return (
     <article
       data-need={r.id}
@@ -287,23 +285,23 @@ export function RequestCard({
         if ((e.target as HTMLElement).closest("button,a")) attention.mark(key);
       }}
       {...(r.clashesWith?.length ? { "data-clash": "true" } : {})}
-      className={`flex min-w-0 flex-col gap-3 ${embedded ? "" : `rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-red" : tone}`}`}
+      className={`flex min-w-0 flex-col gap-3 ${embedded ? "" : `rounded-2xl border-2 p-4 ${r.clashesWith?.length ? "border-app-red" : tone}`}`}
     >
       {r.clashesWith && r.clashesWith.length > 0 && (
-        <div role="group" aria-label="Clash" className="rounded-xl border-2 border-red p-3">
+        <div role="group" aria-label="Clash" className="rounded-xl border-2 border-app-red p-3">
           <p className="flex items-center gap-2 text-lg font-bold">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-red" aria-hidden />
+            <AlertTriangle className="h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
             Clash — this time is already taken
           </p>
           <ul className="mt-2 flex flex-col gap-2">
             {r.clashesWith.map((c) => (
               <li key={c.id} className="min-w-0 text-base">
                 <span className="font-semibold break-words">{c.name}</span>
-                <span className="block break-words text-section-dark-fg/80">
+                <span className="block break-words text-app-muted">
                   {c.service}
                   {c.vehicle ? ` · ${c.vehicle}` : ""}
                 </span>
-                <span className="block text-section-dark-fg/80">
+                <span className="block text-app-muted">
                   {fmtSlot(c.startTime)} to {fmtClashEnd(c.startTime, c.endTime)}
                 </span>
                 <span className="block text-sm font-semibold">
@@ -312,7 +310,7 @@ export function RequestCard({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-section-dark-fg/70">
+          <p className="mt-2 text-sm text-app-muted">
             Both are booked for the same time. Keep one and move or decline the other.
           </p>
         </div>
@@ -321,12 +319,12 @@ export function RequestCard({
         className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 ${embedded ? "hidden" : ""}`}
       >
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold normal-case ${recentlyMissed ? "bg-red text-primary-foreground" : state === "soon" && !withinThreeHours ? "border border-border-dark" : label.cls}`}
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold normal-case ${recentlyMissed ? "bg-app-red text-app-on-red" : state === "soon" && !withinThreeHours ? "border border-app-line" : label.cls}`}
         >
           <label.Icon className="h-4 w-4" aria-hidden />
           {label.word}
         </span>
-        <span className="shrink-0 text-sm text-section-dark-fg/60">
+        <span className="shrink-0 text-sm text-app-muted">
           Asked {formatAgo(r.createdAt ?? r.startTime, now)}
           {seen && ` · ${ATTENTION_WORD[seen]}`}
         </span>
@@ -341,7 +339,7 @@ export function RequestCard({
         <CallButton name={r.name} phone={r.phone} />
       </div>
       <p className="text-lg break-words">{r.service}</p>
-      <p className="text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+      <p className="text-base text-app-muted">{r.vehicle ?? "Vehicle not given"}</p>
       <div>
         <p
           className={`text-lg font-semibold ${state === "past" ? "line-through decoration-2" : ""}`}
@@ -356,24 +354,24 @@ export function RequestCard({
       </div>
       {state === "past" ? (
         <>
-          <p className="text-sm text-section-dark-fg/70">
+          <p className="text-sm text-app-muted">
             This time has gone by, so it can't be confirmed. Pick a new time.
           </p>
           <BigButton disabled={offline} onClick={() => onOpen("reschedule")}>
             Reschedule appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
+          <p className="-mt-2 text-sm text-app-muted">{textCaption(r)}</p>
         </>
       ) : (
         <>
           <BigButton disabled={offline} onClick={() => onOpen("confirm")}>
             Confirm appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
+          <p className="-mt-2 text-sm text-app-muted">{textCaption(r)}</p>
           <BigButton variant="ghost" disabled={offline} onClick={() => onOpen("reschedule")}>
             Reschedule appointment
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(r)}</p>
+          <p className="-mt-2 text-sm text-app-muted">{textCaption(r)}</p>
         </>
       )}
       {onQuote && (
@@ -381,15 +379,15 @@ export function RequestCard({
           <BigButton variant="ghost" disabled={offline} onClick={() => onQuote(r)}>
             Build a quote for {calledAs(r.name)}
           </BigButton>
-          <p className="-mt-2 text-sm text-section-dark-fg/60">{QUOTE_CAPTION}</p>
+          <p className="-mt-2 text-sm text-app-muted">{QUOTE_CAPTION}</p>
         </>
       )}
-      <div className="mt-3 border-t border-border-dark pt-3">
+      <div className="mt-3 border-t border-app-line pt-3">
         <button
           type="button"
           disabled={offline}
           onClick={() => onOpen("decline")}
-          className="min-h-14 w-full rounded-xl border-2 border-red/70 px-4 py-2 text-lg font-bold text-red-soft disabled:opacity-50"
+          className="min-h-14 w-full rounded-xl border-2 border-app-red/70 px-4 py-2 text-lg font-bold text-app-red-text disabled:opacity-50"
         >
           <span className="flex items-center justify-center gap-2">
             <XCircle className="h-5 w-5 shrink-0" aria-hidden /> Decline request
@@ -439,14 +437,14 @@ function TextNote({
   const first = calledAs(r.name);
   if (r.textState === "ready")
     return (
-      <div className="my-4 rounded-xl border-2 border-star-gold p-3 text-base">
+      <div className="my-4 rounded-xl border-2 border-app-gold p-3 text-base">
         <p className="font-semibold">
           {first} gets this text when you {VERB[kind]}:
         </p>
-        <p className="mt-2 whitespace-pre-wrap break-words text-section-dark-fg/90">
+        <p className="mt-2 whitespace-pre-wrap break-words text-app-muted">
           {body ?? "Pick the day, time and length to see it."}
         </p>
-        <p className="mt-3 text-section-dark-fg/90">{appointmentEmailLine(first, true)}</p>
+        <p className="mt-3 text-app-muted">{appointmentEmailLine(first, true)}</p>
       </div>
     );
   const why =
@@ -458,13 +456,11 @@ function TextNote({
           ? `${first}'s number isn't on the test list, so the text is held back. Call if they need to know.`
           : "Texting customers is switched off.";
   return (
-    <div className="my-4 rounded-xl border border-border-dark p-3 text-base text-section-dark-fg/80">
+    <div className="my-4 rounded-xl border border-app-line p-3 text-base text-app-muted">
       <p>
         No text goes to {r.name}. {why}
       </p>
-      <p className="mt-2 font-semibold text-section-dark-fg">
-        {appointmentEmailLine(first, false)}
-      </p>
+      <p className="mt-2 font-semibold text-app-text">{appointmentEmailLine(first, false)}</p>
       {r.textState !== "no_consent" && r.textState !== "no_phone" && body && (
         <details className="mt-2">
           <summary className="min-h-10 cursor-pointer py-2 font-semibold">
@@ -503,7 +499,7 @@ function TextMissed({
       {r.phone && (
         <a
           href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
-          className="flex min-h-14 items-center justify-center rounded-xl bg-section-dark-fg px-4 text-lg font-bold text-section-dark"
+          className="flex min-h-14 items-center justify-center rounded-xl bg-app-text px-4 text-lg font-bold text-app-bg"
         >
           Call {first} · {r.phone}
         </a>
@@ -600,10 +596,8 @@ function ConfirmSheet({
     );
   return (
     <BottomSheet open title={`Confirm ${r.name}`} onClose={onClose}>
-      <p className="mb-3 text-base text-section-dark-fg/70">
-        {fmtSlot(r.startTime)} — how long is the job?
-      </p>
-      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
+      <p className="mb-3 text-base text-app-muted">{fmtSlot(r.startTime)} — how long is the job?</p>
+      <p className="mb-3 text-base text-app-muted">{r.vehicle ?? "Vehicle not given"}</p>
       {usualLength(r.service) && (
         <p data-usual-length className="mb-3 text-base font-semibold">
           {usualLength(r.service)}
@@ -615,7 +609,7 @@ function ConfirmSheet({
         kind="confirmed"
         body={choice ? previewText("confirmed", r, Date.parse(r.startTime), choice) : null}
       />
-      {failed && <p className="mb-3 text-red-soft">Couldn't confirm. Try again.</p>}
+      {failed && <p className="mb-3 text-app-red-text">Couldn't confirm. Try again.</p>}
       <BigButton
         disabled={!choice || busy || offline}
         onClick={() =>
@@ -689,8 +683,8 @@ function RescheduleSheet({
     );
   return (
     <BottomSheet open title={`Move ${r.name}`} onClose={onClose}>
-      <p className="mb-3 text-base text-section-dark-fg/70">{r.vehicle ?? "Vehicle not given"}</p>
-      <p className="mb-2 text-base text-section-dark-fg/70">Day</p>
+      <p className="mb-3 text-base text-app-muted">{r.vehicle ?? "Vehicle not given"}</p>
+      <p className="mb-2 text-base text-app-muted">Day</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {days.map((d) => (
           <Chip
@@ -707,7 +701,7 @@ function RescheduleSheet({
       </div>
       {date && (
         <>
-          <p className="mb-2 text-base text-section-dark-fg/70">Time</p>
+          <p className="mb-2 text-base text-app-muted">Time</p>
           <div className="mb-4 flex flex-wrap gap-2">
             {slotsFor(date).map((t) => (
               <Chip key={t} selected={slot === t} onClick={() => setSlot(t)}>
@@ -717,7 +711,7 @@ function RescheduleSheet({
           </div>
         </>
       )}
-      <p className="mb-2 text-base text-section-dark-fg/70">How long is the job?</p>
+      <p className="mb-2 text-base text-app-muted">How long is the job?</p>
       {usualLength(r.service) && (
         <p data-usual-length className="mb-3 text-base font-semibold">
           {usualLength(r.service)}
@@ -730,15 +724,15 @@ function RescheduleSheet({
         setCustom={setCustom}
         {...(keep ? { keep } : {})}
       />
-      <p className="mb-2 text-base text-section-dark-fg/80">
-        Moving it also confirms it at the new time.
-      </p>
+      <p className="mb-2 text-base text-app-muted">Moving it also confirms it at the new time.</p>
       <TextNote
         r={r}
         kind="rescheduled"
         body={date && slot !== null ? previewText("rescheduled", r, nyInstant(date, slot)) : null}
       />
-      {failed && <p className="mb-3 text-red-soft">Couldn't move it — that time may be taken.</p>}
+      {failed && (
+        <p className="mb-3 text-app-red-text">Couldn't move it — that time may be taken.</p>
+      )}
       <BigButton
         disabled={!date || slot === null || !choice || busy || offline}
         onClick={() =>
@@ -788,16 +782,16 @@ function DeclineSheet({
           : "Texting customers is switched off, so call instead.";
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
-      <p className="mb-3 text-base text-section-dark-fg/70">
+      <p className="mb-3 text-base text-app-muted">
         {r.vehicle ?? "Vehicle not given"} · {r.service}
       </p>
-      <p className="mb-3 text-lg text-section-dark-fg/80">
+      <p className="mb-3 text-lg text-app-muted">
         Don't leave {first} waiting to hear. Call, or send the text below. The request for{" "}
         {fmtSlot(r.startTime)} stays here until you do one.
       </p>
-      {failed && <p className="mb-3 text-red-soft">Couldn't decline. Try again.</p>}
+      {failed && <p className="mb-3 text-app-red-text">Couldn't decline. Try again.</p>}
       {textFailed && (
-        <p role="alert" className="mb-3 rounded-xl border-2 border-red p-3 text-lg">
+        <p role="alert" className="mb-3 rounded-xl border-2 border-app-red p-3 text-lg">
           {textFailed === "held"
             ? `No text went to ${first}: the test list held it back, so nothing was removed. Call ${first} instead.`
             : `The text didn't send, so nothing was removed. Call ${first} instead.`}
@@ -809,7 +803,7 @@ function DeclineSheet({
             <a
               href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
               onClick={() => setCalled(true)}
-              className="flex min-h-14 items-center justify-center rounded-xl bg-section-dark-fg px-4 text-lg font-bold text-section-dark"
+              className="flex min-h-14 items-center justify-center rounded-xl bg-app-text px-4 text-lg font-bold text-app-bg"
             >
               Call {first} · {r.phone}
             </a>
@@ -833,7 +827,7 @@ function DeclineSheet({
           </>
         ) : (
           <>
-            <p className="text-base text-section-dark-fg/80">
+            <p className="text-base text-app-muted">
               No phone number on file, so {first} can't be called or texted from here.
             </p>
             <BigButton
@@ -845,12 +839,10 @@ function DeclineSheet({
             </BigButton>
           </>
         )}
-        <div className="rounded-xl border border-border-dark p-3">
+        <div className="rounded-xl border border-app-line p-3">
           <p className="text-base font-semibold">Or send this text</p>
-          <p className="mt-2 whitespace-pre-wrap break-words text-base text-section-dark-fg/90">
-            {body}
-          </p>
-          {!canText && <p className="mt-2 text-base text-section-dark-fg/70">{whyNoText}</p>}
+          <p className="mt-2 whitespace-pre-wrap break-words text-base text-app-muted">{body}</p>
+          {!canText && <p className="mt-2 text-base text-app-muted">{whyNoText}</p>}
           <div className="mt-3">
             <BigButton
               variant="ghost"
@@ -870,7 +862,7 @@ function DeclineSheet({
             </BigButton>
           </div>
         </div>
-        <p className="text-sm text-section-dark-fg/60">
+        <p className="text-sm text-app-muted">
           After either one you get a few seconds to undo before anything is removed or sent.
         </p>
         <BigButton variant="ghost" onClick={onClose}>

@@ -249,7 +249,7 @@ function TodayPage() {
           help={
             <Link
               to="/app/welcome"
-              className="flex min-h-11 items-center text-sm text-section-dark-fg/60 underline underline-offset-4"
+              className="flex min-h-11 min-w-11 items-center justify-center text-sm text-app-muted underline underline-offset-4"
             >
               Help
             </Link>

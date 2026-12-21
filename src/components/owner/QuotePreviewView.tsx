@@ -35,20 +35,20 @@ export function QuotePreviewView({
     <div className="mx-auto flex max-w-xl flex-col gap-4" data-quote-preview>
       <Link
         to="/app/assistant"
-        className="flex min-h-12 items-center gap-2 self-start rounded-xl border-2 border-border-dark px-4 text-lg font-bold"
+        className="flex min-h-12 items-center gap-2 self-start rounded-xl border-2 border-app-line px-4 text-lg font-bold"
       >
         <ArrowLeft className="h-5 w-5 shrink-0" aria-hidden />
         Back to the conversation
       </Link>
-      <h1 className="text-3xl font-bold">The quote, before it goes</h1>
+      <h1 className="text-3xl font-extrabold">The quote, before it goes</h1>
       {status === "pending" && <p className="text-lg">Loading the quote…</p>}
       {status === "error" && (
-        <p role="alert" className="rounded-2xl border-2 border-red p-4 text-lg">
+        <p role="alert" className="rounded-2xl border-2 border-app-red p-4 text-lg">
           Couldn't load the quote. Come back online and open it again from the conversation.
         </p>
       )}
       {status === "success" && preview && !preview.found && (
-        <p role="status" className="rounded-2xl border-2 border-border-dark p-4 text-lg">
+        <p role="status" className="rounded-2xl border-2 border-app-line p-4 text-lg">
           {NOT_FOUND[preview.why]}
         </p>
       )}
@@ -57,7 +57,7 @@ export function QuotePreviewView({
           <p
             role="status"
             data-quote-state={preview.state}
-            className="rounded-2xl border-2 border-border-dark p-4 text-lg font-bold"
+            className="rounded-2xl border-2 border-app-line p-4 text-lg font-bold"
           >
             {STATE_LINE[preview.state]}
           </p>
@@ -76,23 +76,26 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 ${strong ? "text-2xl font-bold" : "text-lg"}`}
     >
       <span className="min-w-0">{label}</span>
-      <span className="tabular-nums">{value}</span>
+      <span className="font-lead tabular-nums">{value}</span>
     </div>
   );
 }
 
 function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
   return (
-    <section className="rounded-2xl bg-section-dark-fg p-5 text-section-dark" aria-label="Quote">
-      <header className="border-b-2 border-section-dark/20 pb-3">
-        <p className="text-sm font-bold tracking-wide text-section-dark/70 uppercase">
+    <section
+      className="rounded-2xl border-2 border-app-line bg-app-surface p-5 text-app-text"
+      aria-label="Quote"
+    >
+      <header className="border-b-2 border-app-line pb-3">
+        <p className="text-sm font-bold tracking-wide text-app-muted uppercase">
           Top Elite Auto · Quote
         </p>
         <p className="mt-2 text-xl font-bold break-words">{sheet.customer}</p>
-        <p className="text-base break-all text-section-dark/70">{sheet.email}</p>
+        <p className="text-base break-all text-app-muted">{sheet.email}</p>
       </header>
 
-      <ul className="divide-y-2 divide-section-dark/20">
+      <ul className="divide-y-2 divide-app-line">
         {sheet.lines.map((l, i) => (
           <li key={i} className="py-3" data-quote-line>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-lg font-bold">
@@ -102,14 +105,14 @@ function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
               </span>
               <span className="tabular-nums">{formatCents(l.unitCents * l.quantity)}</span>
             </div>
-            <p className="mt-1 text-base text-section-dark/70" data-price-source={l.source}>
+            <p className="mt-1 text-base text-app-muted" data-price-source={l.source}>
               {l.source === "list"
                 ? "From your price list."
                 : `Your figure, not from your price list.${
                     l.listCents === null ? "" : ` Your price list says ${formatCents(l.listCents)}.`
                   }`}
             </p>
-            <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-base text-section-dark/80">
+            <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-base text-app-muted">
               {l.discountCents > 0 && (
                 <>
                   <dt>Its share of the discount</dt>
@@ -125,7 +128,7 @@ function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
         ))}
       </ul>
 
-      <div className="flex flex-col gap-1 border-t-2 border-section-dark pt-3">
+      <div className="flex flex-col gap-1 border-t-2 border-app-text pt-3">
         <Row label="Subtotal" value={formatCents(sheet.subtotalCents)} />
         {sheet.discount && (
           <Row
@@ -141,7 +144,7 @@ function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
         <Row label="Total" value={formatCents(sheet.totalCents)} strong />
       </div>
 
-      <ul className="mt-4 list-disc space-y-1 pl-5 text-base text-section-dark/80">
+      <ul className="mt-4 list-disc space-y-1 pl-5 text-base text-app-muted">
         <li>No deposit is asked for.</li>
         <li>
           Good for {validDays} {validDays === 1 ? "day" : "days"} from the day it is sent.

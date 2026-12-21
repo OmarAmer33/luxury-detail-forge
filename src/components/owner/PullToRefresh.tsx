@@ -45,7 +45,7 @@ export function PullToRefresh({
     >
       <div
         aria-live="polite"
-        className="flex items-end justify-center overflow-hidden text-sm text-section-dark-fg/60"
+        className="flex items-end justify-center overflow-hidden text-sm text-app-muted"
         style={{ height: busy ? 32 : pull }}
       >
         {busy

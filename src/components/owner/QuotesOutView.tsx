@@ -134,14 +134,19 @@ export function QuotesOutView({
     const id = `${section}:${q.id}`;
     const chip = chipFor(q, section);
     const isOpen = rows.isOpen(id);
+    // The car leads when exactly one is known. One matched from another record
+    // is still said to be "on file"; two cars is not a fact to lead with.
+    const onFile = /^On file:\s*(.+)$/i.exec(q.vehicle ?? "");
+    const car = (onFile?.[1] ?? q.vehicle ?? "").trim();
+    const title = car && !car.includes(" · ") ? car : null;
     return (
       <ExpandRow
         key={id}
         rowId={id}
-        wide
         lead={formatCents(q.totalCents)}
+        title={title}
         who={q.customer}
-        what={q.service}
+        what={title && onFile ? `${q.service} · car on file` : q.service}
         chip={chip.word}
         tone={chip.tone}
         open={isOpen}
@@ -159,16 +164,16 @@ export function QuotesOutView({
           />
           <CallButton name={q.customer} phone={q.phone ?? null} />
         </div>
-        <p className="text-base break-words text-section-dark-fg/80">
+        <p className="text-base break-words text-app-muted">
           {q.number ? `No. ${q.number} · ` : ""}
           {q.service}
         </p>
         {q.vehicle !== undefined && (
-          <p className="text-base text-section-dark-fg/70">{q.vehicle ?? "Vehicle not given"}</p>
+          <p className="text-base text-app-muted">{q.vehicle ?? "Vehicle not given"}</p>
         )}
         <p className="mt-2 text-2xl font-bold tabular-nums">{formatCents(q.totalCents)}</p>
         {section === "accepted" && (
-          <p className="mt-1 text-sm text-section-dark-fg/60">
+          <p className="mt-1 text-sm text-app-muted">
             Call {calledAs(q.customer)} to agree a day. No customer message is sent from here.
           </p>
         )}
@@ -190,7 +195,7 @@ export function QuotesOutView({
                 >
                   Write a chase message
                 </BigButton>
-                <p className="mt-1 text-sm text-section-dark-fg/60">
+                <p className="mt-1 text-sm text-app-muted">
                   Opens a message to copy. Nothing is sent to {calledAs(q.customer)} from here.
                 </p>
               </>
@@ -198,23 +203,23 @@ export function QuotesOutView({
           </>
         )}
         <ol
-          className="mt-3 border-l-2 border-border-dark pl-4"
+          className="mt-3 border-l-2 border-app-line pl-4"
           aria-label={`Timeline for ${q.customer}`}
         >
           {q.events.map((e) => (
             <li key={e.type + e.at} className="py-1.5 text-base">
               <span className="font-semibold">{EVENT_LABEL[e.type]}</span>
-              <span className="text-section-dark-fg/60"> · {formatAgo(e.at, clock)}</span>
+              <span className="text-app-muted"> · {formatAgo(e.at, clock)}</span>
             </li>
           ))}
           {(q.undated ?? []).map((t) => (
             <li key={t} className="py-1.5 text-base">
               <span className="font-semibold">{EVENT_LABEL[t]}</span>
-              <span className="text-section-dark-fg/60"> · Wave doesn't say when</span>
+              <span className="text-app-muted"> · Wave doesn't say when</span>
             </li>
           ))}
           {q.printedDate && (
-            <li className="py-1.5 text-base text-section-dark-fg/60">
+            <li className="py-1.5 text-base text-app-muted">
               Dated {q.printedDate} on the estimate
             </li>
           )}
@@ -229,18 +234,13 @@ export function QuotesOutView({
       <section aria-labelledby={`quotes-${id}`} className="mt-6" key={id}>
         <h3 id={`quotes-${id}`} className="flex items-baseline gap-2 text-lg font-bold">
           {QUOTES_OUT[id]}
-          <span
-            data-quotes-count={id}
-            className="font-semibold text-section-dark-fg/70 tabular-nums"
-          >
+          <span data-quotes-count={id} className="font-semibold text-app-muted tabular-nums">
             {every[id].length}
           </span>
-          {list.length > 1 && (
-            <span className="text-sm font-normal text-section-dark-fg/60">· {order}</span>
-          )}
+          {list.length > 1 && <span className="text-sm font-normal text-app-muted">· {order}</span>}
         </h3>
         {list.length === 0 && empty ? (
-          <p className="mt-2 text-base text-section-dark-fg/70">{empty}</p>
+          <p className="mt-2 text-base text-app-muted">{empty}</p>
         ) : (
           <RowList label={QUOTES_OUT[id]}>{list.map((q) => row(q, id))}</RowList>
         )}
@@ -252,7 +252,7 @@ export function QuotesOutView({
       <h2 id="money-quotes-heading" className="text-xl font-bold">
         Quotes you've sent
       </h2>
-      <p className="mt-1 text-sm text-section-dark-fg/60">
+      <p className="mt-1 text-sm text-app-muted">
         {allQuotes.length} in Wave. Nothing is sent from this list.
       </p>
       <ListSearch
@@ -268,7 +268,7 @@ export function QuotesOutView({
       />
       {allQuotes.length === 0 && emptyNote && <p className="mt-3 text-lg">{emptyNote}</p>}
       {notes.map((n) => (
-        <p key={n} className="mt-2 text-sm text-section-dark-fg/70">
+        <p key={n} className="mt-2 text-sm text-app-muted">
           {n}
         </p>
       ))}
@@ -279,7 +279,7 @@ export function QuotesOutView({
           {section("quiet", found.quiet, "biggest first", "No quotes have gone quiet.")}
           {section("finished", finishedShown, "newest first", null)}
           {on("finished") && acceptedBefore > 0 && (
-            <p className="mt-2 text-sm text-section-dark-fg/70">
+            <p className="mt-2 text-sm text-app-muted">
               {acceptedBefore} {acceptedBefore === 1 ? "quote was" : "quotes were"} accepted before
               you started using this app. {acceptedBefore === 1 ? "It is" : "They are"} listed as
               finished, not as needing you: this app can't tell what became of{" "}
@@ -290,7 +290,7 @@ export function QuotesOutView({
             <button
               type="button"
               onClick={() => setAllFinished(true)}
-              className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-3 text-base font-semibold"
+              className="mt-3 min-h-12 w-full rounded-xl border-2 border-app-line px-3 text-base font-semibold"
             >
               Show the other {hidden} older quotes
             </button>

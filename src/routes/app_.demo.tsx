@@ -353,9 +353,7 @@ function DemoPage() {
           ) : (
             <div>
               <h1 className="text-3xl font-bold">Customer not found</h1>
-              <p className="mt-3 text-lg text-section-dark-fg/70">
-                No demo record matches this customer.
-              </p>
+              <p className="mt-3 text-lg text-app-muted">No demo record matches this customer.</p>
             </div>
           )
         ) : screen === "job" ? (
@@ -470,7 +468,7 @@ function DemoPage() {
               Ask answers from the shop's real appointments, messages and quotes, so it isn't part
               of this demo.
             </p>
-            <p className="mt-3 text-base text-section-dark-fg/70">
+            <p className="mt-3 text-base text-app-muted">
               Nothing can be typed or sent from this screen. Today, Waiting and Money here use
               invented customers.
             </p>

@@ -40,7 +40,7 @@ import { CustomerName } from "./CustomerName";
 import { DeclineUndoBar, useUndoableDecline } from "./DeclineUndo";
 import { CallsNotSetUp, Thread, type InboxActions } from "./InboxView";
 import { ListSearch, activeFilter, useListSearch, type SearchFilter } from "./ListSearch";
-import { BigButton } from "./OwnerShell";
+import { BigButton, Headline } from "./OwnerShell";
 import { PullToRefresh } from "./PullToRefresh";
 import { InquiryNotes, useQuoteBuilder, type QuoteBuilderDeps } from "./QuotesView";
 import {
@@ -263,7 +263,7 @@ export function WaitingView({
       {n !== null && (
         <span
           data-waiting-count={group}
-          className="text-lg font-semibold text-section-dark-fg/70 tabular-nums"
+          className="text-lg font-semibold text-app-muted tabular-nums"
         >
           {n}
         </span>
@@ -272,11 +272,11 @@ export function WaitingView({
   );
   const stateLine = (l: Loaded<unknown>, loading: string) =>
     l.state === "loading" ? (
-      <p className="mt-2 text-base text-section-dark-fg/70">{loading}</p>
+      <p className="mt-2 text-base text-app-muted">{loading}</p>
     ) : l.state === "failed" ? (
-      <p className="mt-2 text-base font-semibold text-star-gold">{l.why}</p>
+      <p className="mt-2 text-base font-semibold text-app-gold-text">{l.why}</p>
     ) : null;
-  const none = (words: string) => <p className="mt-2 text-base text-section-dark-fg/70">{words}</p>;
+  const none = (words: string) => <p className="mt-2 text-base text-app-muted">{words}</p>;
 
   const thread = (c: Conversation) => {
     const quote = openQuoteFor(c, openQuotes);
@@ -313,8 +313,9 @@ export function WaitingView({
   const bookingRow = (r: OwnerRequest, missed: boolean) => {
     const id = `c:${r.id}`;
     const state = slotState(r.startTime, now);
+    // Red edge: a missed request is overdue by definition.
     const chip = missed
-      ? { word: STATE_LABEL.past.word, tone: "quiet" as const }
+      ? { word: STATE_LABEL.past.word, tone: "urgent" as const }
       : requestChip(r, state, now);
     return (
       <ExpandRow
@@ -327,7 +328,6 @@ export function WaitingView({
               what: `${shortWhen(r.startTime, now)} · ${r.service}`,
             }
           : {
-              wide: true,
               lead: shortWhen(r.startTime, now),
               leadLabel: `Asked for ${fmtSlot(r.startTime)}, asked ${formatAgo(askedAt(r), now)}`,
               what: r.service,
@@ -359,7 +359,7 @@ export function WaitingView({
           </p>
         )}
         {!builder.ready && builderNote && (
-          <p className="mt-3 text-sm text-section-dark-fg/70">{builderNote}</p>
+          <p className="mt-3 text-sm text-app-muted">{builderNote}</p>
         )}
       </ExpandRow>
     );
@@ -367,16 +367,23 @@ export function WaitingView({
 
   const body: ReactNode = (
     <div className="mx-auto max-w-xl">
-      <h1 className="text-3xl font-bold">Waiting</h1>
-      <p data-waiting-total className="mt-1 text-lg text-section-dark-fg/70">
+      {/* Whether he is clear. Not known: one plain line, never a number. */}
+      {total === null ? (
+        <Headline first="Waiting" />
+      ) : total === 0 ? (
+        <Headline first="You're" second="clear." />
+      ) : (
+        <Headline first={`${total} waiting`} second="on you." />
+      )}
+      <p data-waiting-total className="mt-3 text-base text-app-muted">
         {total === null
           ? "The count isn't complete yet: see each list below."
           : total === 0
-            ? `${waitingLine(0)}. You're clear.`
+            ? `${waitingLine(0)}.`
             : waitingLine(total)}
       </p>
       {requests.state === "ok" && lists.missed.length > 0 && (
-        <p data-missed-line className="text-base text-section-dark-fg/70">
+        <p data-missed-line className="text-base text-app-muted">
           {lists.missed.length} missed to close out, further down. Not in the count.
         </p>
       )}
@@ -392,7 +399,7 @@ export function WaitingView({
         many="items"
       />
       {notes.map((n) => (
-        <p key={n} role="alert" className="mt-3 text-base font-semibold text-star-gold">
+        <p key={n} role="alert" className="mt-3 text-base font-semibold text-app-gold-text">
           {n}
         </p>
       ))}
@@ -446,9 +453,7 @@ export function WaitingView({
                       <CallButton name={q.name} phone={q.phone} />
                     </div>
                     <p className="text-base break-words">{q.service}</p>
-                    <p className="text-base text-section-dark-fg/70">
-                      {q.vehicle ?? "Vehicle not given"}
-                    </p>
+                    <p className="text-base text-app-muted">{q.vehicle ?? "Vehicle not given"}</p>
                     <InquiryNotes q={q} holds={holds} />
                     {draft && (
                       <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
@@ -463,11 +468,11 @@ export function WaitingView({
                     >
                       {draft ? "Continue the quote" : `Build a quote for ${calledAs(q.name)}`}
                     </BigButton>
-                    <p className="mt-1 text-sm text-section-dark-fg/60">
+                    <p className="mt-1 text-sm text-app-muted">
                       {builder.ready ? QUOTE_CAPTION : (builderNote ?? "Loading your price list…")}
                     </p>
                     {builder.ready && q.source === "website" && builderDeps?.onPutAway && (
-                      <p className="mt-2 text-sm text-section-dark-fg/60">
+                      <p className="mt-2 text-sm text-app-muted">
                         Dealt with it another way? "Done with this request" is at the bottom of the
                         quote builder. It sends nothing.
                       </p>
@@ -522,14 +527,11 @@ export function WaitingView({
         <section aria-labelledby="waiting-missed" className="mt-8">
           <h2 id="waiting-missed" className="flex items-baseline gap-2 text-xl font-bold">
             {MISSED_HEADING}
-            <span
-              data-missed-count
-              className="text-lg font-semibold text-section-dark-fg/70 tabular-nums"
-            >
+            <span data-missed-count className="text-lg font-semibold text-app-muted tabular-nums">
               {lists.missed.length}
             </span>
           </h2>
-          <p className="mt-1 text-sm text-section-dark-fg/60">
+          <p className="mt-1 text-sm text-app-muted">
             The time they asked for went by more than two days ago. Not in the count. Call to agree
             a new time, or decline. Asked longest ago first.
           </p>
@@ -541,11 +543,11 @@ export function WaitingView({
         <section aria-labelledby="waiting-other" className="mt-8">
           <h2 id="waiting-other" className="flex items-baseline gap-2 text-xl font-bold">
             {OTHER_MESSAGES}
-            <span className="text-lg font-semibold text-section-dark-fg/70 tabular-nums">
+            <span className="text-lg font-semibold text-app-muted tabular-nums">
               {others.length}
             </span>
           </h2>
-          <p className="mt-1 text-sm text-section-dark-fg/60">
+          <p className="mt-1 text-sm text-app-muted">
             Not waiting on you, and not in the count. Newest first.
           </p>
           <RowList label={OTHER_MESSAGES}>
@@ -568,7 +570,7 @@ export function WaitingView({
                   attrs={{ "data-waiting": "other", "data-standing": state }}
                 >
                   {state !== "answered" && (
-                    <p className="mb-2 text-sm font-semibold text-section-dark-fg/70">
+                    <p className="mb-2 text-sm font-semibold text-app-muted">
                       {INBOX_STATES[state]}
                     </p>
                   )}

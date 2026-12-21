@@ -64,10 +64,10 @@ export function ownerLocationTitle(pathname: string, demo?: DemoScreen, calendar
 }
 
 export function ownerTabClass(active: boolean): string {
-  return `relative flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 px-1 text-xs ${
+  return `relative flex min-h-16 flex-col items-center justify-center gap-1 border-t-3 px-1 font-lead text-xs ${
     active
-      ? "border-star-gold bg-star-gold/10 font-extrabold text-star-gold"
-      : "border-transparent font-semibold text-section-dark-fg/60"
+      ? "border-app-gold font-extrabold text-app-gold-text"
+      : "border-transparent font-bold text-app-muted"
   }`;
 }
 

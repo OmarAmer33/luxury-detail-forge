@@ -18,9 +18,9 @@ export function SendListNotice({ status, now }: { status?: SendListStatus; now: 
   const line = sendListLine(status);
   if (!status || !line) return null;
   return (
-    <section aria-label="Messages held back" className="rounded-2xl border-2 border-red p-4">
+    <section aria-label="Messages held back" className="rounded-2xl border-2 border-app-red p-4">
       <p className="flex items-start gap-2 text-lg font-bold" data-send-list-line>
-        <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+        <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
         <span className="min-w-0">{line}</span>
       </p>
       {status.on && status.unreadable > 0 && (
@@ -35,7 +35,7 @@ export function SendListNotice({ status, now }: { status?: SendListStatus; now: 
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+          className="mt-2 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-semibold"
         >
           {open ? "Hide them" : "See which"}
         </button>
@@ -46,12 +46,12 @@ export function SendListNotice({ status, now }: { status?: SendListStatus; now: 
             <li
               key={r.id}
               data-send-refusal={r.id}
-              className="min-w-0 border-t border-border-dark pt-3"
+              className="min-w-0 border-t border-app-line pt-3"
             >
               <p className="text-lg font-bold break-words">{kindWords(r.kind)}</p>
               <p className="text-lg break-all">To {r.destination}</p>
               <p className="text-base font-semibold">{refusalWords(r.reason)}. Nothing was sent.</p>
-              <p className="text-sm text-section-dark-fg/60">
+              <p className="text-sm text-app-muted">
                 {formatAgo(r.lastAt, now)}
                 {r.times > 1 ? ` · held back ${r.times} times` : ""}
               </p>

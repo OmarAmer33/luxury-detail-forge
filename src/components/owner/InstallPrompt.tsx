@@ -34,13 +34,9 @@ export function InstallPrompt() {
     setEvt(null);
   };
   return (
-    <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-border-dark p-3">
-      <p className="min-w-0 text-sm text-section-dark-fg/80">Add this app to your home screen?</p>
-      <button
-        type="button"
-        onClick={done}
-        className="min-h-12 px-3 text-sm text-section-dark-fg/60"
-      >
+    <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-app-line p-3">
+      <p className="min-w-0 text-sm text-app-muted">Add this app to your home screen?</p>
+      <button type="button" onClick={done} className="min-h-12 px-3 text-sm text-app-muted">
         Not now
       </button>
       <button
@@ -49,7 +45,7 @@ export function InstallPrompt() {
           await evt.prompt().catch(() => {});
           done();
         }}
-        className="min-h-12 rounded-lg bg-section-dark-fg px-4 text-sm font-bold text-section-dark"
+        className="min-h-12 rounded-lg bg-app-text px-4 text-sm font-bold text-app-bg"
       >
         Add
       </button>

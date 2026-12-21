@@ -52,10 +52,10 @@ function WaitingBadge({ total }: { total: number | null }) {
       aria-label={waitingLine(total)}
       className={`absolute top-1.5 left-1/2 ml-2 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-extrabold tabular-nums ${
         total === null
-          ? "border border-border-dark bg-section-dark text-section-dark-fg/60"
+          ? "border border-app-line bg-app-bg text-app-muted"
           : clear
-            ? "border border-success bg-section-dark text-success"
-            : "bg-red text-primary-foreground"
+            ? "border border-app-green bg-app-bg text-app-green"
+            : "bg-app-red text-app-on-red"
       }`}
     >
       {waitingBadge(total)}
@@ -69,7 +69,7 @@ export function OfflineBanner({ lastFetched }: { lastFetched: number | null }) {
   return (
     <div
       role="status"
-      className="flex items-center gap-2 bg-star-gold px-4 py-2 text-sm font-semibold text-section-dark"
+      className="flex items-center gap-2 bg-app-gold px-4 py-2 text-sm font-semibold text-app-on-gold"
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
       <span>
@@ -158,8 +158,8 @@ export function AppChrome({
 
   return (
     <OwnerFrame>
-      <header className="flex min-h-14 shrink-0 items-center justify-between border-b border-border-dark px-4 pt-[env(safe-area-inset-top)]">
-        <p data-owner-location className="text-base font-extrabold text-section-dark-fg">
+      <header className="flex min-h-14 shrink-0 items-center justify-between border-b border-app-line px-4 pt-[env(safe-area-inset-top)]">
+        <p data-owner-location className="font-lead text-base font-extrabold text-app-text">
           {title}
         </p>
         {demo ? (
@@ -167,7 +167,7 @@ export function AppChrome({
             type="button"
             aria-label="Account and settings"
             onClick={() => demo.onScreen("account")}
-            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-section-dark-fg/80"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-app-muted"
           >
             <CircleUserRound className="h-6 w-6" aria-hidden />
           </button>
@@ -175,14 +175,14 @@ export function AppChrome({
           <Link
             to="/app/account"
             aria-label="Account and settings"
-            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-section-dark-fg/80"
+            className="flex min-h-12 min-w-12 items-center justify-center rounded-xl text-app-muted"
           >
             <CircleUserRound className="h-6 w-6" aria-hidden />
           </Link>
         )}
       </header>
       <div
-        className={`shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold ${demo ? "border-star-gold/40 text-star-gold" : online ? "border-border-dark text-section-dark-fg/50" : "border-star-gold text-star-gold"}`}
+        className={`shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold ${demo ? "border-app-gold/40 text-app-gold-text" : online ? "border-app-line text-app-muted" : "border-app-gold text-app-gold-text"}`}
       >
         {demo
           ? "Demo data — not real customers"
@@ -200,7 +200,7 @@ export function AppChrome({
       </div>
       <nav
         aria-label="Main navigation"
-        className={`grid shrink-0 grid-cols-4 border-t border-border-dark bg-section-dark pb-[env(safe-area-inset-bottom)]`}
+        className={`grid shrink-0 grid-cols-4 border-t border-app-line bg-app-bg pb-[env(safe-area-inset-bottom)]`}
       >
         {tabs.map((t) => {
           const screen = t.screen;

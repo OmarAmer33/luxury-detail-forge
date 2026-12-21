@@ -353,7 +353,12 @@ describe("the Waiting screen", () => {
       inquiries: { state: "ok", data: [] },
       messages: { state: "ok", data: { conversations: [], sendingEnabled: false } },
     });
-    expect(clear).toContain("Nothing waiting on you. You&#x27;re clear.");
+    // The headline says it in two lines; the line under it says it once more in full.
+    expect(clear).toMatch(
+      /data-headline[^>]*><span[^>]*>You&#x27;re<\/span><span[^>]*>clear\.<\/span>/,
+    );
+    expect(clear).toContain("Nothing waiting on you.");
+    expect(clear.match(/clear\./g)?.length).toBe(1);
     expect(clear).not.toContain("data-waiting=");
   });
   test("the quote builder stays shut until what it prices from has loaded", () => {

@@ -8,13 +8,13 @@ export function CrmLinkNotice({ connected }: { connected: boolean | undefined })
     <section
       role="alert"
       data-crm-not-connected
-      className="mb-4 rounded-2xl border-2 border-star-gold p-4"
+      className="mb-4 rounded-2xl border-2 border-app-gold p-4"
     >
       <h2 className="flex items-center gap-2 text-xl font-bold">
-        <AlertTriangle className="h-6 w-6 shrink-0 text-star-gold" aria-hidden />
+        <AlertTriangle className="h-6 w-6 shrink-0 text-app-gold-text" aria-hidden />
         {CRM_NOT_CONNECTED_TITLE}
       </h2>
-      <p className="mt-2 text-base text-section-dark-fg/80">{CRM_NOT_CONNECTED}</p>
+      <p className="mt-2 text-base text-app-muted">{CRM_NOT_CONNECTED}</p>
     </section>
   );
 }

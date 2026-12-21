@@ -75,7 +75,7 @@ function JobPage() {
     return (
       <div className="mx-auto max-w-xl">
         <h1 className="text-3xl font-bold">Job not found</h1>
-        <p className="mt-3 text-lg text-section-dark-fg/70">It isn't in this app's records.</p>
+        <p className="mt-3 text-lg text-app-muted">It isn't in this app's records.</p>
       </div>
     );
   const d = q.data;

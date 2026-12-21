@@ -56,13 +56,13 @@ function WelcomePage() {
       extra={
         <>
           {failed && (
-            <p role="alert" className="mt-3 text-base text-red-soft">
+            <p role="alert" className="mt-3 text-base text-app-red-text">
               Couldn't save that you've seen this. Try Show me again.
             </p>
           )}
           <Link
             to="/app/install"
-            className="mt-4 flex min-h-12 items-center justify-center text-base text-section-dark-fg/70 underline underline-offset-4"
+            className="mt-4 flex min-h-12 items-center justify-center text-base text-app-muted underline underline-offset-4"
           >
             How to put this on your home screen
           </Link>

@@ -18,6 +18,7 @@ import { formatAgo, timeOfDay } from "@/lib/owner/time";
 import { useLiveClock } from "@/lib/owner/use-live-clock";
 import { todayWorkItems } from "@/lib/owner/today-work";
 import { ExpandRow, RowList, useOpenRows } from "./Row";
+import { Headline } from "./OwnerShell";
 import { waitingLine, waitingLists } from "@/lib/owner/waiting";
 import { PullToRefresh } from "./PullToRefresh";
 import { CallButton } from "./CallButton";
@@ -52,14 +53,14 @@ function BookingOutcomeCard({
   return (
     <li
       {...(detail ? { "data-booking-problem": p.id } : { "data-booking-hold": p.id })}
-      className="min-w-0 border-t border-border-dark pt-3"
+      className="min-w-0 border-t border-app-line pt-3"
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <p className="min-w-0 text-xl font-bold break-words">{p.name}</p>
         <CallButton name={p.name} phone={p.phone} />
       </div>
       <p className="text-lg break-words">{p.service}</p>
-      <p className="text-base break-words text-section-dark-fg/70">{p.vehicle}</p>
+      <p className="text-base break-words text-app-muted">{p.vehicle}</p>
       <p className="text-base">
         {p.quote
           ? "Asked for a quote. No time was picked."
@@ -71,7 +72,7 @@ function BookingOutcomeCard({
           {note}
         </p>
       ))}
-      <p className="text-sm text-section-dark-fg/60">Came in {formatAgo(p.createdAt, now)}</p>
+      <p className="text-sm text-app-muted">Came in {formatAgo(p.createdAt, now)}</p>
     </li>
   );
 }
@@ -89,12 +90,12 @@ function problemDate(s: string): string {
 }
 
 const JOB_LABEL: Record<JobState, { word: string; Icon: typeof Clock3; cls: string }> = {
-  now: { word: "In progress", Icon: CircleDot, cls: "bg-star-gold text-section-dark" },
-  next: { word: "Later", Icon: Clock3, cls: "border border-border-dark text-section-dark-fg/80" },
+  now: { word: "In progress", Icon: CircleDot, cls: "bg-app-gold text-app-on-gold" },
+  next: { word: "Later", Icon: Clock3, cls: "border border-app-line text-app-muted" },
   done: {
     word: "Done",
     Icon: CircleCheck,
-    cls: "border border-border-dark text-section-dark-fg/60",
+    cls: "border border-app-line text-app-muted",
   },
 };
 
@@ -220,18 +221,28 @@ export function TodayView({
       <div className="mx-auto flex max-w-xl flex-col gap-6">
         <header className="flex flex-col gap-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-            <h1 className="min-w-0 text-3xl font-bold">
-              {needs
-                ? waitingLine(waitingTotal === undefined ? actionCount : waitingTotal)
-                : "Today"}
-            </h1>
+            {/* The day's shape, from the diary that was read: a count, or one plain word. */}
+            {jobs ? (
+              <Headline
+                first={
+                  jobs.length === 0
+                    ? "No jobs"
+                    : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`
+                }
+                second="today."
+              />
+            ) : (
+              <Headline first="Today" />
+            )}
             {help}
           </div>
-          <p className="text-base text-section-dark-fg/70">
-            {dateLine}
-            {jobs &&
-              ` · ${jobs.length === 0 ? "no jobs" : `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`} in the diary`}
-          </p>
+          {/* The same number as the Waiting tab and the line at the bottom. */}
+          {needs && (
+            <p data-today-waiting className="font-lead text-xl font-bold">
+              {waitingLine(waitingTotal === undefined ? actionCount : waitingTotal)}
+            </p>
+          )}
+          <p className="text-base text-app-muted">{dateLine}</p>
           {quiet > 0 &&
             (onOpenQuiet ? (
               <button
@@ -256,7 +267,7 @@ export function TodayView({
                 onClick={onOpenAccepted}
                 className="flex min-h-12 items-center gap-2 self-start text-left text-lg font-semibold underline underline-offset-4"
               >
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-app-green" aria-hidden />
                 {acceptedLine(acceptedCount)}
               </button>
             ) : (
@@ -265,7 +276,7 @@ export function TodayView({
               </p>
             ))}
           {gaps.map((g) => (
-            <p key={g} data-today-gap className="text-sm text-section-dark-fg/70">
+            <p key={g} data-today-gap className="text-sm text-app-muted">
               {g}
             </p>
           ))}
@@ -275,9 +286,9 @@ export function TodayView({
           <p
             role="alert"
             data-watch-problem
-            className="flex items-start gap-2 rounded-2xl border-2 border-red p-4 text-lg font-bold"
+            className="flex items-start gap-2 rounded-2xl border-2 border-app-red p-4 text-lg font-bold"
           >
-            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
             <span className="min-w-0">{watchProblem}</span>
           </p>
         )}
@@ -285,26 +296,26 @@ export function TodayView({
           <p
             role="alert"
             data-notice-problem
-            className="flex items-start gap-2 rounded-2xl border-2 border-red p-4 text-lg font-bold"
+            className="flex items-start gap-2 rounded-2xl border-2 border-app-red p-4 text-lg font-bold"
           >
-            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+            <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
             <span className="min-w-0">{noticeProblem}</span>
           </p>
         )}
         {unsavedProblem && (
           <section
             aria-label="Payments not saved in Wave"
-            className="rounded-2xl border-2 border-red p-4"
+            className="rounded-2xl border-2 border-app-red p-4"
           >
             <p className="flex items-start gap-2 text-lg font-bold" data-unsaved-line>
-              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
               <span className="min-w-0">{unsavedProblem}</span>
             </p>
             <button
               type="button"
               aria-expanded={showUnsaved}
               onClick={() => setShowUnsaved((v) => !v)}
-              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-semibold"
             >
               {showUnsaved ? "Hide them" : "See which"}
             </button>
@@ -316,7 +327,7 @@ export function TodayView({
                       type="button"
                       data-unsaved={u.eventId}
                       onClick={() => onOpenJobId?.(u.jobId)}
-                      className="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 border-border-dark px-4 text-left text-lg"
+                      className="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 border-app-line px-4 text-left text-lg"
                     >
                       <span className="min-w-0 font-bold break-words">{u.name}</span>
                       <span className="font-bold tabular-nums">{formatCents(u.amountCents)}</span>
@@ -331,17 +342,17 @@ export function TodayView({
         {problemLine && (
           <section
             aria-label="Bookings that didn't come through"
-            className="rounded-2xl border-2 border-red p-4"
+            className="rounded-2xl border-2 border-app-red p-4"
           >
             <p className="flex items-start gap-2 text-lg font-bold">
-              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-red" aria-hidden />
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0 text-app-red-text" aria-hidden />
               <span className="min-w-0">{problemLine}</span>
             </p>
             <button
               type="button"
               aria-expanded={showProblems}
               onClick={() => setShowProblems((v) => !v)}
-              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-semibold"
             >
               {showProblems ? "Hide them" : "See which"}
             </button>
@@ -357,7 +368,7 @@ export function TodayView({
         {holdLine && (
           <section
             aria-label="Messages not sent on purpose"
-            className="rounded-2xl border-2 border-border-dark p-4"
+            className="rounded-2xl border-2 border-app-line p-4"
           >
             <p className="text-lg font-semibold" data-booking-hold-line>
               {holdLine}
@@ -366,7 +377,7 @@ export function TodayView({
               type="button"
               aria-expanded={showHolds}
               onClick={() => setShowHolds((v) => !v)}
-              className="mt-2 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-semibold"
+              className="mt-2 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-semibold"
             >
               {showHolds ? "Hide them" : "See which"}
             </button>
@@ -380,13 +391,13 @@ export function TodayView({
           </section>
         )}
         {!problemLine && bookingCheckFailed && (
-          <p className="text-sm text-section-dark-fg/60">
+          <p className="text-sm text-app-muted">
             Couldn't check whether every website booking came through. Pull down to try again.
           </p>
         )}
 
         {status === "error" && !needs && (
-          <p className="rounded-2xl border-2 border-red p-4 text-lg">
+          <p className="rounded-2xl border-2 border-app-red p-4 text-lg">
             Couldn't load appointments. Pull down to try again.
           </p>
         )}
@@ -396,9 +407,9 @@ export function TodayView({
             Today
           </h2>
           {jobs && jobs.length === 0 && (
-            <div className="rounded-2xl border-2 border-border-dark p-5">
+            <div className="rounded-2xl border-2 border-app-line p-5">
               <h3 className="text-xl font-bold">Nothing booked today</h3>
-              <p className="mt-2 text-base text-section-dark-fg/70">
+              <p className="mt-2 text-base text-app-muted">
                 The diary is clear. Empty time is not a problem to fix.
               </p>
             </div>
@@ -413,13 +424,13 @@ export function TodayView({
                   <ExpandRow
                     key={id}
                     rowId={id}
-                    wide
                     lead={fmtTime(j.startTime)}
                     leadLabel={`Starts ${fmtTime(j.startTime)}`}
+                    title={j.vehicle}
                     who={j.name}
                     what={j.service}
                     chip={label.word}
-                    tone={st === "now" ? "watch" : st === "done" ? "quiet" : "plain"}
+                    tone={st === "now" ? "watch" : st === "done" ? "good" : "plain"}
                     open={rows.isOpen(id)}
                     onToggle={() => rows.toggle(id)}
                     attrs={{ "data-job": j.id, "data-job-state": st }}
@@ -437,9 +448,7 @@ export function TodayView({
                       <CallButton name={j.name} phone={j.phone} />
                     </div>
                     <p className="text-base break-words">{j.service}</p>
-                    <p className="text-sm text-section-dark-fg/70">
-                      {j.vehicle ?? "Vehicle not given"}
-                    </p>
+                    <p className="text-sm text-app-muted">{j.vehicle ?? "Vehicle not given"}</p>
                     {onOpenJob && (
                       <button
                         type="button"
@@ -454,7 +463,7 @@ export function TodayView({
                             setJobNote({ id: j.id, text: "Couldn't open the job. Try again." });
                           }
                         }}
-                        className="mt-3 min-h-12 w-full rounded-xl border-2 border-border-dark px-4 text-base font-bold disabled:opacity-50"
+                        className="mt-3 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-bold disabled:opacity-50"
                       >
                         Open job
                       </button>
@@ -467,7 +476,7 @@ export function TodayView({
           )}
         </section>
         {waitingLink && (
-          <div data-waiting-line className="border-t border-border-dark pt-4 text-lg font-semibold">
+          <div data-waiting-line className="border-t border-app-line pt-4 text-lg font-semibold">
             {waitingLink}
           </div>
         )}

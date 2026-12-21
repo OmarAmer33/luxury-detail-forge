@@ -94,7 +94,7 @@ function CustomerPage() {
     return (
       <div className="mx-auto max-w-xl">
         <h1 className="text-3xl font-bold">Customer not found</h1>
-        <p className="mt-3 text-lg text-section-dark-fg/70">
+        <p className="mt-3 text-lg text-app-muted">
           No loaded job, request, quote or conversation matches this customer.
         </p>
       </div>

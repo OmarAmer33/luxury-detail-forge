@@ -32,7 +32,7 @@ const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
     new Date(`${date}T12:00:00Z`),
   );
 const control =
-  "min-h-12 rounded-xl border border-border-dark px-3 text-sm font-bold disabled:opacity-50 aria-pressed:border-section-dark-fg aria-pressed:bg-section-dark-fg/10";
+  "min-h-12 rounded-xl border border-app-line px-3 text-sm font-bold disabled:opacity-50 aria-pressed:border-app-text aria-pressed:bg-app-text/10";
 
 export function CalendarView({
   jobs,
@@ -149,10 +149,10 @@ export function CalendarView({
             Refresh
           </button>
         </div>
-        <p className="text-sm text-section-dark-fg/60">
+        <p className="text-sm text-app-muted">
           {fetchedAt ? `Updated ${timeOfDay(fetchedAt)}` : "Loading appointments…"} · Shop time
         </p>
-        <p className="text-sm text-section-dark-fg/80">
+        <p className="text-sm text-app-muted">
           Solid blocks are booked. Dashed requests are not booked and do not hold time here. Tap a
           day for a closer look.
         </p>
@@ -161,7 +161,7 @@ export function CalendarView({
         <p role="status">{offline ? "Offline — this week is not loaded." : "Loading this week…"}</p>
       )}
       {status === "error" && (
-        <p role="alert" className="text-red-soft">
+        <p role="alert" className="text-app-red-text">
           Couldn't load this week. Try Refresh when you're online.
         </p>
       )}
@@ -175,7 +175,7 @@ export function CalendarView({
             {days.map((day) => (
               <button
                 key={day}
-                className={`min-h-16 min-w-0 rounded-t-lg text-center text-sm font-bold ${day === today ? "bg-section-dark-fg text-section-dark" : "bg-owner-field"}`}
+                className={`min-h-16 min-w-0 rounded-t-lg text-center text-sm font-bold ${day === today ? "bg-app-text text-app-bg" : "bg-app-surface"}`}
                 aria-label={`Open ${dateLabel(day, { weekday: "long", month: "long", day: "numeric" })}`}
                 onClick={() => change(day, "day")}
               >
@@ -184,13 +184,13 @@ export function CalendarView({
                 {day === today && <span className="block text-[10px]">Today</span>}
               </button>
             ))}
-            <span className="pt-2 text-[10px] text-section-dark-fg/60" aria-hidden>
+            <span className="pt-2 text-[10px] text-app-muted" aria-hidden>
               Ask
             </span>
             {days.map((day) => (
               <div
                 key={day}
-                className="min-w-0 border-b border-border-dark pb-3 pt-2"
+                className="min-w-0 border-b border-app-line pb-3 pt-2"
                 aria-label={`Requests for ${day}`}
               >
                 {requestsForDay(requests, day).map((r) => (
@@ -198,10 +198,10 @@ export function CalendarView({
                     key={r.id}
                     data-calendar-request={r.id}
                     onClick={() => setDetail({ r, pending: true })}
-                    className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-border-dark bg-section-dark p-1 text-left text-[10px] text-section-dark-fg"
+                    className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
                     aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
                   >
-                    <span className="font-bold text-section-dark-fg/70">
+                    <span className="font-bold text-app-muted">
                       {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
                     </span>
                     <span>{timeOfDay(Date.parse(r.startTime))}</span>
@@ -209,7 +209,7 @@ export function CalendarView({
                   </button>
                 ))}
                 {requestsForDay(requests, day).length === 0 && (
-                  <span className="block text-center text-section-dark-fg/40">—</span>
+                  <span className="block text-center text-app-muted">—</span>
                 )}
               </div>
             ))}
@@ -217,7 +217,7 @@ export function CalendarView({
               {ticks.map((t) => (
                 <span
                   key={t}
-                  className="absolute -translate-y-1 text-[9px] text-section-dark-fg/60"
+                  className="absolute -translate-y-1 text-[9px] text-app-muted"
                   style={{ top: (t - axis.start) * pixels }}
                 >
                   {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
@@ -231,19 +231,19 @@ export function CalendarView({
                 <div
                   key={day}
                   data-calendar-day={day}
-                  className={`relative min-w-0 border-l border-border-dark ${day === today ? "bg-section-dark-fg/5" : "bg-owner-field/30"}`}
+                  className={`relative min-w-0 border-l border-app-line ${day === today ? "bg-app-text/5" : "bg-app-surface/30"}`}
                   style={{ height }}
                 >
                   {ticks.map((t) => (
                     <div
                       key={t}
-                      className="absolute w-full border-t border-border-dark"
+                      className="absolute w-full border-t border-app-line"
                       style={{ top: (t - axis.start) * pixels }}
                     />
                   ))}
                   {close < axis.end && (
                     <div
-                      className="absolute inset-x-0 bg-section-dark-fg/5 text-center text-[10px] text-section-dark-fg/50"
+                      className="absolute inset-x-0 bg-app-text/5 text-center text-[10px] text-app-muted"
                       style={{
                         top: (close - axis.start) * pixels,
                         height: (axis.end - close) * pixels,
@@ -260,7 +260,7 @@ export function CalendarView({
                       <button
                         key={s.job.id}
                         data-calendar-job={s.job.id}
-                        className="absolute flex flex-col items-start justify-start overflow-hidden rounded-lg border-2 border-section-dark-fg/60 bg-owner-field p-1 text-left text-section-dark-fg"
+                        className="absolute flex flex-col items-start justify-start overflow-hidden rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
                         style={{
                           top: (a - axis.start) * pixels,
                           height: (b - a) * pixels,
@@ -285,7 +285,7 @@ export function CalendarView({
                         {selectedMode === "day" && (
                           <>
                             <span className="block text-sm">{s.job.service}</span>
-                            <span className="block text-xs text-section-dark-fg/70">
+                            <span className="block text-xs text-app-muted">
                               {s.job.vehicle ?? "Vehicle not given"}
                             </span>
                           </>
@@ -294,7 +294,7 @@ export function CalendarView({
                     );
                   })}
                   {!segments.length && (
-                    <span className="absolute inset-x-0 top-8 text-center text-[10px] text-section-dark-fg/50">
+                    <span className="absolute inset-x-0 top-8 text-center text-[10px] text-app-muted">
                       No jobs
                     </span>
                   )}
@@ -303,7 +303,7 @@ export function CalendarView({
             })}
           </div>
           {selectedMode === "day" && jobs.length === 0 && (
-            <p className="text-section-dark-fg/60">No confirmed jobs in this week.</p>
+            <p className="text-app-muted">No confirmed jobs in this week.</p>
           )}
         </>
       )}
@@ -346,7 +346,7 @@ export function CalendarView({
               </BigButton>
             )}
             {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
-              <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(detail.r)}</p>
+              <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
             )}
             <BigButton
               variant="ghost"
@@ -358,10 +358,10 @@ export function CalendarView({
             >
               Reschedule appointment
             </BigButton>
-            <p className="-mt-2 text-sm text-section-dark-fg/60">{textCaption(detail.r)}</p>
+            <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
             {detail.pending && (
               <button
-                className="mt-3 min-h-14 w-full rounded-xl border-2 border-red/70 px-4 text-base font-bold text-red-soft"
+                className="mt-3 min-h-14 w-full rounded-xl border-2 border-app-red/70 px-4 text-base font-bold text-app-red-text"
                 disabled={offline}
                 onClick={() => {
                   setSheet({ r: detail.r, kind: "decline" });
