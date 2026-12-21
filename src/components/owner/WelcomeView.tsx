@@ -6,39 +6,67 @@ import { BigButton } from "./OwnerShell";
 export type SendingState = {
   /** Automatic booking texts to customers. */
   texts: boolean;
-  /** Replying to a customer text from the Inbox. */
+  /** Replying to a customer text. */
   replies: boolean;
   /** The scheduled check that sends reminders has run recently. */
   reminders: boolean;
+  /** Emailing a quote after his yes. */
+  quotes: boolean;
+  /** The test list is set: anything not on it is held back, whatever the switches say. */
+  testList: boolean;
 };
 
-export const NOTHING_ON: SendingState = { texts: false, replies: false, reminders: false };
+export const NOTHING_ON: SendingState = {
+  texts: false,
+  replies: false,
+  reminders: false,
+  quotes: false,
+  testList: false,
+};
 
 /**
  * The first-run lines. Every sentence must be true on the day he reads it, so
  * each one follows its real switch and only the state he actually has is
- * returned: he is never shown wording for a setting he doesn't have. Sending a
- * quote has no reachable path yet, so that line has a single wording.
+ * returned: he is never shown wording for a setting he doesn't have. The test
+ * list outranks every switch: while it is set nothing reaches a real customer,
+ * so no line may say that it does.
  */
 export function welcomeLines(on: SendingState): string[] {
+  const anySend = on.texts || on.replies || on.quotes;
+  const held = on.testList && anySend;
   const lines = [
-    "Website bookings land here. Tap Confirm and the job is confirmed in your CRM.",
-    "Your Wave quotes are here, and you can price up a job. Sending a quote from here isn't switched on yet.",
-    on.replies
-      ? "Customer texts show up here, and you can reply."
-      : "You can read customer texts here. Replying from here isn't switched on yet.",
+    "Four tabs. Today: what's booked. Waiting: what needs you, with a count. Money: what you collected and the quotes still out.",
+    "Ask is the quick way. Tell it in your own words: book a job, build a quote, note a call. It checks with you before anything reaches a customer.",
   ];
-  if (on.texts)
+  const quote =
+    "Quotes use your Wave price list or a figure you give. You see the whole quote first.";
+  if (!on.quotes) lines.push(`${quote} Sending a quote isn't switched on yet.`);
+  else if (held) lines.push(quote);
+  else lines.push(`${quote} It's emailed only after your yes.`);
+
+  if (held)
     lines.push(
-      `Booking texts go to customers on their own: when they book, and when you confirm or move a job${
+      "Sending is in test mode: texts and quotes go only to approved test numbers and addresses, so no real customer gets one from this app yet. Today lists anything held back.",
+    );
+  else if (on.texts)
+    lines.push(
+      `Booking texts go on their own to customers who agreed to texts: when they book, and when you confirm, move or decline a job${
         on.reminders ? ", plus a reminder the day before and that morning" : ""
-      }. They get an email from the appointments system at the same moments. Prices never go without you. Every text sent is listed under Account.`,
+      }. ${on.replies ? "You can reply to a text from Waiting." : "Replying to a text isn't switched on yet."}${on.quotes ? "" : " No price goes out."}`,
     );
   else if (on.replies)
     lines.push(
-      `No text goes to a customer unless you tap Send, and no prices go out. ${WELCOME_EMAIL_LINE} Every text sent is listed under Account.`,
+      "No text goes to a customer unless you send it, and no price goes without your yes. You can reply to a text from Waiting.",
     );
-  else lines.push(`This app sends no texts and no prices to your customers. ${WELCOME_EMAIL_LINE}`);
+  else
+    lines.push(
+      on.quotes
+        ? "This app sends no texts to your customers, and no price goes without your yes. Replying to a text isn't switched on yet."
+        : "This app sends no texts and no prices to your customers. Replying to a text isn't switched on yet.",
+    );
+  lines.push(
+    anySend ? `${WELCOME_EMAIL_LINE} Everything sent is listed under Account.` : WELCOME_EMAIL_LINE,
+  );
   return lines;
 }
 
@@ -55,14 +83,14 @@ export function WelcomeView({
 }) {
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center py-4">
-      <img src={logo} width={1920} height={539} alt="Top Elite Auto" className="h-auto w-36" />
-      <h1 className="mt-4 text-3xl font-bold">Your shop, on your phone.</h1>
-      <ul className="mt-4 space-y-3 text-lg leading-snug">
+      <img src={logo} width={1920} height={539} alt="Top Elite Auto" className="h-auto w-28" />
+      <h1 className="mt-2 text-3xl font-bold">Your shop, on your phone.</h1>
+      <ul className="mt-3 space-y-2 text-base leading-snug">
         {welcomeLines(sending).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      <BigButton className="mt-6" onClick={onDone}>
+      <BigButton className="mt-4" onClick={onDone}>
         Show me
       </BigButton>
       {extra}

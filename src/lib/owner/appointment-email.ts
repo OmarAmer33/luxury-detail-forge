@@ -12,6 +12,10 @@ export const appointmentEmailLine = (first: string, also: boolean): string =>
 export const tapSends = (first: string, texts: boolean): string =>
   texts ? `texts and emails ${first}` : `emails ${first}`;
 
-/** In the first-run screen, wherever it says what reaches a customer. */
+/**
+ * In the first-run screen. Seen on this account: the appointments system emails
+ * a customer when a website request arrives and when a job is written as
+ * confirmed (Confirm and Move). No email was seen with a reminder, so none is promised.
+ */
 export const WELCOME_EMAIL_LINE =
-  "Confirming or moving a job does send them an email from the appointments system.";
+  "The appointments system also emails customers when they book and when you confirm or move a job.";

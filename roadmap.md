@@ -138,3 +138,9 @@
 - [ ] Existing test alerts in the owner's messages came from appointment workflows. Those cannot be filtered by app code; waits on an explicitly approved workflow change, which this request forbids.
 - [x] Final offline suite, phone-width quote/link checks and four-tab checks passed; independent review clean. No live customer send, booking change or publish.
 - [ ] Whole-repository lint has existing failures in unchanged files; changed files have no lint errors. Kept outside this handover request.
+
+## Welcome screen and tint names (21 Dec, no publish)
+- [x] Welcome screen: four tabs and Ask; quote line follows its switch; the test list outranks every switch, so nothing is said to reach a customer while it is on.
+- [x] Wave: nine tint items renamed, duplicate windshield item marked "do not use" (Wave refuses to archive it). Name only.
+- [ ] Waits on the owner's side: the test list is still on live, so no customer text, reply or quote reaches a real customer, and the shop's own booking email alert is held back too.
+- [ ] Reported, not built: test quote shows on Money as an open quote; Ask's intro still describes the old abilities; "windshield standard tint" still offers the marked duplicate; smallest phones (375x667) scroll on the welcome screen.

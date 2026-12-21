@@ -18,7 +18,12 @@ export const ownerSendingState = createServerFn({ method: "GET" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const { customerTextsEnabled } = await import("@/server/messaging/texts-switch.server");
     const { repliesSendingEnabled } = await import("@/server/owner/reply-switch.server");
+    const { quoteSendingEnabled } = await import("@/server/owner/quote-switch.server");
+    const { sendListState } = await import("@/server/outbound/send-refusals.server");
     const host = new URL(getRequest().url).hostname;
+    const quotes = quoteSendingEnabled(process.env["QUOTES_SEND_ENABLED"], host);
+    // The test list holds back everything not on it, whatever the switches say.
+    const testList = sendListState().on;
     const texts = customerTextsEnabled(process.env["CUSTOMER_TEXTS_ENABLED"], host);
     const replies = repliesSendingEnabled(process.env["REPLIES_SEND_ENABLED"], host);
     let reminders = false;
@@ -31,7 +36,7 @@ export const ownerSendingState = createServerFn({ method: "GET" })
       const last = run.data?.[0]?.started_at;
       reminders = !!last && Date.now() - new Date(last).getTime() < RUN_FRESH_MS;
     }
-    return { texts, replies, reminders };
+    return { texts, replies, reminders, quotes, testList };
   });
 
 /** Set only by the explicit Show me tap, never merely by rendering orientation. */

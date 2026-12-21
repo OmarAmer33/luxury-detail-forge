@@ -46,9 +46,12 @@ async def main():
                 assert scroll == 0, scroll
                 for l in lines: print("  -", l)
                 text = " ".join(lines)
-                assert "This app sends no texts and no prices to your customers. Confirming or moving a job does send them an email from the appointments system." in text
-                assert not re.search(r"on their own|reminder|diary|you can reply|tap Send", text), text
-                assert len(lines) == 4
+                assert "Four tabs." in text and "Ask is the quick way." in text, text
+                assert "The appointments system also emails customers" in text, text
+                # Demo and localhost: every send switch is off, so nothing is promised.
+                assert "Sending a quote isn't switched on yet." in text, text
+                assert not re.search(r"on their own to|reminder|diary|Inbox|CRM|You can reply|test mode", text), text
+                assert len(lines) == 5
         assert not google, google
         print("PASS", MODE)
         await b.close()
