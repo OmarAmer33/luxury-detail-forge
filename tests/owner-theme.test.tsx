@@ -58,6 +58,18 @@ describe("two themes, both readable", () => {
         expect(ratio(t[word] ?? "", t["bg"] ?? "")).toBeGreaterThanOrEqual(3);
     });
   }
+  test("the two tints for small words are named tokens with the approved values", () => {
+    // #D22630 is 3.8:1 as small words on dark; #9A6B00 is 4.27:1 on a light card.
+    expect(theme("dark")["red-text"]).toBe("#FF6B73");
+    expect(theme("light")["gold-text"]).toBe("#8C6100");
+    for (const name of ["red-text", "gold-text"])
+      expect(css).toContain(`--color-app-${name}: var(--app-${name});`);
+    // The values live in the stylesheet's theme blocks and nowhere else.
+    const loose = [...css.matchAll(/^.*#(?:ff6b73|8c6100)\b.*$/gim)]
+      .map((m) => m[0].trim())
+      .filter((l) => !/^--app-(?:red|gold)-text:/.test(l));
+    expect(loose).toEqual([]);
+  });
   test("the light accents are the darkened ones, never the dark theme's", () => {
     const light = theme("light");
     expect(light).toMatchObject({ red: "#B3121E", gold: "#9A6B00", green: "#117A46" });
@@ -89,6 +101,17 @@ describe("no colour that only works in one theme", () => {
       readFileSync(f, "utf8")
         .split("\n")
         .filter((l) => literal.test(l) || hex.test(l))
+        .map((l) => `${f}: ${l.trim().slice(0, 90)}`),
+    );
+    expect(bad).toEqual([]);
+  });
+  test("words are never coloured with the plain red or gold: only their -text partners", () => {
+    // text-app-red is 3.8:1 on dark and text-app-gold 4.27:1 on a light card. Edges and fills may use them.
+    const wrong = /\b(?:text|placeholder|decoration)-app-(?:red|gold)(?![\w-])/;
+    const bad = files.flatMap((f) =>
+      readFileSync(f, "utf8")
+        .split("\n")
+        .filter((l) => wrong.test(l))
         .map((l) => `${f}: ${l.trim().slice(0, 90)}`),
     );
     expect(bad).toEqual([]);
@@ -147,11 +170,27 @@ describe("the row", () => {
   test("the right-hand slot holds exactly one thing, and neither line wraps", () => {
     const html = row({ title: "White Tesla" });
     const button = /<button[\s\S]*<\/button>/.exec(html)?.[0] ?? "";
-    // Two children: the two text lines, and the one figure.
+    // Three children: the two text lines, the one figure, and the arrow that says it opens.
     expect(button.match(/data-row-lead/g)?.length).toBe(1);
-    expect(button).not.toContain("<svg");
+    expect(button.match(/<svg/g)?.length).toBe(1);
     expect(button.match(/truncate/g)?.length).toBe(3);
     expect(button).toContain("min-h-14");
+  });
+  test("every row shows that it opens: a muted arrow after the figure, turned over while open", () => {
+    const arrow = (html: string) => /<svg[^>]*data-row-arrow[^>]*>/.exec(html)?.[0] ?? "";
+    const shut = arrow(row({}));
+    const opened = arrow(row({ open: true }));
+    for (const a of [shut, opened]) {
+      expect(a).toContain("text-app-muted");
+      expect(a).toContain("shrink-0");
+      expect(a).toContain('aria-hidden="true"');
+    }
+    expect(shut).not.toContain("rotate-180");
+    expect(opened).toContain("rotate-180");
+    // After the figure, never before it, and never in place of it.
+    const html = row({ lead: "$405.18" });
+    expect(html.indexOf("data-row-arrow")).toBeGreaterThan(html.indexOf("data-row-lead"));
+    expect(html).toContain("$405.18");
   });
   test("the edge says the state: gold soon, red missed or overdue, green done, none for ordinary", () => {
     expect(row({ tone: "watch" })).toContain("border-l-app-gold");

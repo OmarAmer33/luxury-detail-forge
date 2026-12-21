@@ -103,6 +103,11 @@ async def run(p, width):
         # Every row is one line of the same height; oldest wait first in each group.
         heights = await page.locator("[data-row] > button").evaluate_all("els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().height)))]")
         assert heights == [56], heights
+        # Every row shows that it opens: an arrow after the figure, inside the screen, on both lines' one row.
+        arrows = await page.locator("[data-row] > button").evaluate_all("""els => els.map(b => { const a = b.querySelector('[data-row-arrow]'), l = b.querySelector('[data-row-lead]');
+            if (!a) return 'none'; const r = a.getBoundingClientRect();
+            return r.width >= 16 && r.left >= l.getBoundingClientRect().right && r.right <= innerWidth && getComputedStyle(a).rotate === 'none' ? 'ok' : 'bad'; })""")
+        assert arrows and set(arrows) == {"ok"}, arrows
         await edge(page, "waiting closed"); await targets(page, "waiting closed")
         await page.screenshot(path=str(OUT / f"waiting-{width}.png"))
         unit = {"now": 0, "new": 0, "m": 1, "h": 60, "d": 1440}

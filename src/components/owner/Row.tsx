@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useCallback, useId, useState, type ReactNode } from "react";
 
 export type RowTone = "plain" | "watch" | "urgent" | "good" | "quiet";
@@ -61,7 +62,9 @@ export function RowList({ children, label }: { children: ReactNode; label?: stri
  * One item on Today, Waiting and Money. Two short lines that never wrap: the
  * thing he is about to act on (a car on Today and Money, a person on Waiting)
  * over a small line of who, what and the state. On the right, exactly one
- * thing: a time, an age or a price. A coloured edge says the state at a glance.
+ * thing: a time, an age or a price, and after it the arrow that says the row
+ * opens (it turns over while the row is open; it is the sign, not content, so it
+ * does not count as a second thing). A coloured edge says the state at a glance.
  * Tapping it opens the detail and the actions underneath, in place, so the row
  * itself and everything above it stay where they were.
  */
@@ -113,7 +116,7 @@ export function ExpandRow({
         aria-expanded={open}
         aria-controls={panel}
         onClick={onToggle}
-        className={`grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-l-3 py-2 pl-3 text-left ${EDGE[tone]}`}
+        className={`grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-l-3 py-2 pl-3 text-left ${EDGE[tone]}`}
       >
         <span className="min-w-0">
           <span data-row-title className="block truncate font-lead text-base leading-5 font-bold">
@@ -133,6 +136,11 @@ export function ExpandRow({
         >
           {lead}
         </span>
+        <ChevronDown
+          data-row-arrow
+          aria-hidden
+          className={`h-5 w-5 shrink-0 text-app-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+        />
       </button>
       {open && (
         <div id={panel} data-row-detail className="min-w-0 pt-1 pb-5 pl-[15px]">
