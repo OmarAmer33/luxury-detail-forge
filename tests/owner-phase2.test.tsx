@@ -250,3 +250,52 @@ test("manifest is linked only from shop-app pages", () => {
       expect({ n, ok: /^app[._]/.test(n) || n === "app.tsx" }).toEqual({ n, ok: true });
   }
 });
+
+test("install words follow what the browser reports, never an assumed phone", async () => {
+  const { installKind, INSTALL_WORDS } = await import("../src/lib/owner/standalone");
+  const d = (userAgent: string, more: Partial<DeviceInfo> = {}): DeviceInfo => ({
+    userAgent,
+    maxTouchPoints: 5,
+    displayStandalone: false,
+    navigatorStandalone: undefined,
+    ...more,
+  });
+  const iphone =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+  const android =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
+  expect(installKind(d(iphone))).toBe("ios-safari");
+  expect(installKind(d(android))).toBe("android");
+  expect(installKind(d(iphone.replace("Version/17.5", "CriOS/126.0")))).toBe("ios-other");
+  expect(
+    installKind(
+      d("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36", {
+        maxTouchPoints: 0,
+      }),
+    ),
+  ).toBe("desktop");
+  // Nothing recognised: words that work on either phone, not a guess.
+  expect(installKind(d("SomethingNew/1.0"))).toBe("unknown");
+  expect(INSTALL_WORDS.unknown.first + INSTALL_WORDS.unknown.then).toMatch(
+    /Share.*menu.*Install app/s,
+  );
+  // Already on the home screen, by either sign: no words at all.
+  expect(installKind(d(iphone, { navigatorStandalone: true }))).toBe("installed");
+  expect(installKind(d(android, { displayStandalone: true }))).toBe("installed");
+  expect(INSTALL_WORDS.android.then).not.toMatch(/Safari|iPhone/);
+  expect(INSTALL_WORDS["ios-safari"].first + INSTALL_WORDS["ios-safari"].then).not.toMatch(
+    /Android|Chrome/,
+  );
+});
+
+test("the sign-in screen shows the install note above the email box, and never once installed", () => {
+  const src = readFileSync("src/routes/app_.login.tsx", "utf8");
+  expect(src).toContain('{device && device !== "installed" && <InstallFirst kind={device} />}');
+  expect(src.indexOf("<InstallFirst")).toBeLessThan(src.indexOf('id="owner-email"'));
+});
+
+test("no calendar type is under 10px, and the unbooked label is a full line", () => {
+  const src = readFileSync("src/components/owner/CalendarView.tsx", "utf8");
+  expect(src).not.toMatch(/text-\[[0-9]px\]/);
+  expect(src).toMatch(/data-calendar-unbooked\s+className="col-span-full pt-2 text-xs/);
+});

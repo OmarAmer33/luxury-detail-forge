@@ -1,7 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { InstallGuide } from "@/components/owner/InstallGuide";
-import { IOS_WALKTHROUGH_SEEN_KEY, isStandalone, readDevice } from "@/lib/owner/standalone";
+import {
+  IOS_WALKTHROUGH_SEEN_KEY,
+  installKind,
+  readDevice,
+  type InstallKind,
+} from "@/lib/owner/standalone";
 
 export const Route = createFileRoute("/app/install")({
   component: InstallPage,
@@ -9,14 +14,15 @@ export const Route = createFileRoute("/app/install")({
 
 function InstallPage() {
   const navigate = useNavigate();
-  const [installed, setInstalled] = useState<boolean | null>(null);
+  const [kind, setKind] = useState<InstallKind | null>(null);
   useEffect(() => {
-    setInstalled(isStandalone(readDevice()));
+    setKind(installKind(readDevice()));
   }, []);
-  if (installed === null) return null;
+  if (kind === null) return null;
   return (
     <InstallGuide
-      installed={installed}
+      installed={kind === "installed"}
+      {...(kind === "installed" ? {} : { kind })}
       onDone={() => {
         localStorage.setItem(IOS_WALKTHROUGH_SEEN_KEY, "1");
         navigate({ to: "/app" });

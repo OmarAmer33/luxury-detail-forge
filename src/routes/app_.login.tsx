@@ -6,6 +6,8 @@ import { ownerRequestLink } from "@/lib/owner/auth.functions";
 import { BigButton, OwnerFrame } from "@/components/owner/OwnerShell";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
 import logo from "@/assets/logo-dark.png";
+import { InstallFirst } from "@/components/owner/InstallFirst";
+import { installKind, readDevice, type InstallKind } from "@/lib/owner/standalone";
 
 export const Route = createFileRoute("/app_/login")({
   ssr: false,
@@ -30,8 +32,11 @@ function LoginPage() {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
+  // Read from the browser once it is there. Until then nothing is shown: no guess.
+  const [device, setDevice] = useState<InstallKind | null>(null);
   useEffect(() => {
     setEmail(localStorage.getItem(OWNER_EMAIL_KEY) ?? "");
+    setDevice(installKind(readDevice()));
   }, []);
 
   async function sendEmail(e: React.FormEvent) {
@@ -86,6 +91,7 @@ function LoginPage() {
         <section className="flex flex-col gap-4 pb-[6vh]">
           {!sentTo ? (
             <form onSubmit={sendEmail} className="flex flex-col gap-4">
+              {device && device !== "installed" && <InstallFirst kind={device} />}
               <label htmlFor="owner-email" className="text-base font-semibold">
                 Your email
               </label>
@@ -93,7 +99,8 @@ function LoginPage() {
                 id="owner-email"
                 type="email"
                 required
-                autoFocus
+                // Only once installed: a keyboard that jumps up would cover the note above.
+                autoFocus={device === "installed"}
                 inputMode="email"
                 autoComplete="email"
                 autoCapitalize="off"

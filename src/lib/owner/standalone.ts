@@ -43,3 +43,50 @@ export function readDevice(): DeviceInfo {
 
 export const IOS_WALKTHROUGH_SEEN_KEY = "owner-ios-walkthrough-seen";
 export const INSTALL_PROMPT_DISMISSED_KEY = "owner-install-prompt-dismissed";
+
+/**
+ * Which install words fit this browser. Decided from what the browser reports and
+ * never assumed: anything not recognised is "unknown" and gets words that work
+ * on either kind of phone.
+ */
+export type InstallKind =
+  | "installed"
+  | "ios-safari"
+  | "ios-other"
+  | "android"
+  | "desktop"
+  | "unknown";
+
+export function installKind(d: DeviceInfo): InstallKind {
+  if (isStandalone(d)) return "installed";
+  if (isIos(d)) return isIosSafari(d) ? "ios-safari" : "ios-other";
+  if (/Android/i.test(d.userAgent)) return "android";
+  if (/Windows NT|Macintosh|CrOS|X11|Linux x86_64/i.test(d.userAgent)) return "desktop";
+  return "unknown";
+}
+
+export type InstallWords = { first: string; then: string };
+
+/** The two steps for each browser, in the names its own menus use. */
+export const INSTALL_WORDS: Record<Exclude<InstallKind, "installed">, InstallWords> = {
+  "ios-safari": {
+    first: "Tap the Share button: the square with an arrow pointing up.",
+    then: "Tap “Add to Home Screen”, then Add. Scroll the list if you don't see it.",
+  },
+  "ios-other": {
+    first: "Open this page in Safari. Other browsers here can't always add it.",
+    then: "In Safari tap the Share button, then “Add to Home Screen”.",
+  },
+  android: {
+    first: "Tap the browser's menu: three dots or three lines, top or bottom corner.",
+    then: "Tap “Install app” or “Add to home screen”.",
+  },
+  desktop: {
+    first: "This is made for your phone. Open topeliteauto.com/app in your phone's browser.",
+    then: "Add it to the home screen there. You can still sign in on this computer.",
+  },
+  unknown: {
+    first: "Open your browser's Share button or its menu.",
+    then: "Tap “Add to Home Screen” or “Install app”.",
+  },
+};

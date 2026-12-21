@@ -152,8 +152,9 @@ export function CalendarView({
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, showsToday, selectedDay, selectedMode]);
+  const anyUnbooked = days.some((d) => requestsForDay(requests ?? [], d).length > 0);
   const label = calendarHeading(selectedDay, selectedMode, today);
-  const columns = { gridTemplateColumns: `28px repeat(${days.length}, minmax(0,1fr))` };
+  const columns = { gridTemplateColumns: `34px repeat(${days.length}, minmax(0,1fr))` };
   const ticks = Array.from(
     { length: Math.floor((axis.end - axis.start) / 60) + 1 },
     (_, i) => axis.start + i * 60,
@@ -266,42 +267,46 @@ export function CalendarView({
               )}
             </div>
             <div className="grid gap-px" style={columns}>
-              <span className="pt-2 text-[9px] leading-tight text-app-muted" aria-hidden>
-                Not
-                <br />
-                booked
-              </span>
-              {days.map((day) => (
-                <div
-                  key={day}
-                  className="min-w-0 border-b border-app-line pb-3 pt-2"
-                  aria-label={`Requests for ${day}`}
-                >
-                  {requestsForDay(requests, day).map((r) => (
-                    <button
-                      key={r.id}
-                      data-calendar-request={r.id}
-                      onClick={() => setDetail({ r, pending: true })}
-                      className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
-                      aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
-                    >
-                      <span className="font-bold text-app-muted">
-                        {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
-                      </span>
-                      <span>{timeOfDay(Date.parse(r.startTime))}</span>
-                      <span className="w-full truncate">{r.name.split(" ")[0]}</span>
-                    </button>
-                  ))}
-                  {requestsForDay(requests, day).length === 0 && (
-                    <span className="block text-center text-app-muted">—</span>
-                  )}
-                </div>
-              ))}
+              {/* Its own line across the top: the gutter is too narrow for words he can read. */}
+              <p
+                data-calendar-unbooked
+                className="col-span-full pt-2 text-xs font-semibold text-app-muted"
+              >
+                Not booked{anyUnbooked ? "" : `: none this ${unit}`}
+              </p>
+              {anyUnbooked && <span aria-hidden />}
+              {anyUnbooked &&
+                days.map((day) => (
+                  <div
+                    key={day}
+                    className="min-w-0 border-b border-app-line pb-3 pt-1"
+                    aria-label={`Requests for ${day}`}
+                  >
+                    {requestsForDay(requests, day).map((r) => (
+                      <button
+                        key={r.id}
+                        data-calendar-request={r.id}
+                        onClick={() => setDetail({ r, pending: true })}
+                        className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
+                        aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
+                      >
+                        <span className="font-bold text-app-muted">
+                          {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
+                        </span>
+                        <span>{timeOfDay(Date.parse(r.startTime))}</span>
+                        <span className="w-full truncate">{r.name.split(" ")[0]}</span>
+                      </button>
+                    ))}
+                    {requestsForDay(requests, day).length === 0 && (
+                      <span className="block text-center text-app-muted">—</span>
+                    )}
+                  </div>
+                ))}
               <div className="relative" style={{ height }} aria-hidden>
                 {ticks.map((t) => (
                   <span
                     key={t}
-                    className="absolute -translate-y-1 text-[9px] text-app-muted"
+                    className="absolute -translate-y-1.5 text-[11px] text-app-muted"
                     style={{ top: (t - axis.start) * pixels }}
                   >
                     {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
@@ -365,7 +370,7 @@ export function CalendarView({
                               {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
                             </span>
                             <span
-                              className={`block ${selectedMode === "week" ? "text-[9px]" : "text-sm"}`}
+                              className={`block ${selectedMode === "week" ? "text-[10px]" : "text-sm"}`}
                             >
                               {selectedMode === "week"
                                 ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")

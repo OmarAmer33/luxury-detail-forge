@@ -1,7 +1,18 @@
 import { AddSquareIcon, ShareIcon } from "./ShareIcon";
 import { BigButton } from "./OwnerShell";
+import { Menu } from "lucide-react";
+import { INSTALL_WORDS, type InstallKind } from "@/lib/owner/standalone";
 
-export function InstallGuide({ installed, onDone }: { installed: boolean; onDone: () => void }) {
+export function InstallGuide({
+  installed,
+  kind = "unknown",
+  onDone,
+}: {
+  installed: boolean;
+  /** Which browser this is; left out, the words that work on either kind of phone. */
+  kind?: Exclude<InstallKind, "installed">;
+  onDone: () => void;
+}) {
   if (installed)
     return (
       <div className="mx-auto flex max-w-md flex-col gap-4 py-6">
@@ -14,14 +25,23 @@ export function InstallGuide({ installed, onDone }: { installed: boolean; onDone
     );
   const steps = [
     {
-      icon: <ShareIcon />,
-      title: "Tap the Share button",
-      body: "It's at the bottom of the screen in Safari: a square with an arrow pointing up.",
+      icon: kind === "ios-safari" ? <ShareIcon /> : <Menu className="h-6 w-6" aria-hidden />,
+      title:
+        kind === "ios-safari"
+          ? "Tap the Share button"
+          : kind === "android"
+            ? "Open the browser's menu"
+            : kind === "ios-other"
+              ? "Open this page in Safari"
+              : kind === "desktop"
+                ? "Open it on your phone"
+                : "Open Share or the menu",
+      body: INSTALL_WORDS[kind].first,
     },
     {
       icon: <AddSquareIcon />,
-      title: "Tap “Add to Home Screen”",
-      body: "Scroll down the list if you don't see it straight away, then tap Add.",
+      title: kind === "android" ? "Install or add it" : "Add it to the home screen",
+      body: INSTALL_WORDS[kind].then,
     },
     {
       icon: (
