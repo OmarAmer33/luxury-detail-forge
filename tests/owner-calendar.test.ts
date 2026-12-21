@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   calendarAxis,
   calendarDay,
+  calendarHeading,
   calendarMissingItems,
   jumpToNowLabel,
   requestsForDay,
@@ -173,4 +174,31 @@ test("the calendar offers Day before Week and never draws the jump button uncond
   expect(week).toBeGreaterThan(day);
   expect(src).toContain("{jump && (");
   expect(src).not.toContain('? "This week" : "Today"');
+});
+
+test("the date line is short enough to lead: year only when it is not this year, month once inside one month", () => {
+  const today = "2026-12-21";
+  expect(calendarHeading("2026-12-21", "day", today)).toBe("Mon, Dec 21");
+  expect(calendarHeading("2027-01-04", "day", today)).toBe("Mon, Jan 4, 2027");
+  expect(calendarHeading("2026-12-23", "week", today)).toBe("Dec 21 – 27");
+  expect(calendarHeading("2026-11-30", "week", today)).toBe("Nov 30 – Dec 6");
+  expect(calendarHeading("2026-12-30", "week", today)).toBe("Dec 28 – Jan 3, 2027");
+});
+
+test("nothing above the grid says a thing twice, and the day names stay in sight", () => {
+  const src = readFileSync(
+    new URL("../src/components/owner/CalendarView.tsx", import.meta.url),
+    "utf8",
+  );
+  // The page title and the switch already say Calendar; the strip already says when it loaded.
+  expect(src).not.toMatch(/<h1[^>]*>\s*Calendar/);
+  expect(src).not.toContain("Updated ${");
+  // Pulling down refreshes; there is no button for it and nothing greyed out.
+  expect(src).toContain("<PullToRefresh");
+  expect(src).not.toMatch(/>\s*Refresh\s*</);
+  expect(src).not.toContain("disabled:opacity");
+  // The day names are held while the hours scroll.
+  expect(src).toMatch(/data-calendar-days\s+className="sticky -top-4/);
+  // What the blocks mean sits above the grid only until he says he has it.
+  expect(src).toContain("{!keySeen && (");
 });

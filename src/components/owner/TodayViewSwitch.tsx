@@ -1,11 +1,6 @@
 import { CalendarDays, List } from "lucide-react";
 
-/**
- * A view switch inside Today, not a second primary navigation system. It is
- * drawn in the frame's pinned band (AppChrome `pinned`), never inside the part
- * that scrolls: a control that scrolls with the page can come to rest half
- * under the strip above it.
- */
+/** A view switch inside Today, not a second primary navigation system. */
 export function TodayViewSwitch({
   calendar,
   onChange,
@@ -17,7 +12,7 @@ export function TodayViewSwitch({
     <div
       role="group"
       aria-label="Today view"
-      className="mx-auto grid max-w-xl grid-cols-2 rounded-xl border-2 border-app-line bg-app-surface p-1"
+      className="mx-auto mb-5 grid max-w-xl grid-cols-2 rounded-xl border-2 border-app-line bg-app-surface p-1"
     >
       <button
         type="button"

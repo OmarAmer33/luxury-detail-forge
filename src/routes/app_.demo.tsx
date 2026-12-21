@@ -309,28 +309,10 @@ function DemoPage() {
     if (window.history.length > 1) window.history.back();
     else onScreen("today");
   };
-  // Held in the frame, as in the real app, so it never scrolls with the list or the calendar.
-  const viewSwitch = (
-    <TodayViewSwitch
-      calendar={view === "calendar"}
-      onChange={(nextCalendar) =>
-        navigate({
-          replace: true,
-          resetScroll: false,
-          search: (p) => ({ ...p, view: nextCalendar ? "calendar" : undefined }),
-        })
-      }
-    />
-  );
   return (
     // Invented: two requests already tapped into, the rest never opened.
     <StaticAttentionProvider opened={[itemKey.request("demo-2"), itemKey.request("demo-5")]}>
-      <AppChrome
-        demo={{ screen, onScreen }}
-        lastFetched={checkedAt}
-        waiting={waitingTotal}
-        pinned={screen === "today" ? viewSwitch : undefined}
-      >
+      <AppChrome demo={{ screen, onScreen }} lastFetched={checkedAt} waiting={waitingTotal}>
         {screen === "welcome" ? (
           <WelcomeView sending={NOTHING_ON} onDone={() => onScreen("today")} />
         ) : screen === "install" ? (
@@ -493,6 +475,16 @@ function DemoPage() {
           </div>
         ) : (
           <>
+            <TodayViewSwitch
+              calendar={view === "calendar"}
+              onChange={(nextCalendar) =>
+                navigate({
+                  replace: true,
+                  resetScroll: false,
+                  search: (p) => ({ ...p, view: nextCalendar ? "calendar" : undefined }),
+                })
+              }
+            />
             {view === "calendar" ? (
               <CalendarView
                 jobs={empty ? [] : calendarJobs}

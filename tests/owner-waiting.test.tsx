@@ -92,7 +92,7 @@ describe("four tabs", () => {
       expect(ownerTabForPath("", screen)).toBe(tab);
     const demo = readFileSync("src/routes/app_.demo.tsx", "utf8");
     // The demo's Ask says what it is; it holds no way to type or send.
-    const ask = demo.slice(demo.indexOf('screen === "ask"'), demo.indexOf("<CalendarView"));
+    const ask = demo.slice(demo.indexOf('screen === "ask"'), demo.indexOf("<TodayViewSwitch"));
     expect(ask).toContain("isn't part");
     expect(ask).not.toMatch(/<(input|textarea|form|AssistantView)/);
   });

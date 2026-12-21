@@ -2,18 +2,20 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OwnerRequest } from "@/lib/owner/types";
 import {
+  CALENDAR_KEY_SEEN,
   CALENDAR_MODE_KEY,
   calendarAxis,
   calendarDay,
+  calendarHeading,
   jumpToNowLabel,
   requestsForDay,
   segmentDisplayEnd,
   segmentsForDay,
   workingDays,
-  workingMonday,
   type CalendarMode,
 } from "@/lib/owner/calendar";
 import { addDays, closingMinutes, formatMinutes, nyWall, timeOfDay } from "@/lib/owner/time";
+import { PullToRefresh } from "./PullToRefresh";
 import { slotState } from "@/lib/owner/urgency";
 import { BottomSheet, BigButton } from "./OwnerShell";
 import {
@@ -33,7 +35,10 @@ const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
     new Date(`${date}T12:00:00Z`),
   );
 const control =
-  "min-h-12 rounded-xl border border-app-line px-3 text-sm font-bold disabled:opacity-50 aria-pressed:border-app-text aria-pressed:bg-app-text/10";
+  "min-h-12 rounded-xl border border-app-line px-3 text-sm font-bold aria-pressed:border-app-text aria-pressed:bg-app-text/10";
+/** What the blocks mean: above the grid until he says he has it, and always under it. */
+const KEY_TEXT =
+  "Solid blocks are booked. Dashed ones are requests: not booked, and not holding time. Times are shop time. Tap a day for a closer look.";
 
 export function CalendarView({
   jobs,
@@ -60,7 +65,7 @@ export function CalendarView({
   offline: boolean;
   actions: RequestActions;
   onChange: (date: string, mode: CalendarMode) => void;
-  onRefresh: () => void;
+  onRefresh: () => Promise<unknown> | void;
 }) {
   const selectedMode = mode ?? "week";
   const [clock, setClock] = useState(now);
@@ -70,6 +75,23 @@ export function CalendarView({
     return () => clearInterval(timer);
   }, []);
   const selectedDay = calendarDay(date);
+  // Hidden until the device says he has not seen it, so a daily user never gets a flash of it.
+  const [keySeen, setKeySeen] = useState(true);
+  useEffect(() => {
+    try {
+      setKeySeen(localStorage.getItem(CALENDAR_KEY_SEEN) === "1");
+    } catch {
+      setKeySeen(false);
+    }
+  }, []);
+  const gotKey = () => {
+    setKeySeen(true);
+    try {
+      localStorage.setItem(CALENDAR_KEY_SEEN, "1");
+    } catch {
+      /* shown again next time */
+    }
+  };
   const [detail, setDetail] = useState<{ r: OwnerRequest; pending: boolean } | null>(null);
   const [sheet, setSheet] = useState<{ r: OwnerRequest; kind: SheetKind } | null>(null);
   const undo = useUndoableDecline(actions);
@@ -91,308 +113,331 @@ export function CalendarView({
     onChange(calendarDay(day), next);
   };
   const days = selectedMode === "week" ? workingDays(date) : [selectedDay];
-  const monday = workingMonday(date),
-    sunday = addDays(monday, 6);
   const today = nyWall(clock).date;
   const jump = jumpToNowLabel(selectedDay, selectedMode, today);
   const axis = calendarAxis(jobs ?? [], days);
   const pixels = 96 / 60; // 30-minute jobs remain 48px; every duration has the same scale.
   const height = (axis.end - axis.start) * pixels;
-  const label =
-    selectedMode === "day"
-      ? dateLabel(selectedDay, { weekday: "long", month: "short", day: "numeric", year: "numeric" })
-      : `${dateLabel(monday, { month: "short", day: "numeric" })} – ${dateLabel(sunday, { month: "short", day: "numeric", year: "numeric" })}`;
+  const label = calendarHeading(selectedDay, selectedMode, today);
+  const columns = { gridTemplateColumns: `28px repeat(${days.length}, minmax(0,1fr))` };
   const ticks = Array.from(
     { length: Math.floor((axis.end - axis.start) / 60) + 1 },
     (_, i) => axis.start + i * 60,
   );
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold">Calendar</h1>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <button
-            className={control}
-            aria-label="Previous week"
-            onClick={() => change(addDays(date, -7), selectedMode)}
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <h2 aria-live="polite" className="text-center text-base font-bold">
-            {label}
-          </h2>
-          <button
-            className={control}
-            aria-label="Next week"
-            onClick={() => change(addDays(date, 7), selectedMode)}
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className={control}
-            aria-pressed={selectedMode === "day"}
-            onClick={() => change(selectedDay, "day")}
-          >
-            Day
-          </button>
-          <button
-            className={control}
-            aria-pressed={selectedMode === "week"}
-            onClick={() => change(date, "week")}
-          >
-            Week
-          </button>
-          <button className={control} disabled={offline} onClick={onRefresh}>
-            Refresh
-          </button>
-          {/* Only while it would move him. Last in the row, so nothing shifts when it comes and goes. */}
-          {jump && (
+    <PullToRefresh fetchedAt={fetchedAt} onRefresh={() => (offline ? undefined : onRefresh())}>
+      <div className="mx-auto flex max-w-4xl flex-col gap-3">
+        <header className="flex flex-col gap-2">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
             <button
-              data-calendar-jump
-              className={`${control} ml-auto`}
-              onClick={() => change(today, selectedMode)}
+              className={control}
+              aria-label="Previous week"
+              onClick={() => change(addDays(date, -7), selectedMode)}
             >
-              {jump}
+              <ChevronLeft className="h-5 w-5" />
             </button>
-          )}
-        </div>
-        <p className="text-sm text-app-muted">
-          {fetchedAt ? `Updated ${timeOfDay(fetchedAt)}` : "Loading appointments…"} · Shop time
-        </p>
-        <p className="text-sm text-app-muted">
-          Solid blocks are booked. Dashed requests are not booked and do not hold time here. Tap a
-          day for a closer look.
-        </p>
-      </header>
-      {status === "pending" && (
-        <p role="status">{offline ? "Offline — this week is not loaded." : "Loading this week…"}</p>
-      )}
-      {status === "error" && (
-        <p role="alert" className="text-app-red-text">
-          Couldn't load this week. Try Refresh when you're online.
-        </p>
-      )}
-      {status === "success" && jobs && requests && (
-        <>
-          <div
-            className="grid gap-px"
-            style={{ gridTemplateColumns: `28px repeat(${days.length}, minmax(0,1fr))` }}
-          >
-            <div />
-            {days.map((day) => (
+            <h1
+              data-calendar-heading
+              aria-live="polite"
+              className={`truncate text-center font-lead leading-none font-extrabold ${label.length > 13 ? "text-xl" : "text-[26px]"}`}
+            >
+              {label}
+            </h1>
+            <button
+              className={control}
+              aria-label="Next week"
+              onClick={() => change(addDays(date, 7), selectedMode)}
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className={control}
+              aria-pressed={selectedMode === "day"}
+              onClick={() => change(selectedDay, "day")}
+            >
+              Day
+            </button>
+            <button
+              className={control}
+              aria-pressed={selectedMode === "week"}
+              onClick={() => change(date, "week")}
+            >
+              Week
+            </button>
+            {/* Only while it would move him. Last in the row, so nothing shifts when it comes and goes. */}
+            {jump && (
               <button
-                key={day}
-                className={`min-h-16 min-w-0 rounded-t-lg text-center text-sm font-bold ${day === today ? "bg-app-text text-app-bg" : "bg-app-surface"}`}
-                aria-label={`Open ${dateLabel(day, { weekday: "long", month: "long", day: "numeric" })}`}
-                onClick={() => change(day, "day")}
+                data-calendar-jump
+                className={`${control} ml-auto`}
+                onClick={() => change(today, selectedMode)}
               >
-                <span className="block">{dateLabel(day, { weekday: "short" })}</span>
-                <span className="block">{dateLabel(day, { day: "numeric" })}</span>
-                {day === today && <span className="block text-[10px]">Today</span>}
+                {jump}
               </button>
-            ))}
-            <span className="pt-2 text-[10px] text-app-muted" aria-hidden>
-              Ask
-            </span>
-            {days.map((day) => (
-              <div
-                key={day}
-                className="min-w-0 border-b border-app-line pb-3 pt-2"
-                aria-label={`Requests for ${day}`}
-              >
-                {requestsForDay(requests, day).map((r) => (
+            )}
+          </div>
+        </header>
+        {!keySeen && (
+          <div
+            data-calendar-key
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-app-line bg-app-surface p-3"
+          >
+            <p className="text-sm text-app-muted">{KEY_TEXT}</p>
+            <button className={`${control} shrink-0`} onClick={gotKey}>
+              Got it
+            </button>
+          </div>
+        )}
+        {status === "pending" && (
+          <p role="status">
+            {offline ? "Offline — this week is not loaded." : "Loading this week…"}
+          </p>
+        )}
+        {status === "error" && (
+          <p role="alert" className="text-app-red-text">
+            Couldn't load this week. Pull down to try again.
+          </p>
+        )}
+        {status === "success" && jobs && requests && (
+          <div>
+            {/* Held at the top while the hours scroll under it: seven unnamed columns mean nothing. -top-4 cancels the scroller's own top padding so nothing shows above it. */}
+            <div
+              data-calendar-days
+              className="sticky -top-4 z-10 grid gap-px bg-app-bg"
+              style={columns}
+            >
+              <div />
+              {days.map((day) =>
+                selectedMode === "week" ? (
                   <button
-                    key={r.id}
-                    data-calendar-request={r.id}
-                    onClick={() => setDetail({ r, pending: true })}
-                    className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
-                    aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
+                    key={day}
+                    className={`min-h-11 min-w-0 rounded-t-lg text-center text-sm leading-tight font-bold ${day === today ? "bg-app-text text-app-bg" : "bg-app-surface"}`}
+                    aria-label={`Open ${dateLabel(day, { weekday: "long", month: "long", day: "numeric" })}${day === today ? ", today" : ""}`}
+                    onClick={() => change(day, "day")}
                   >
-                    <span className="font-bold text-app-muted">
-                      {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
-                    </span>
-                    <span>{timeOfDay(Date.parse(r.startTime))}</span>
-                    <span className="w-full truncate">{r.name.split(" ")[0]}</span>
+                    <span className="block">{dateLabel(day, { weekday: "short" })}</span>
+                    <span className="block">{dateLabel(day, { day: "numeric" })}</span>
                   </button>
-                ))}
-                {requestsForDay(requests, day).length === 0 && (
-                  <span className="block text-center text-app-muted">—</span>
-                )}
-              </div>
-            ))}
-            <div className="relative" style={{ height }} aria-hidden>
-              {ticks.map((t) => (
-                <span
-                  key={t}
-                  className="absolute -translate-y-1 text-[9px] text-app-muted"
-                  style={{ top: (t - axis.start) * pixels }}
-                >
-                  {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
-                </span>
-              ))}
+                ) : (
+                  // Already the open day: a name to keep in sight, not a button that would do nothing.
+                  <p
+                    key={day}
+                    className={`flex min-h-8 min-w-0 items-center justify-center rounded-t-lg text-sm font-bold ${day === today ? "bg-app-text text-app-bg" : "bg-app-surface"}`}
+                  >
+                    {dateLabel(day, { weekday: "short", day: "numeric" })}
+                    {day === today ? " · Today" : ""}
+                  </p>
+                ),
+              )}
             </div>
-            {days.map((day) => {
-              const segments = segmentsForDay(jobs, day);
-              const close = closingMinutes(day) ?? 1440;
-              return (
+            <div className="grid gap-px" style={columns}>
+              <span className="pt-2 text-[10px] text-app-muted" aria-hidden>
+                Ask
+              </span>
+              {days.map((day) => (
                 <div
                   key={day}
-                  data-calendar-day={day}
-                  className={`relative min-w-0 border-l border-app-line ${day === today ? "bg-app-text/5" : "bg-app-surface/30"}`}
-                  style={{ height }}
+                  className="min-w-0 border-b border-app-line pb-3 pt-2"
+                  aria-label={`Requests for ${day}`}
                 >
-                  {ticks.map((t) => (
-                    <div
-                      key={t}
-                      className="absolute w-full border-t border-app-line"
-                      style={{ top: (t - axis.start) * pixels }}
-                    />
-                  ))}
-                  {close < axis.end && (
-                    <div
-                      className="absolute inset-x-0 bg-app-text/5 text-center text-[10px] text-app-muted"
-                      style={{
-                        top: (close - axis.start) * pixels,
-                        height: (axis.end - close) * pixels,
-                      }}
+                  {requestsForDay(requests, day).map((r) => (
+                    <button
+                      key={r.id}
+                      data-calendar-request={r.id}
+                      onClick={() => setDetail({ r, pending: true })}
+                      className="mb-1 flex min-h-12 w-full min-w-0 flex-col rounded-lg border-2 border-dashed border-app-line bg-app-bg p-1 text-left text-[10px] text-app-text"
+                      aria-label={`${slotState(r.startTime, clock) === "past" ? "Missed request" : "Not booked"}: ${r.name}, ${fmtSlot(r.startTime)}, ${r.service}`}
                     >
-                      Closed
-                    </div>
-                  )}
-                  {segments.map((s) => {
-                    const a = Math.max(axis.start, s.start),
-                      b = Math.min(axis.end, segmentDisplayEnd(day, s));
-                    if (b <= a) return null;
-                    return (
-                      <button
-                        key={s.job.id}
-                        data-calendar-job={s.job.id}
-                        className="absolute flex flex-col items-start justify-start overflow-hidden rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
-                        style={{
-                          top: (a - axis.start) * pixels,
-                          height: (b - a) * pixels,
-                          left: `${(s.lane * 100) / s.lanes}%`,
-                          width: `${100 / s.lanes}%`,
-                        }}
-                        aria-label={`Booked: ${s.job.name}, ${s.job.vehicle ?? "Vehicle not given"}, ${s.job.service}, ${fmtSlot(s.job.startTime)} to ${fmtSlot(s.job.endTime)}`}
-                        onClick={() => setDetail({ r: s.job, pending: false })}
-                      >
-                        <span
-                          className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
-                        >
-                          {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
-                        </span>
-                        <span
-                          className={`block ${selectedMode === "week" ? "text-[9px]" : "text-sm"}`}
-                        >
-                          {selectedMode === "week"
-                            ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
-                            : `${formatMinutes(a)} – ${formatMinutes(b)}`}
-                        </span>
-                        {selectedMode === "day" && (
-                          <>
-                            <span className="block text-sm">{s.job.service}</span>
-                            <span className="block text-xs text-app-muted">
-                              {s.job.vehicle ?? "Vehicle not given"}
-                            </span>
-                          </>
-                        )}
-                      </button>
-                    );
-                  })}
-                  {!segments.length && (
-                    <span className="absolute inset-x-0 top-8 text-center text-[10px] text-app-muted">
-                      No jobs
-                    </span>
+                      <span className="font-bold text-app-muted">
+                        {slotState(r.startTime, clock) === "past" ? "Missed" : "Asked"}
+                      </span>
+                      <span>{timeOfDay(Date.parse(r.startTime))}</span>
+                      <span className="w-full truncate">{r.name.split(" ")[0]}</span>
+                    </button>
+                  ))}
+                  {requestsForDay(requests, day).length === 0 && (
+                    <span className="block text-center text-app-muted">—</span>
                   )}
                 </div>
-              );
-            })}
-          </div>
-          {selectedMode === "day" && jobs.length === 0 && (
-            <p className="text-app-muted">No confirmed jobs in this week.</p>
-          )}
-        </>
-      )}
-      {detail && (
-        <BottomSheet open title={detail.r.name} onClose={() => setDetail(null)}>
-          <CustomerName
-            customer={customerRef(detail.r)}
-            {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
-            disabled={offline}
-            className="mb-3 text-xl"
-          />
-          <p className="mb-2 text-lg font-bold">
-            {detail.pending
-              ? slotState(detail.r.startTime, clock) === "past"
-                ? "Missed request — not booked"
-                : "Request — not booked"
-              : "Confirmed job"}
-          </p>
-          <p className="mb-2">
-            {detail.r.service} · {detail.r.vehicle ?? "Vehicle not given"}
-          </p>
-          <p className="mb-4">
-            {fmtSlot(detail.r.startTime)}
-            {!detail.pending && ` to ${fmtSlot(detail.r.endTime)}`}
-          </p>
-          <div className="mb-4 flex items-center gap-3">
-            <CallButton name={detail.r.name} phone={detail.r.phone} />
-            {detail.r.phone && <span className="font-semibold">Call {detail.r.name}</span>}
-          </div>
-          <div className="flex flex-col gap-3">
-            {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
-              <BigButton
-                disabled={offline}
-                onClick={() => {
-                  setSheet({ r: detail.r, kind: "confirm" });
-                  setDetail(null);
-                }}
-              >
-                Confirm appointment
-              </BigButton>
+              ))}
+              <div className="relative" style={{ height }} aria-hidden>
+                {ticks.map((t) => (
+                  <span
+                    key={t}
+                    className="absolute -translate-y-1 text-[9px] text-app-muted"
+                    style={{ top: (t - axis.start) * pixels }}
+                  >
+                    {formatMinutes(t).replace(":00", "").replace(" AM", "a").replace(" PM", "p")}
+                  </span>
+                ))}
+              </div>
+              {days.map((day) => {
+                const segments = segmentsForDay(jobs, day);
+                const close = closingMinutes(day) ?? 1440;
+                return (
+                  <div
+                    key={day}
+                    data-calendar-day={day}
+                    className={`relative min-w-0 border-l border-app-line ${day === today ? "bg-app-text/5" : "bg-app-surface/30"}`}
+                    style={{ height }}
+                  >
+                    {ticks.map((t) => (
+                      <div
+                        key={t}
+                        className="absolute w-full border-t border-app-line"
+                        style={{ top: (t - axis.start) * pixels }}
+                      />
+                    ))}
+                    {close < axis.end && (
+                      <div
+                        className="absolute inset-x-0 bg-app-text/5 text-center text-[10px] text-app-muted"
+                        style={{
+                          top: (close - axis.start) * pixels,
+                          height: (axis.end - close) * pixels,
+                        }}
+                      >
+                        Closed
+                      </div>
+                    )}
+                    {segments.map((s) => {
+                      const a = Math.max(axis.start, s.start),
+                        b = Math.min(axis.end, segmentDisplayEnd(day, s));
+                      if (b <= a) return null;
+                      return (
+                        <button
+                          key={s.job.id}
+                          data-calendar-job={s.job.id}
+                          className="absolute flex flex-col items-start justify-start overflow-hidden rounded-lg border-2 border-app-text/60 bg-app-surface p-1 text-left text-app-text"
+                          style={{
+                            top: (a - axis.start) * pixels,
+                            height: (b - a) * pixels,
+                            left: `${(s.lane * 100) / s.lanes}%`,
+                            width: `${100 / s.lanes}%`,
+                          }}
+                          aria-label={`Booked: ${s.job.name}, ${s.job.vehicle ?? "Vehicle not given"}, ${s.job.service}, ${fmtSlot(s.job.startTime)} to ${fmtSlot(s.job.endTime)}`}
+                          onClick={() => setDetail({ r: s.job, pending: false })}
+                        >
+                          <span
+                            className={`block font-bold ${selectedMode === "week" ? "text-[10px]" : "text-lg"}`}
+                          >
+                            {selectedMode === "week" ? s.job.name.split(" ")[0] : s.job.name}
+                          </span>
+                          <span
+                            className={`block ${selectedMode === "week" ? "text-[9px]" : "text-sm"}`}
+                          >
+                            {selectedMode === "week"
+                              ? formatMinutes(a).replace(" AM", "a").replace(" PM", "p")
+                              : `${formatMinutes(a)} – ${formatMinutes(b)}`}
+                          </span>
+                          {selectedMode === "day" && (
+                            <>
+                              <span className="block text-sm">{s.job.service}</span>
+                              <span className="block text-xs text-app-muted">
+                                {s.job.vehicle ?? "Vehicle not given"}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })}
+                    {!segments.length && (
+                      <span className="absolute inset-x-0 top-8 text-center text-[10px] text-app-muted">
+                        No jobs
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {selectedMode === "day" && jobs.length === 0 && (
+              <p className="mt-3 text-app-muted">No confirmed jobs in this week.</p>
             )}
-            {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
-              <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
-            )}
-            <BigButton
-              variant="ghost"
+            <p data-calendar-key-foot className="mt-3 text-xs text-app-muted">
+              {KEY_TEXT}
+            </p>
+          </div>
+        )}
+        {detail && (
+          <BottomSheet open title={detail.r.name} onClose={() => setDetail(null)}>
+            <CustomerName
+              customer={customerRef(detail.r)}
+              {...(onOpenCustomer ? { onOpen: onOpenCustomer } : {})}
               disabled={offline}
-              onClick={() => {
-                setSheet({ r: detail.r, kind: "reschedule" });
-                setDetail(null);
-              }}
-            >
-              Reschedule appointment
-            </BigButton>
-            <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
-            {detail.pending && (
-              <button
-                className="mt-3 min-h-14 w-full rounded-xl border-2 border-app-red/70 px-4 text-base font-bold text-app-red-text"
+              className="mb-3 text-xl"
+            />
+            <p className="mb-2 text-lg font-bold">
+              {detail.pending
+                ? slotState(detail.r.startTime, clock) === "past"
+                  ? "Missed request — not booked"
+                  : "Request — not booked"
+                : "Confirmed job"}
+            </p>
+            <p className="mb-2">
+              {detail.r.service} · {detail.r.vehicle ?? "Vehicle not given"}
+            </p>
+            <p className="mb-4">
+              {fmtSlot(detail.r.startTime)}
+              {!detail.pending && ` to ${fmtSlot(detail.r.endTime)}`}
+            </p>
+            <div className="mb-4 flex items-center gap-3">
+              <CallButton name={detail.r.name} phone={detail.r.phone} />
+              {detail.r.phone && <span className="font-semibold">Call {detail.r.name}</span>}
+            </div>
+            <div className="flex flex-col gap-3">
+              {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
+                <BigButton
+                  disabled={offline}
+                  onClick={() => {
+                    setSheet({ r: detail.r, kind: "confirm" });
+                    setDetail(null);
+                  }}
+                >
+                  Confirm appointment
+                </BigButton>
+              )}
+              {detail.pending && slotState(detail.r.startTime, clock) !== "past" && (
+                <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
+              )}
+              <BigButton
+                variant="ghost"
                 disabled={offline}
                 onClick={() => {
-                  setSheet({ r: detail.r, kind: "decline" });
+                  setSheet({ r: detail.r, kind: "reschedule" });
                   setDetail(null);
                 }}
               >
-                Decline request
-                <span className="block text-sm font-normal">You call them or text them first</span>
-              </button>
-            )}
-          </div>
-        </BottomSheet>
-      )}
-      {sheet && (
-        <RequestSheet
-          sheet={sheet}
-          actions={undo.actions}
-          offline={offline}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      <DeclineUndoBar undo={undo} />
-    </div>
+                Reschedule appointment
+              </BigButton>
+              <p className="-mt-2 text-sm text-app-muted">{textCaption(detail.r)}</p>
+              {detail.pending && (
+                <button
+                  className="mt-3 min-h-14 w-full rounded-xl border-2 border-app-red/70 px-4 text-base font-bold text-app-red-text"
+                  disabled={offline}
+                  onClick={() => {
+                    setSheet({ r: detail.r, kind: "decline" });
+                    setDetail(null);
+                  }}
+                >
+                  Decline request
+                  <span className="block text-sm font-normal">
+                    You call them or text them first
+                  </span>
+                </button>
+              )}
+            </div>
+          </BottomSheet>
+        )}
+        {sheet && (
+          <RequestSheet
+            sheet={sheet}
+            actions={undo.actions}
+            offline={offline}
+            onClose={() => setSheet(null)}
+          />
+        )}
+        <DeclineUndoBar undo={undo} />
+      </div>
+    </PullToRefresh>
   );
 }

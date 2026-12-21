@@ -120,3 +120,31 @@ export function jumpToNowLabel(date: string, mode: CalendarMode, today: string):
   if (mode === "day") return date === today ? null : "Today";
   return workingMonday(date) === workingMonday(today) ? null : "This week";
 }
+
+/** Device flag: he has read what solid and dashed blocks mean. A view preference, never data. */
+export const CALENDAR_KEY_SEEN = "owner-calendar-key-seen-v1";
+
+const part = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(
+    new Date(`${date}T12:00:00Z`),
+  );
+
+/**
+ * The one line that names what the calendar is showing, short enough for display type
+ * beside two arrows at 390: the year only when it is not this year, the month once
+ * when a week sits inside one.
+ */
+export function calendarHeading(date: string, mode: CalendarMode, today: string): string {
+  if (mode === "day") {
+    const year = date.slice(0, 4) === today.slice(0, 4) ? "" : `, ${date.slice(0, 4)}`;
+    return `${part(date, { weekday: "short", month: "short", day: "numeric" })}${year}`;
+  }
+  const monday = workingMonday(date),
+    sunday = addDays(monday, 6);
+  const year = sunday.slice(0, 4) === today.slice(0, 4) ? "" : `, ${sunday.slice(0, 4)}`;
+  const end =
+    monday.slice(0, 7) === sunday.slice(0, 7)
+      ? part(sunday, { day: "numeric" })
+      : part(sunday, { month: "short", day: "numeric" });
+  return `${part(monday, { month: "short", day: "numeric" })} – ${end}${year}`;
+}
