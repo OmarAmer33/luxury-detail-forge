@@ -226,31 +226,6 @@ export function makeDemoBookingProblems(now: number = Date.now()): BookingProble
   ];
 }
 
-/** Example booking whose messages were left unsent on purpose: a choice, not a fault. */
-export function makeDemoBookingHolds(now: number = Date.now()): BookingProblem[] {
-  return [
-    {
-      id: "demo-hold-1",
-      name: "Priya Raman",
-      phone: "(555) 010-3318",
-      vehicle: "2022 Honda Pilot — silver",
-      service: "Interior Detail",
-      date: nextOpenDay(nyWall(now).date, 2),
-      time: "9:30 AM",
-      createdAt: new Date(now - 3 * 60 * MIN).toISOString(),
-      missedDiary: false,
-      missedEmail: false,
-      missedShopText: false,
-      notes: [
-        "Nothing was emailed to the shop: the shop's address isn't on the test list.",
-        "No text was sent to you: texts about new bookings are switched off.",
-      ],
-      unknown: false,
-      quote: false,
-    },
-  ];
-}
-
 export function makeDemoJobs(now: number = Date.now()): OwnerRequest[] {
   const base = onTheHalfHour(now);
   const job = (

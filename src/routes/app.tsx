@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AppChrome } from "@/components/owner/AppChrome";
 import { CrmLinkNotice } from "@/components/owner/CrmLinkNotice";
 import { ownerCrmLink } from "@/lib/owner/crm-link.functions";
+import { ownerSendingState } from "@/lib/owner/welcome.functions";
 import { ownerHeadLinks, ownerHeadMeta } from "@/lib/owner/head";
 import { AttentionProvider } from "@/lib/owner/use-attention";
 import { useWaitingCount } from "@/lib/owner/use-waiting";
@@ -60,9 +61,18 @@ function AppLayout() {
   const link = useQuery({ queryKey: ["owner", "crm-link"], queryFn: () => check(), retry: 1 });
   // The count on the Waiting tab, on every screen.
   const waiting = useWaitingCount();
+  // Whether test mode is on, from the same read the first-run screen uses, so
+  // the strip and that screen can never disagree. The last answer stays while
+  // offline; with no answer yet the strip says nothing rather than guess.
+  const readSending = useServerFn(ownerSendingState);
+  const sending = useQuery({
+    queryKey: ["owner", "sending-state"],
+    queryFn: () => readSending(),
+    retry: 1,
+  });
   return (
     <AttentionProvider>
-      <AppChrome waiting={waiting.total}>
+      <AppChrome waiting={waiting.total} testMode={sending.data?.testList === true}>
         <CrmLinkNotice connected={link.data?.connected} />
         <Outlet />
       </AppChrome>

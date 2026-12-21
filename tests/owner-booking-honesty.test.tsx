@@ -7,7 +7,6 @@ import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  bookingHoldLine,
   bookingHolds,
   bookingProblemDetail,
   bookingProblemLine,
@@ -21,6 +20,7 @@ import {
   BOOKING_HEALTH_COLUMNS,
   listBookingProblems,
 } from "../src/server/owner/booking-health.server";
+import { TestModeNote } from "../src/components/owner/TestModeNote";
 import { TodayView } from "../src/components/owner/TodayView";
 
 const NOW = Date.parse("2026-12-14T15:00:00Z");
@@ -59,9 +59,6 @@ describe("a held-back email is not a failed one", () => {
       expect(holds[0]?.notes).toEqual([
         "Nothing was emailed to the shop: the shop's address isn't on the test list.",
       ]);
-      expect(bookingHoldLine(holds)).toBe(
-        "On purpose, not a fault: a message wasn't sent for 1 website booking in the last 7 days",
-      );
     });
   }
 
@@ -179,7 +176,6 @@ describe("on Today", () => {
         needs={[]}
         today={[]}
         bookingProblems={bookingProblems(rows, NOW, SINCE)}
-        bookingHolds={bookingHolds(rows, NOW)}
         fetchedAt={NOW}
         status="success"
         offline={false}
@@ -187,15 +183,13 @@ describe("on Today", () => {
       />,
     );
 
-  test("held-back bookings show in their own plain section, never in the red one", () => {
+  test("held-back and switched-off messages put nothing on Today at all", () => {
     const out = html([
       row({ id: "a", email_sent: false, email_failure: "held back: not_listed" }),
       row({ id: "b", owner_sms_sent: false, owner_sms_failure: "switched off" }),
     ]);
-    expect(out).toContain('aria-label="Messages not sent on purpose"');
-    expect(out).toContain(
-      "On purpose, not a fault: a message wasn&#x27;t sent for 2 website bookings in the last 7 days",
-    );
+    expect(out).not.toContain("Messages not sent on purpose");
+    expect(out).not.toMatch(/On purpose|test list|Test list|held back|See which|approved/);
     expect(out).not.toContain("Bookings that didn&#x27;t come through");
     expect(out).not.toContain("emailed to the shop");
     expect(out).not.toContain("Couldn&#x27;t check");
@@ -208,7 +202,56 @@ describe("on Today", () => {
     ]);
     expect(out).toContain('aria-label="Bookings that didn&#x27;t come through"');
     expect(out).toContain("1 website booking in the last 7 days wasn&#x27;t emailed to the shop");
-    expect(out).toContain("a message wasn&#x27;t sent for 1 website booking");
+    // The held one beside it adds no card and no count of its own.
+    expect(out).not.toMatch(/On purpose|a message wasn&#x27;t sent/);
+    expect(out.match(/See which/g)).toHaveLength(1);
+  });
+});
+
+describe("test mode is told quietly, and never on Today", () => {
+  const status = {
+    on: true,
+    phones: 2,
+    emails: 2,
+    unreadable: 0,
+    refusals: [
+      {
+        id: "r1",
+        kind: "booking_shop_email",
+        channel: "email" as const,
+        destination: "shop@example.com",
+        reason: "not_listed",
+        firstAt: "2026-12-14T12:00:00Z",
+        lastAt: "2026-12-14T12:00:00Z",
+        times: 1,
+      },
+    ],
+  };
+  test("Account carries the explanation in plain type: no red, no warning mark", () => {
+    const out = renderToStaticMarkup(<TestModeNote status={status} now={NOW} />);
+    expect(out).toContain("Test mode is on. No real customer gets a text or a quote");
+    expect(out).toContain("1 message was held back in the last 14 days.");
+    expect(out).toContain("See which");
+    expect(out).not.toMatch(/app-red|app-gold|<svg|role="alert"|approved/);
+  });
+  test("off with nothing held back draws nothing; a failed read says so", () => {
+    expect(
+      renderToStaticMarkup(
+        <TestModeNote status={{ ...status, on: false, refusals: [] }} now={NOW} />,
+      ),
+    ).toBe("");
+    expect(renderToStaticMarkup(<TestModeNote failed now={NOW} />)).toContain(
+      "Couldn&#x27;t check whether test mode is on",
+    );
+  });
+  test("the strip on every screen names it, and Today's files never mention the list", () => {
+    const chrome = readFileSync("src/components/owner/AppChrome.tsx", "utf8");
+    expect(chrome).toContain("data-test-mode-strip");
+    expect(chrome).toContain("TEST_MODE_LABEL");
+    for (const f of ["src/components/owner/TodayView.tsx", "src/routes/app.index.tsx"])
+      expect(readFileSync(f, "utf8")).not.toMatch(
+        /TestModeNote|ownerSendList|send-allowlist|bookingHolds|test list/i,
+      );
   });
 });
 
@@ -257,7 +300,7 @@ describe("the booking check ignores rows from before outcomes were recorded", ()
       ]),
       ok([{ created_at: "2026-12-10T23:06:49Z" }]),
     );
-    expect(await listBookingProblems(client, NOW)).toEqual({ problems: [], holds: [] });
+    expect(await listBookingProblems(client, NOW)).toEqual({ problems: [] });
     expect(asked.filter((q) => q.anchor)).toHaveLength(1);
     expect(asked.find((q) => !q.anchor)?.or).toContain("owner_sms_sent.is.false");
   });

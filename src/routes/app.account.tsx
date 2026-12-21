@@ -8,6 +8,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShopSettings } from "@/components/owner/ShopSettings";
 import { PullToRefresh } from "@/components/owner/PullToRefresh";
 import { useOnline } from "@/lib/owner/use-online";
+import { TestModeNote } from "@/components/owner/TestModeNote";
+import { ownerSendList } from "@/lib/owner/send-list.functions";
 import {
   ownerAddClosedDay,
   ownerRemoveClosedDay,
@@ -39,6 +41,13 @@ function AccountPage() {
   const addClosed = useServerFn(ownerAddClosedDay);
   const removeClosed = useServerFn(ownerRemoveClosedDay);
   const settings = useQuery({ queryKey: ["owner", "shop-settings"], queryFn: () => load() });
+  // Test mode and what it held back: read here, never on Today.
+  const loadSendList = useServerFn(ownerSendList);
+  const sendList = useQuery({
+    queryKey: ["owner", "send-list"],
+    queryFn: () => loadSendList(),
+    enabled: online,
+  });
   // One change at a time; the list is re-read after each so the screen shows what is stored.
   const change = useMutation({
     mutationFn: (run: () => Promise<unknown>) => run(),
@@ -56,7 +65,9 @@ function AccountPage() {
     await navigate({ to: "/app/login", replace: true });
   };
   return (
-    <PullToRefresh onRefresh={() => (online ? settings.refetch() : undefined)}>
+    <PullToRefresh
+      onRefresh={() => (online ? Promise.all([settings.refetch(), sendList.refetch()]) : undefined)}
+    >
       <AccountView
         email={email}
         busy={busy}
@@ -65,6 +76,13 @@ function AccountPage() {
         onHelp={() => void navigate({ to: "/app/welcome", search: { next: "/app/account" } })}
         onInstall={() => void navigate({ to: "/app/install" })}
         onSent={() => void navigate({ to: "/app/sent" })}
+        notice={
+          <TestModeNote
+            status={sendList.data}
+            failed={sendList.status === "error"}
+            now={sendList.dataUpdatedAt || 0}
+          />
+        }
       >
         <ShopSettings
           holds={settings.data?.holds ?? []}

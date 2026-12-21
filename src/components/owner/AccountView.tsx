@@ -12,8 +12,11 @@ export function AccountView({
   onHelp,
   onInstall,
   onSent,
+  notice,
   children,
 }: {
+  /** Test mode, when it is on or held something back: directly under who is signed in. */
+  notice?: React.ReactNode;
   /** Shop settings (services on hold, closed days), shown under the account buttons. */
   children?: React.ReactNode;
   email: string | null;
@@ -42,6 +45,7 @@ export function AccountView({
           {demo ? "Demo data — no account is signed in" : (email ?? "Loading your email…")}
         </p>
       </section>
+      {notice}
       <ThemeChoice />
       <div className="flex flex-col gap-3">
         <BigButton variant="ghost" onClick={onSent}>

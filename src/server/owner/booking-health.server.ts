@@ -5,7 +5,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   BOOKING_PROBLEM_WINDOW_MS,
-  bookingHolds,
   bookingProblems,
   type BookingOutcomeRow,
   type BookingProblem,
@@ -18,8 +17,6 @@ export const BOOKING_HEALTH_COLUMNS =
 export type BookingHealth = {
   /** Something was tried and failed, or no outcome was written when one should have been. */
   problems: BookingProblem[];
-  /** A message was left unsent on purpose. Never a fault. */
-  holds: BookingProblem[];
 };
 
 export async function listBookingProblems(
@@ -58,6 +55,5 @@ export async function listBookingProblems(
   );
   return {
     problems: bookingProblems(rows, now, Number.isFinite(firstAt) ? firstAt : null),
-    holds: bookingHolds(rows, now),
   };
 }

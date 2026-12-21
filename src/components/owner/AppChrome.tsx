@@ -28,6 +28,7 @@ import {
   type OwnerTabPath,
 } from "@/lib/owner/navigation";
 import { waitingBadge, waitingLine } from "@/lib/owner/waiting";
+import { TEST_MODE_LABEL } from "@/lib/messaging/send-allowlist";
 import {
   IOS_WALKTHROUGH_SEEN_KEY,
   readDevice,
@@ -88,7 +89,14 @@ export function AppChrome({
   demo,
   lastFetched,
   waiting,
+  testMode = false,
 }: {
+  /**
+   * Test mode is on: said in the strip on every screen, in plain type, and the
+   * strip then opens Account, which carries the whole explanation. Never red:
+   * it is a setting, not a fault.
+   */
+  testMode?: boolean;
   /** Everything waiting on him, across the three groups. Null: not known right now. */
   waiting: number | null;
   children: ReactNode;
@@ -190,15 +198,35 @@ export function AppChrome({
           </Link>
         )}
       </header>
-      <div
-        className={`shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold ${demo ? "border-app-gold/40 text-app-gold-text" : online ? "border-app-line text-app-muted" : "border-app-gold text-app-gold-text"}`}
-      >
-        {demo
-          ? "Demo data — not real customers"
-          : online
-            ? `Online${cacheFetched ? ` · loaded ${timeOfDay(cacheFetched)}` : " · pull to refresh"}`
-            : `Offline — changes paused${shownFetched ? ` · loaded ${timeOfDay(shownFetched)}` : ""}`}
-      </div>
+      {testMode && !demo ? (
+        <Link
+          to="/app/account"
+          data-test-mode-strip
+          aria-label={`${TEST_MODE_LABEL} is on. Open Account for what that means.`}
+          className={`relative shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold before:absolute before:inset-x-0 before:-top-7 before:bottom-0 ${online ? "border-app-line text-app-muted" : "border-app-gold text-app-gold-text"}`}
+        >
+          {online ? "Online" : "Offline — changes paused"}
+          {" · "}
+          <span className="text-app-text underline underline-offset-2">{TEST_MODE_LABEL}</span>
+          {online
+            ? cacheFetched
+              ? ` · loaded ${timeOfDay(cacheFetched)}`
+              : " · pull to refresh"
+            : shownFetched
+              ? ` · loaded ${timeOfDay(shownFetched)}`
+              : ""}
+        </Link>
+      ) : (
+        <div
+          className={`shrink-0 border-b px-3 py-0.5 text-center text-[10px] font-semibold ${demo ? "border-app-gold/40 text-app-gold-text" : online ? "border-app-line text-app-muted" : "border-app-gold text-app-gold-text"}`}
+        >
+          {demo
+            ? "Demo data — not real customers"
+            : online
+              ? `Online${cacheFetched ? ` · loaded ${timeOfDay(cacheFetched)}` : " · pull to refresh"}`
+              : `Offline — changes paused${shownFetched ? ` · loaded ${timeOfDay(shownFetched)}` : ""}`}
+        </div>
+      )}
       <div
         ref={scrollRef}
         data-owner-scroll

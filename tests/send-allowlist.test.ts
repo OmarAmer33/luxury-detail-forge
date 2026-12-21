@@ -92,7 +92,9 @@ import {
   parseAllowlist,
   phoneAllowed,
   refusalWords,
-  sendListLine,
+  heldCountLine,
+  type SendListStatus,
+  testModeLines,
 } from "../src/lib/messaging/send-allowlist";
 import { bodyProblem } from "../src/lib/messaging/customer-messages";
 import {
@@ -881,33 +883,40 @@ describe("what the shop app says", () => {
     lastAt: "",
     times: 1,
   };
+  const st = (over: Partial<SendListStatus>): SendListStatus => ({
+    on: true,
+    phones: 1,
+    emails: 1,
+    unreadable: 0,
+    refusals: [],
+    ...over,
+  });
   test("off with nothing held back: nothing is said", () => {
-    expect(
-      sendListLine({ on: false, phones: 0, emails: 0, unreadable: 0, refusals: [] }),
-    ).toBeNull();
-    expect(sendListLine(undefined)).toBeNull();
+    expect(testModeLines(st({ on: false, phones: 0, emails: 0 }))).toEqual([]);
+    expect(testModeLines(undefined)).toEqual([]);
+    expect(heldCountLine(st({ on: false }))).toBeNull();
   });
-  test("on: it says so, and how many were held back", () => {
-    expect(sendListLine({ on: true, phones: 1, emails: 1, unreadable: 0, refusals: [] })).toBe(
-      "Test list is on: messages only go to 2 approved numbers and addresses.",
+  test("on: said in his words, never as an alarm and never in ours", () => {
+    const words = testModeLines(st({})).join(" ");
+    expect(words).toContain(
+      "Test mode is on. No real customer gets a text or a quote from this app yet.",
     );
-    expect(
-      sendListLine({ on: true, phones: 1, emails: 0, unreadable: 0, refusals: [refusal] }),
-    ).toContain("1 message was held back");
-    expect(sendListLine({ on: true, phones: 0, emails: 0, unreadable: 2, refusals: [] })).toContain(
-      "no message can go out",
+    expect(words).not.toMatch(/approved|allow-?list|Test list is on|warning|error|fault|broken/i);
+    expect(heldCountLine(st({ refusals: [refusal] }))).toBe(
+      "1 message was held back in the last 14 days.",
+    );
+    expect(testModeLines(st({ phones: 0, emails: 0, unreadable: 2 })).join(" ")).toContain(
+      "no text or quote can go out",
     );
   });
-  test("off again but something was held back: still shown", () => {
-    expect(
-      sendListLine({
-        on: false,
-        phones: 0,
-        emails: 0,
-        unreadable: 0,
-        refusals: [refusal, refusal],
-      }),
-    ).toContain("2 messages were held back");
+  test("while it is on, no line says anything reaches a customer", () => {
+    for (const s of [st({}), st({ refusals: [refusal] }), st({ phones: 0, emails: 0 })])
+      expect(testModeLines(s).join(" ")).not.toMatch(/reach(es)? (a |your )?customers?\b/);
+  });
+  test("off again but something was held back: still told", () => {
+    const s = st({ on: false, phones: 0, emails: 0, refusals: [refusal, refusal] });
+    expect(testModeLines(s)).toEqual(["Test mode is off now."]);
+    expect(heldCountLine(s)).toBe("2 messages were held back in the last 14 days.");
   });
 });
 

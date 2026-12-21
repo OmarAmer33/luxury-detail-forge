@@ -46,7 +46,7 @@ export function welcomeLines(on: SendingState): string[] {
 
   if (held)
     lines.push(
-      "Sending is in test mode: texts and quotes go only to approved test numbers and addresses, so no real customer gets one from this app yet. Today lists anything held back.",
+      "Sending is in test mode: texts and quotes go only to approved test numbers and addresses, so no real customer gets one from this app yet. Account lists anything held back.",
     );
   else if (on.texts)
     lines.push(

@@ -165,20 +165,17 @@ export function bookingProblems(
     .sort(newestFirst);
 }
 
-/** Bookings where a message was left unsent on purpose. A choice, shown apart from the faults. */
+/**
+ * Bookings where a message was left unsent on purpose (held back by test mode,
+ * or switched off). A setting, not a fault: these have no card on Today. Test
+ * mode's own holds are listed in Account from send_refusals.
+ */
 export function bookingHolds(rows: BookingOutcomeRow[], now: number): BookingProblem[] {
   return rows
     .filter((r) => inWindow(r, now))
     .map((r) => toItem(r, now, null))
     .filter((p) => p.notes.length > 0)
     .sort(newestFirst);
-}
-
-/** The quiet line for what was left unsent on purpose, or null. */
-export function bookingHoldLine(holds: BookingProblem[]): string | null {
-  const n = holds.length;
-  if (n === 0) return null;
-  return `On purpose, not a fault: a message wasn't sent for ${n} website ${n === 1 ? "booking" : "bookings"} in the last 7 days`;
 }
 
 /** The one line on Today, or null when there is nothing to say. */

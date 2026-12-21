@@ -9,6 +9,8 @@ import { endTimeFor } from "@/lib/owner/durations";
 import { nyInstant } from "@/lib/owner/time";
 import type { OwnerRequest } from "@/lib/owner/types";
 import { AppChrome } from "@/components/owner/AppChrome";
+import { TestModeNote } from "@/components/owner/TestModeNote";
+import type { SendListStatus } from "@/lib/messaging/send-allowlist";
 import { MoneyView } from "@/components/owner/MoneyView";
 import { NOTHING_ON, WelcomeView } from "@/components/owner/WelcomeView";
 import {
@@ -72,7 +74,6 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     makeDemoPayments,
     makeDemoCalendar,
     makeDemoSentActivity,
-    makeDemoBookingHolds,
     makeDemoBookingProblems,
     DEMO_HOLDS,
     DEMO_CLOSED,
@@ -92,12 +93,41 @@ const loadDemo = createServerFn({ method: "GET" }).handler(async () => {
     calendar: makeDemoCalendar(checkedAt),
     sentActivity: makeDemoSentActivity(checkedAt),
     bookingProblems: makeDemoBookingProblems(checkedAt),
-    bookingHolds: makeDemoBookingHolds(checkedAt),
     holds: DEMO_HOLDS,
     closedDays: DEMO_CLOSED,
     statedPrices: DEMO_STATED_PRICES,
     checkedAt,
   };
+});
+
+/** The "trouble" day's example of test mode, shown in the demo's Account. */
+const demoSendList = (checkedAt: number): SendListStatus => ({
+  on: true,
+  phones: 1,
+  emails: 1,
+  unreadable: 0,
+  refusals: [
+    {
+      id: "demo-held-1",
+      kind: "customer_text:confirmed",
+      channel: "sms",
+      destination: "(555) 010-4471",
+      reason: "not_listed",
+      firstAt: new Date(checkedAt - 20 * 60_000).toISOString(),
+      lastAt: new Date(checkedAt - 20 * 60_000).toISOString(),
+      times: 1,
+    },
+    {
+      id: "demo-held-2",
+      kind: "booking_shop_email",
+      channel: "email",
+      destination: "shop@example.com",
+      reason: "not_listed",
+      firstAt: new Date(checkedAt - 3 * 3_600_000).toISOString(),
+      lastAt: new Date(checkedAt - 45 * 60_000).toISOString(),
+      times: 2,
+    },
+  ],
 });
 
 type DemoSearch = {
@@ -168,7 +198,6 @@ function DemoPage() {
     calendar,
     sentActivity,
     bookingProblems,
-    bookingHolds,
     holds: demoHolds,
     closedDays: demoClosed,
     statedPrices,
@@ -324,6 +353,9 @@ function DemoPage() {
             onHelp={() => onScreen("welcome")}
             onInstall={() => onScreen("install")}
             onSent={() => onScreen("sent")}
+            {...(day === "trouble"
+              ? { notice: <TestModeNote status={demoSendList(checkedAt)} now={checkedAt} /> }
+              : {})}
           >
             <ShopSettings
               holds={holds}
@@ -514,39 +546,6 @@ function DemoPage() {
                 quotes={empty ? [] : quotes}
                 startedAt={demoStart}
                 bookingProblems={day === "trouble" ? bookingProblems : []}
-                bookingHolds={day === "trouble" ? bookingHolds : []}
-                {...(day === "trouble"
-                  ? {
-                      sendList: {
-                        on: true,
-                        phones: 1,
-                        emails: 1,
-                        unreadable: 0,
-                        refusals: [
-                          {
-                            id: "demo-held-1",
-                            kind: "customer_text:confirmed",
-                            channel: "sms" as const,
-                            destination: "(555) 010-4471",
-                            reason: "not_listed",
-                            firstAt: new Date(checkedAt - 20 * 60_000).toISOString(),
-                            lastAt: new Date(checkedAt - 20 * 60_000).toISOString(),
-                            times: 1,
-                          },
-                          {
-                            id: "demo-held-2",
-                            kind: "booking_shop_email",
-                            channel: "email" as const,
-                            destination: "shop@example.com",
-                            reason: "not_listed",
-                            firstAt: new Date(checkedAt - 3 * 3_600_000).toISOString(),
-                            lastAt: new Date(checkedAt - 45 * 60_000).toISOString(),
-                            times: 2,
-                          },
-                        ],
-                      },
-                    }
-                  : {})}
                 fetchedAt={checkedAt}
                 status="success"
                 offline={!online}

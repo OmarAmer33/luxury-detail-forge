@@ -909,7 +909,7 @@ describe("the first-run screen says only what is true for the switches as they a
       const t = text(on);
       expect(t).toContain("Sending is in test mode:");
       expect(t).toContain("no real customer gets one from this app yet");
-      expect(t).toContain("Today lists anything held back.");
+      expect(t).toContain("Account lists anything held back.");
       expect(t).not.toMatch(
         /Booking texts go|on their own to|reminder|emailed only after your yes|You can reply/,
       );

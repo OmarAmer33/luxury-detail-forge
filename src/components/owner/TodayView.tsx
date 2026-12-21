@@ -23,12 +23,9 @@ import { waitingLine, waitingLists } from "@/lib/owner/waiting";
 import { PullToRefresh } from "./PullToRefresh";
 import { CallButton } from "./CallButton";
 import { CustomerName } from "./CustomerName";
-import { SendListNotice } from "./SendListNotice";
-import type { SendListStatus } from "@/lib/messaging/send-allowlist";
 import { acceptedLine, quietLine } from "@/lib/owner/today-work";
 import { customerRef, type CustomerRef } from "@/lib/owner/customer";
 import {
-  bookingHoldLine,
   bookingProblemDetail,
   bookingProblemLine,
   type BookingProblem,
@@ -108,9 +105,7 @@ export function TodayView({
   startedAt = null,
   gaps = [],
   bookingProblems = [],
-  bookingHolds = [],
   bookingCheckFailed = false,
-  sendList,
   watch,
   unsaved = [],
   notices,
@@ -150,13 +145,13 @@ export function TodayView({
   startedAt?: number | null;
   /** What the count is missing right now (todayGaps). Empty when everything loaded. */
   gaps?: string[];
-  /** Saved website bookings from the last 7 days that did not fully come through. */
+  /**
+   * Saved website bookings from the last 7 days where something was tried and
+   * failed. A message held back by test mode or switched off is never one of
+   * these and has no card here: that is a setting, told in Account.
+   */
   bookingProblems?: BookingProblem[];
-  /** Website bookings where a message was left unsent on purpose. Shown apart, never as a fault. */
-  bookingHolds?: BookingProblem[];
   bookingCheckFailed?: boolean;
-  /** Whether the test list is on, and the messages it held back. */
-  sendList?: SendListStatus;
   /** Whether the scheduled check is alive. Says nothing while it is healthy or switched off. */
   watch?: WatchStatus;
   /** Payments he took that aren't in Wave, or may not be. */
@@ -179,8 +174,6 @@ export function TodayView({
   const needs = allNeeds;
   const [showProblems, setShowProblems] = useState(false);
   const problemLine = bookingProblemLine(bookingProblems);
-  const [showHolds, setShowHolds] = useState(false);
-  const holdLine = bookingHoldLine(bookingHolds);
   const watchProblem = watchLine(watch, now);
   const noticeProblem = noticeLine(notices, now);
   const unsavedProblem = unsavedLine(unsaved);
@@ -338,7 +331,6 @@ export function TodayView({
             )}
           </section>
         )}
-        {sendList && <SendListNotice status={sendList} now={now} />}
         {problemLine && (
           <section
             aria-label="Bookings that didn't come through"
@@ -360,31 +352,6 @@ export function TodayView({
               <ul className="mt-3 flex flex-col gap-3">
                 {bookingProblems.map((p) => (
                   <BookingOutcomeCard key={p.id} p={p} now={now} detail={bookingProblemDetail(p)} />
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-        {holdLine && (
-          <section
-            aria-label="Messages not sent on purpose"
-            className="rounded-2xl border-2 border-app-line p-4"
-          >
-            <p className="text-lg font-semibold" data-booking-hold-line>
-              {holdLine}
-            </p>
-            <button
-              type="button"
-              aria-expanded={showHolds}
-              onClick={() => setShowHolds((v) => !v)}
-              className="mt-2 min-h-12 w-full rounded-xl border-2 border-app-line px-4 text-base font-semibold"
-            >
-              {showHolds ? "Hide them" : "See which"}
-            </button>
-            {showHolds && (
-              <ul className="mt-3 flex flex-col gap-3">
-                {bookingHolds.map((p) => (
-                  <BookingOutcomeCard key={p.id} p={p} now={now} />
                 ))}
               </ul>
             )}
