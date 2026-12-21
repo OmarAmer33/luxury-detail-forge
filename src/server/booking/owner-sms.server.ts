@@ -4,20 +4,14 @@
 // The text itself leaves through the send gate (send-gate.server.ts).
 import { notCustomer } from "@/lib/owner/not-customers";
 import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
+import { ownerSmsEnabled } from "@/server/messaging/shop-text-switch.server";
 
 /** The shop's messaging number the text is sent from. */
 export const OWNER_SMS_FROM = "+19083410202";
 export const OWNER_SMS_TIMEOUT_MS = 4000;
-const LIVE_HOSTS = new Set(["topeliteauto.com", "www.topeliteauto.com"]);
 
-/** Off unless the flag is exactly "true" AND the request is on the real site. */
-export function ownerSmsEnabled(
-  flag: string | undefined,
-  host: string | null | undefined,
-): boolean {
-  if (flag !== "true" || !host) return false;
-  return LIVE_HOSTS.has(host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, ""));
-}
+// The switch lives in its own file so a screen can read it without reaching a send.
+export { ownerSmsEnabled };
 
 type Booking = {
   phone?: string;

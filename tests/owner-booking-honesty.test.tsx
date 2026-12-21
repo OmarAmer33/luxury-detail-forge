@@ -21,6 +21,8 @@ import {
   listBookingProblems,
 } from "../src/server/owner/booking-health.server";
 import { TestModeNote } from "../src/components/owner/TestModeNote";
+import { TextsSettingNote } from "../src/components/owner/TextsSettingNote";
+import { textsSettingWords } from "../src/lib/owner/texts-setting";
 import { TodayView } from "../src/components/owner/TodayView";
 
 const NOW = Date.parse("2026-12-14T15:00:00Z");
@@ -381,4 +383,46 @@ test("every column the owner app reads from saved bookings has been granted to t
     "delivery_recorded_at",
   ];
   expect(needed.filter((c) => !granted.has(c))).toEqual([]);
+});
+
+describe("which texts go on their own is said in Account, as a setting", () => {
+  const base = { texts: false, reminders: false, testList: false, shopText: false, nudges: false };
+  const all = (s: typeof base) => {
+    const w = textsSettingWords(s);
+    return [w.customers.lead, ...w.customers.notes, w.shop.lead].join(" ");
+  };
+  test("off: no customer is texted, and it reads as a setting, not a fault", () => {
+    const w = textsSettingWords(base);
+    expect(w.customers.lead).toBe(
+      "Customers are not texted automatically. That is how the app is set, not something broken.",
+    );
+    expect(w.customers.rows.map((r) => r.answer)).toEqual(["No", "No", "No", "No"]);
+    expect(w.shop.rows.map((r) => r.answer)).toEqual(["No", "No"]);
+    expect(all(base)).toContain("don't count on a customer having had a text");
+  });
+  test("on with test mode: no row says Yes, and it says they start when test mode comes off", () => {
+    const w = textsSettingWords({ ...base, texts: true, reminders: true, testList: true });
+    expect(w.customers.rows.every((r) => r.answer === "Held by test mode")).toBe(true);
+    expect(w.customers.lead).toContain("no real customer gets one yet");
+    expect(w.customers.lead).toContain("When test mode comes off, they start going.");
+  });
+  test("on with no test mode: Yes, reminders only while the check is running", () => {
+    const on = textsSettingWords({ ...base, texts: true, reminders: true, shopText: true });
+    expect(on.customers.rows.map((r) => r.answer)).toEqual(["Yes", "Yes", "Yes", "Yes"]);
+    expect(on.shop.rows.map((r) => r.answer)).toEqual(["Yes", "No"]);
+    const stale = textsSettingWords({ ...base, texts: true });
+    expect(stale.customers.rows.map((r) => r.answer)).toEqual(["Yes", "Yes", "Yes", "No"]);
+    expect(stale.customers.notes.join(" ")).toContain("none are going right now");
+  });
+  test("every state: plain style, his words, never ours", () => {
+    for (const texts of [true, false])
+      for (const testList of [true, false])
+        for (const reminders of [true, false]) {
+          const s = { ...base, texts, testList, reminders };
+          expect(all(s)).not.toMatch(/approved|allow-?list|flag|enabled|CRM|error|failed|warning/i);
+          const out = renderToStaticMarkup(<TextsSettingNote setting={s} />);
+          expect(out).not.toMatch(/app-red|app-gold|<svg|role="alert"/);
+        }
+    expect(renderToStaticMarkup(<TextsSettingNote />)).toBe("");
+  });
 });

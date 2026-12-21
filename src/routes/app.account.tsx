@@ -10,6 +10,8 @@ import { PullToRefresh } from "@/components/owner/PullToRefresh";
 import { useOnline } from "@/lib/owner/use-online";
 import { TestModeNote } from "@/components/owner/TestModeNote";
 import { ownerSendList } from "@/lib/owner/send-list.functions";
+import { TextsSettingNote } from "@/components/owner/TextsSettingNote";
+import { ownerSendingState } from "@/lib/owner/welcome.functions";
 import {
   ownerAddClosedDay,
   ownerRemoveClosedDay,
@@ -48,6 +50,13 @@ function AccountPage() {
     queryFn: () => loadSendList(),
     enabled: online,
   });
+  // Which texts go on their own: the same read as the strip and the first-run screen.
+  const readSending = useServerFn(ownerSendingState);
+  const sending = useQuery({
+    queryKey: ["owner", "sending-state"],
+    queryFn: () => readSending(),
+    retry: 1,
+  });
   // One change at a time; the list is re-read after each so the screen shows what is stored.
   const change = useMutation({
     mutationFn: (run: () => Promise<unknown>) => run(),
@@ -66,7 +75,11 @@ function AccountPage() {
   };
   return (
     <PullToRefresh
-      onRefresh={() => (online ? Promise.all([settings.refetch(), sendList.refetch()]) : undefined)}
+      onRefresh={() =>
+        online
+          ? Promise.all([settings.refetch(), sendList.refetch(), sending.refetch()])
+          : undefined
+      }
     >
       <AccountView
         email={email}
@@ -77,11 +90,14 @@ function AccountPage() {
         onInstall={() => void navigate({ to: "/app/install" })}
         onSent={() => void navigate({ to: "/app/sent" })}
         notice={
-          <TestModeNote
-            status={sendList.data}
-            failed={sendList.status === "error"}
-            now={sendList.dataUpdatedAt || 0}
-          />
+          <>
+            <TestModeNote
+              status={sendList.data}
+              failed={sendList.status === "error"}
+              now={sendList.dataUpdatedAt || 0}
+            />
+            <TextsSettingNote setting={sending.data} failed={sending.status === "error"} />
+          </>
         }
       >
         <ShopSettings

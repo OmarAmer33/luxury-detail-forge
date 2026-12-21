@@ -36,7 +36,12 @@ export const ownerSendingState = createServerFn({ method: "GET" })
       const last = run.data?.[0]?.started_at;
       reminders = !!last && Date.now() - new Date(last).getTime() < RUN_FRESH_MS;
     }
-    return { texts, replies, reminders, quotes, testList };
+    // The shop's own texts, from the same switches their send paths read.
+    const { ownerSmsEnabled } = await import("@/server/messaging/shop-text-switch.server");
+    const { ownerNudgesEnabled } = await import("@/server/nudges/nudge-switch.server");
+    const shopText = ownerSmsEnabled(process.env["OWNER_BOOKING_SMS_ENABLED"], host);
+    const nudges = ownerNudgesEnabled(process.env["OWNER_NUDGES_ENABLED"], host);
+    return { texts, replies, reminders, quotes, testList, shopText, nudges };
   });
 
 /** Set only by the explicit Show me tap, never merely by rendering orientation. */
