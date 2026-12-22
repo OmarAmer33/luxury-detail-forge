@@ -317,11 +317,14 @@ describe("the unconfirmed tool", () => {
     )) as {
       upcoming: { customer: string; timeAlreadyTaken: boolean }[];
       upcomingCount: number;
-      missedCount: number;
     };
     expect(out.upcoming.map((r) => r.customer)).toEqual(["Jeffrey Stone"]);
     expect(out.upcoming[0]!.timeAlreadyTaken).toBe(false);
-    expect(out).toMatchObject({ upcomingCount: 1, missedCount: 1 });
+    expect(out).toMatchObject({
+      upcomingCount: 1,
+      timeJustPassedStillToConfirm: 0,
+      missedCloseTheseOut: 1,
+    });
   });
 });
 

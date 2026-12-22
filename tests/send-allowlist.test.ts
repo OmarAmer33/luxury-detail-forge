@@ -355,7 +355,7 @@ describe("texts through the gate", () => {
     expect(g.recorded.map((r) => r.reason)).toEqual(["not_listed", "unchecked"]);
     expect(g.recorded.map((r) => r.destination)).toEqual(["9085550000", "contact contact-1"]);
     const [listed, unchecked] = g.recorded.map((r) => refusalWords(r.reason));
-    expect(listed).toBe("Not on the test list");
+    expect(listed).toBe("Held by test mode");
     expect(unchecked).toContain("couldn't be looked up");
     expect(unchecked).not.toBe(listed);
   });

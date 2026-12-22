@@ -56,10 +56,9 @@ export type SendListStatus = {
 };
 
 const REASON_WORDS: Record<string, string> = {
-  not_listed: "Not on the test list",
-  no_number: "No phone number on the contact, so it couldn't be checked against the test list",
-  unchecked:
-    "The contact's number couldn't be looked up, so it couldn't be checked against the test list",
+  not_listed: "Held by test mode",
+  no_number: "No phone number on the contact, so test mode held it",
+  unchecked: "The contact's number couldn't be looked up, so test mode held it",
 };
 export const refusalWords = (reason: string): string => REASON_WORDS[reason] ?? reason;
 
@@ -100,8 +99,8 @@ export function testModeLines(s: SendListStatus | undefined): string[] {
   if (s.unreadable > 0)
     lines.push(
       s.unreadable === 1
-        ? "1 entry on the test list couldn't be read and is ignored."
-        : `${s.unreadable} entries on the test list couldn't be read and are ignored.`,
+        ? "1 of test mode's numbers and addresses couldn't be read and is ignored."
+        : `${s.unreadable} of test mode's numbers and addresses couldn't be read and are ignored.`,
     );
   lines.push("You can't switch it off from here. It comes off when the app is set to go live.");
   return lines;

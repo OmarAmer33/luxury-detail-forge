@@ -74,8 +74,7 @@ function stepNote(next: JobStatus, job: Job, texts: JobTexts, reviewUrl: string 
   if (texts.state === "no_phone") return `No text goes out ${what}: there's no mobile number.`;
   if (texts.state === "no_consent")
     return `No text goes out ${what}: this customer didn't ask for texts.`;
-  if (texts.state === "held")
-    return `No text goes out ${what}: this customer's number isn't on the test list.`;
+  if (texts.state === "held") return `No text goes out ${what}: test mode is on.`;
   const body =
     next === "ready"
       ? readyMessage({ name: job.name, vehicle: job.vehicle })
@@ -86,7 +85,7 @@ function stepNote(next: JobStatus, job: Job, texts: JobTexts, reviewUrl: string 
 /** A text was due with this step and did not go: held back is said as held back, never as a failure. */
 export function stepTextMissed(reason: string | undefined): string {
   return reason === "held_back"
-    ? "No text went to the customer: the test list held it back. Call them instead."
+    ? "No text went to the customer: test mode held it back. Call them instead."
     : "The text to the customer didn't go. Call them instead.";
 }
 

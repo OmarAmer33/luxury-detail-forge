@@ -93,6 +93,49 @@ export function waitingLists(
   };
 }
 
+/**
+ * The same piles as waitingLists, as record ids, for anything that speaks
+ * about them away from the Waiting screen (the assistant). A pile is null when
+ * what it is built from could not be read: unknown, never zero.
+ *
+ * Every record is in at most one pile, and the total is the three counted
+ * piles added up and nothing else. A customer whose only ask is a website
+ * booking request is that request (confirm or missed), never also a reply.
+ * tests/owner-waiting-agree.test.ts holds both.
+ */
+export type WaitingPiles = Record<WaitingGroup | "missed", string[] | null> & {
+  total: number | null;
+};
+
+export function waitingPiles(
+  input: {
+    requests: OwnerRequest[] | null;
+    inquiries: Inquiry[] | null;
+    conversations: Conversation[] | null;
+  },
+  now: number,
+): WaitingPiles {
+  const lists = waitingLists(
+    {
+      requests: input.requests ?? [],
+      inquiries: input.inquiries ?? [],
+      conversations: input.conversations ?? [],
+    },
+    now,
+  );
+  const confirm = input.requests ? lists.confirm.map((r) => r.id) : null;
+  // Pricing leaves out anything already listed as a request, so it needs both.
+  const price = input.requests && input.inquiries ? lists.price.map((q) => q.id) : null;
+  const reply = input.conversations ? lists.reply.map((x) => x.c.id) : null;
+  return {
+    confirm,
+    price,
+    reply,
+    missed: input.requests ? lists.missed.map((r) => r.id) : null,
+    total: waitingTotal(waitingCounts({ confirm, price, reply })),
+  };
+}
+
 /** A group's count, or null while it has not loaded or could not be read. */
 export type WaitingCounts = Record<WaitingGroup, number | null>;
 

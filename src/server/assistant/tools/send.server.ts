@@ -207,7 +207,7 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
       plan.left.push({ name: who, phone, body, why, held });
     const place = (m: TextPlan["messages"][number]) => {
       if (check.phoneClear(m.phone)) plan.messages.push(m);
-      else leave(m.name, "held back, their number isn't on the test list", m.phone, m.body, true);
+      else leave(m.name, "held back by test mode", m.phone, m.body, true);
     };
 
     const link = args.about === "their_quote_link";
@@ -634,7 +634,7 @@ async function buildQuote(
   if (blockers.length) throw new Error(`${blockers[0]} Nothing was sent.`);
   if (!check.emailClear(email))
     throw new Error(
-      "That address isn't on the test list, so the quote would be held back. Nothing was sent.",
+      "Test mode is on, so the quote to that address would be held back. Nothing was sent.",
     );
   const who = onFile?.name ?? args.name;
   // A customer under another address is a different record: this one is added.
@@ -898,7 +898,7 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
       throw new Error(`Quote ${q.number} has no email address on it in Wave. Nothing was sent.`);
     if (!check.emailClear(email))
       throw new Error(
-        "That address isn't on the test list, so the quote would be held back. Nothing was sent.",
+        "Test mode is on, so the quote to that address would be held back. Nothing was sent.",
       );
     const body = [q.service, `Total: ${formatCents(q.totalCents)}`];
     return {

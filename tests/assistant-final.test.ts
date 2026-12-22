@@ -451,7 +451,7 @@ describe("the assistant offers the obvious next step once, then keeps quiet unti
     expect(first.forModel).toMatchObject({
       bookedToday: 0,
       waitingOnHim: { total: 0 },
-      missedBookingRequests: 1,
+      missedCloseTheseOut: 1,
       mayOffer: [{ offer: "close_missed" }],
     });
     const again = await runTool("where_things_stand", {}, turn, ports(reads), store);
@@ -506,7 +506,7 @@ describe("the assistant offers the obvious next step once, then keeps quiet unti
       ),
       memory(),
     );
-    expect(one.forModel).toMatchObject({ waitingOnHim: { total: 1, jobsToPrice: 1 } });
+    expect(one.forModel).toMatchObject({ waitingOnHim: { total: 1, priceAJob: 1 } });
   });
 });
 

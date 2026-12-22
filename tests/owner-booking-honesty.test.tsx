@@ -59,7 +59,7 @@ describe("a held-back email is not a failed one", () => {
       expect(holds).toHaveLength(1);
       expect(holds[0]?.missedEmail).toBe(false);
       expect(holds[0]?.notes).toEqual([
-        "Nothing was emailed to the shop: the shop's address isn't on the test list.",
+        "Nothing was emailed to the shop: test mode held back the shop's address.",
       ]);
     });
   }
@@ -87,7 +87,7 @@ describe("a held-back email is not a failed one", () => {
     const [p] = bookingProblems([both], NOW, SINCE);
     expect(p).toMatchObject({ missedDiary: true, missedEmail: false });
     expect(bookingProblemDetail(p!)).toBe("Saved, but it isn't in your CRM. Call to sort a time.");
-    expect(p!.notes).toEqual(["Nothing was emailed to the shop: the test list held it back."]);
+    expect(p!.notes).toEqual(["Nothing was emailed to the shop: test mode held it back."]);
     expect(bookingProblemLine([p!])).toBe(
       "1 website booking in the last 7 days didn't reach your CRM",
     );
@@ -112,10 +112,10 @@ describe("the text to the shop: switched off, held back and failed are three thi
       "No text was sent to you: texts about new bookings are switched off.",
     ]);
     expect(onPurposeNotes(held)).toEqual([
-      "No text was sent to you: your number isn't on the test list.",
+      "No text was sent to you: test mode held it back.",
     ]);
     expect(onPurposeNotes(unchecked)).toEqual([
-      "No text was sent to you: your number couldn't be looked up, so it couldn't be checked against the test list.",
+      "No text was sent to you: your number couldn't be looked up, so test mode held it back.",
     ]);
     expect(onPurposeNotes(failed)).toEqual([]);
   });

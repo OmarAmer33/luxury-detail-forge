@@ -395,15 +395,16 @@ describe("one confirmation per intent", () => {
 });
 
 describe("new look-ups, from the records only", () => {
-  test("waiting on a reply is oldest first, with automatic notices not treated as answers", async () => {
+  test("waiting on a reply is the Waiting screen's Reply group: who wrote, never a website request", async () => {
     const out = await runTool("waiting_on_reply", {}, turn, ports(), memory());
     const r = out.forModel as {
       waiting: { customer: string; anAutomaticNoticeWentOut: boolean }[];
       waitingCount: number;
     };
-    expect(r.waiting.map((c) => c.customer)).toEqual(["Ana Ruiz", "Maria Lopez"]);
-    expect(r.waiting[0]?.anAutomaticNoticeWentOut).toBe(true);
-    expect(r.waitingCount).toBe(2);
+    // Ana Ruiz only asked for a time through the website: she is a booking request.
+    expect(r.waiting.map((c) => c.customer)).toEqual(["Maria Lopez"]);
+    expect(r.waiting[0]?.anAutomaticNoticeWentOut).toBe(false);
+    expect(r.waitingCount).toBe(1);
   });
   test("has replied reads the thread and reports exactly when they last wrote", async () => {
     const r = fakeReads({

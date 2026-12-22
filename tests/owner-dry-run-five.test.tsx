@@ -200,7 +200,7 @@ describe("the app never promises a text the test list will hold back", () => {
 
   test("the card says no text goes, and why", () => {
     expect(textCaption(request)).toBe(
-      "No text goes to Jeffrey: their number isn't on the test list. They still get an email.",
+      "No text goes to Jeffrey: test mode is on. They still get an email.",
     );
     expect(textCaption({ ...request, textState: "ready" })).toBe(
       "Jeffrey gets a text and an email.",
@@ -225,7 +225,7 @@ describe("the app never promises a text the test list will hold back", () => {
         "Jeffrey still gets an email from the appointments system within seconds, saying the appointment is confirmed. That can&#x27;t be switched off from here.",
       );
       expect(html).toContain(
-        "Jeffrey&#x27;s number isn&#x27;t on the test list, so the text is held back. Call if they need to know.",
+        "Test mode is on, so the text to Jeffrey is held back. Call if they need to know.",
       );
       expect(html).toContain("— emails Jeffrey");
       expect(html).not.toMatch(/no message sent|No text or email/);
@@ -239,7 +239,7 @@ describe("the app never promises a text the test list will hold back", () => {
     const html = sheet("decline");
     expect(html).toMatch(/<button disabled="" class="[^"]*">Text Jeffrey and remove the request/);
     expect(html).toContain(
-      "Jeffrey&#x27;s number isn&#x27;t on the test list, so no text can go. Call instead.",
+      "Test mode is on, so no text can go to Jeffrey. Call instead.",
     );
   });
 
@@ -660,7 +660,7 @@ describe("held back is never worded as a failure, on any screen that sends", () 
       "text_failed",
     );
     expect(declineStopLine("Jeffrey Stone", "text", "text_held")).toBe(
-      "No text went to Jeffrey: the test list held it back, so nothing was removed. Call Jeffrey instead.",
+      "No text went to Jeffrey: test mode held it back, so nothing was removed. Call Jeffrey instead.",
     );
     expect(declineStopLine("Jeffrey Stone", "text", "text_failed")).toBe(
       "The text to Jeffrey didn't send, so nothing was removed. Call Jeffrey instead.",
@@ -669,18 +669,18 @@ describe("held back is never worded as a failure, on any screen that sends", () 
 
   test("a job step: the note after says held back, not that it didn't go", () => {
     expect(stepTextMissed("held_back")).toBe(
-      "No text went to the customer: the test list held it back. Call them instead.",
+      "No text went to the customer: test mode held it back. Call them instead.",
     );
     expect(stepTextMissed("failed")).toBe("The text to the customer didn't go. Call them instead.");
   });
 
   test("Inbox: a reply to a number off the list is marked on the server and worded as held", () => {
-    expect(SEND_HELD_BUTTON).toBe("Not on the test list — nothing would be sent");
+    expect(SEND_HELD_BUTTON).toBe("Test mode — nothing would be sent");
     expect(sendHeldNote("Jeffrey Stone")).toBe(
-      "Jeffrey Stone's number isn't on the test list, so a reply would be held back and nothing would be sent. Call instead.",
+      "Test mode is on, so a reply to Jeffrey Stone would be held back and nothing would be sent. Call instead.",
     );
     expect(sendHeldAfter("Jeffrey Stone")).toBe(
-      "Nothing was sent: the test list held back the text to Jeffrey Stone. Call instead.",
+      "Nothing was sent: test mode held back the text to Jeffrey Stone. Call instead.",
     );
     const fn = readFileSync(join(ROOT, "src/lib/owner/inbox.functions.ts"), "utf8");
     expect(fn).toContain("sendListForPreview()");

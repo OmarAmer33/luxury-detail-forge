@@ -54,7 +54,7 @@ export function textCaption(r: OwnerRequest): string {
   const first = calledAs(r.name);
   if (r.textState === "ready") return `${first} gets a text and an email.`;
   if (r.textState === "held")
-    return `No text goes to ${first}: their number isn't on the test list. They still get an email.`;
+    return `No text goes to ${first}: test mode is on. They still get an email.`;
   return `No text goes to ${first}. They still get an email.`;
 }
 
@@ -453,7 +453,7 @@ function TextNote({
       : r.textState === "no_phone"
         ? "There's no mobile number on file."
         : r.textState === "held"
-          ? `${first}'s number isn't on the test list, so the text is held back. Call if they need to know.`
+          ? `Test mode is on, so the text to ${first} is held back. Call if they need to know.`
           : "Texting customers is switched off.";
   return (
     <div className="my-4 rounded-xl border border-app-line p-3 text-base text-app-muted">
@@ -493,7 +493,7 @@ function TextMissed({
       <p className="text-lg font-semibold">{done}</p>
       <p className="text-lg">
         {why === "held"
-          ? `No text went to ${first}: the test list held it back. Call so they know.`
+          ? `No text went to ${first}: test mode held it back. Call so they know.`
           : `The text to ${first} didn't send. Call so they know.`}
       </p>
       {r.phone && (
@@ -778,7 +778,7 @@ function DeclineSheet({
       : r.textState === "no_phone"
         ? "There's no mobile number on file."
         : r.textState === "held"
-          ? `${first}'s number isn't on the test list, so no text can go. Call instead.`
+          ? `Test mode is on, so no text can go to ${first}. Call instead.`
           : "Texting customers is switched off, so call instead.";
   return (
     <BottomSheet open title={`Decline ${r.name}?`} onClose={onClose}>
@@ -793,7 +793,7 @@ function DeclineSheet({
       {textFailed && (
         <p role="alert" className="mb-3 rounded-xl border-2 border-app-red p-3 text-lg">
           {textFailed === "held"
-            ? `No text went to ${first}: the test list held it back, so nothing was removed. Call ${first} instead.`
+            ? `No text went to ${first}: test mode held it back, so nothing was removed. Call ${first} instead.`
             : `The text didn't send, so nothing was removed. Call ${first} instead.`}
         </p>
       )}

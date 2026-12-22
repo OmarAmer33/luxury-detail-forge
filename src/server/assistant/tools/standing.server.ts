@@ -7,10 +7,9 @@
 // assistant that asks the same question every morning is worse than a silent
 // one, so this is held in code and not left to the instructions.
 import { z } from "zod";
-import { waitingMinutes } from "@/lib/owner/inbox";
 import { chaseList } from "@/lib/owner/quotes";
 import { nyWall } from "@/lib/owner/time";
-import { waitingLists, waitingTotal, isMissed } from "@/lib/owner/waiting";
+import { MISSED_HEADING, WAITING_HEADINGS, waitingPiles } from "@/lib/owner/waiting";
 import type { LookTool } from "../registry.server";
 import { isOpenQuote } from "./send.server";
 
@@ -51,37 +50,41 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
           nyWall(Date.parse(j.endTime)).date >= wall.date,
       ).length;
 
-    let toConfirm: number | string = UNREAD;
-    let missed: number | string = UNREAD;
-    if (unconfirmed.status === "fulfilled") {
-      const gone = unconfirmed.value.filter((r) => isMissed(r, ctx.now));
-      const live = unconfirmed.value.filter((r) => !isMissed(r, ctx.now));
-      toConfirm = live.length;
-      missed = gone.length;
-      await offer(
-        "confirm_bookings",
-        live.map((r) => r.id),
-        (c) =>
-          `go through the ${n(c, "booking request", "booking requests")} waiting to be confirmed`,
-      );
-      await offer(
-        "close_missed",
-        gone.map((r) => r.id),
-        (c) =>
-          `go after the ${n(c, "booking request", "booking requests")} whose time went by without an answer`,
-      );
-    }
-
-    let waitingOnReply: number | string = UNREAD;
-    if (conversations.status === "fulfilled") {
-      const waiting = conversations.value.filter((c) => waitingMinutes(c, ctx.now) !== null);
-      waitingOnReply = waiting.length;
-      await offer(
-        "reply_waiting",
-        waiting.map((c) => c.id),
-        (c) => `look at the ${n(c, "customer", "customers")} still waiting on a reply`,
-      );
-    }
+    // One definition, the Waiting screen's own: its three counted groups and
+    // the missed list. Nothing here counts or offers a customer any other way,
+    // so the parts always add up to the total and nobody is offered twice.
+    const piles = waitingPiles(
+      {
+        requests: unconfirmed.status === "fulfilled" ? unconfirmed.value : null,
+        inquiries: inquiries.status === "fulfilled" ? inquiries.value : null,
+        conversations: conversations.status === "fulfilled" ? conversations.value : null,
+      },
+      ctx.now,
+    );
+    const size = (ids: string[] | null) => ids?.length ?? UNREAD;
+    await offer(
+      "confirm_bookings",
+      piles.confirm ?? [],
+      (c) =>
+        `go through the ${n(c, "booking request", "booking requests")} under "${WAITING_HEADINGS.confirm}"`,
+    );
+    await offer(
+      "price_jobs",
+      piles.price ?? [],
+      (c) => `price the ${n(c, "job", "jobs")} under "${WAITING_HEADINGS.price}"`,
+    );
+    await offer(
+      "reply_waiting",
+      piles.reply ?? [],
+      (c) =>
+        `look at the ${n(c, "customer", "customers")} under "${WAITING_HEADINGS.reply}", who wrote and have had no answer`,
+    );
+    await offer(
+      "close_missed",
+      piles.missed ?? [],
+      (c) =>
+        `close out the ${n(c, "booking request", "booking requests")} under "${MISSED_HEADING}", whose time went by`,
+    );
 
     let quietQuotes: number | string = UNREAD;
     if (books.status === "fulfilled") {
@@ -97,41 +100,23 @@ export const standingTool: LookTool<z.infer<typeof none>> = {
       );
     }
 
-    const lists = waitingLists(
-      {
-        requests: unconfirmed.status === "fulfilled" ? unconfirmed.value : [],
-        inquiries: inquiries.status === "fulfilled" ? inquiries.value : [],
-        conversations: conversations.status === "fulfilled" ? conversations.value : [],
-      },
-      ctx.now,
-    );
-    const price =
-      inquiries.status === "fulfilled" && unconfirmed.status === "fulfilled" ? lists.price : null;
-    if (price)
-      await offer(
-        "price_jobs",
-        price.map((r) => r.id),
-        (c) => `price the ${n(c, "job", "jobs")} waiting for a quote`,
-      );
-    const total = waitingTotal({
-      confirm: unconfirmed.status === "fulfilled" ? lists.confirm.length : null,
-      price: price ? price.length : null,
-      reply: conversations.status === "fulfilled" ? lists.reply.length : null,
-    });
     const minutes = wall.minutes;
     return {
       partOfDay: minutes < 12 * 60 ? "morning" : minutes < 17 * 60 ? "afternoon" : "evening",
       bookedToday,
+      // The Waiting screen, in its own words. total is these three added up.
       waitingOnHim: {
-        total: total ?? UNREAD,
-        bookingsToConfirm: toConfirm,
-        jobsToPrice: price ? price.length : UNREAD,
-        customersWaitingOnAReply: waitingOnReply,
+        total: piles.total ?? UNREAD,
+        confirmABooking: size(piles.confirm),
+        priceAJob: size(piles.price),
+        reply: size(piles.reply),
       },
-      // Not counted as waiting on him today: listed at the bottom of Waiting.
-      missedBookingRequests: missed,
+      // Listed at the bottom of Waiting under "Missed — close these out". Not in the count.
+      missedCloseTheseOut: size(piles.missed),
+      // On Money, not on Waiting. Not in the count.
       quotesGoneQuiet: quietQuotes,
       mayOffer,
+      names: `Use the Waiting screen's names: "${WAITING_HEADINGS.confirm}", "${WAITING_HEADINGS.price}", "${WAITING_HEADINGS.reply}", and "${MISSED_HEADING}". total is the first three added up: say it as the number waiting on him and never add the missed ones or the quiet quotes to it. A customer who only asked for a time through the website is a booking request and is never under "${WAITING_HEADINGS.reply}".`,
       note: "Offer at most one next step, and only one listed under mayOffer, put as a short question in your own words. If mayOffer is empty, offer nothing: each of those has been put to him already and nothing under it has changed. Anything that reads as could not be read is not zero: say it could not be read.",
     };
   },

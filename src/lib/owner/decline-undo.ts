@@ -29,7 +29,7 @@ export function declineStopLine(name: string, how: DeclineHow, why: DeclineStop)
   if (why === "left")
     return `${name}'s request was not declined: the app was put away before it went through. ${how === "text" ? "No text was sent. " : ""}It is back in the list.`;
   if (why === "text_held")
-    return `No text went to ${first}: the test list held it back, so nothing was removed. Call ${first} instead.`;
+    return `No text went to ${first}: test mode held it back, so nothing was removed. Call ${first} instead.`;
   if (why === "text_failed")
     return `The text to ${first} didn't send, so nothing was removed. Call ${first} instead.`;
   return `Couldn't decline ${name}'s request, so it is still here. ${how === "text" ? `Check Sent to customers before trying again, in case the text to ${first} went.` : "Try again."}`;

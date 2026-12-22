@@ -369,9 +369,7 @@ describe("a send that does not go is never reported as sent", () => {
       sends,
     });
     expect(first.text).toContain("One text to send:");
-    expect(first.text).toContain(
-      "Not sending to Sam Ortiz: held back, their number isn't on the test list.",
-    );
+    expect(first.text).toContain("Not sending to Sam Ortiz: held back by test mode.");
     const r = await ask(
       "yes",
       { model: scripted().model, store, reads: listed, sends },
@@ -379,9 +377,7 @@ describe("a send that does not go is never reported as sent", () => {
     );
     expect(sends.log).toHaveLength(1);
     expect(r.text).toContain("Sent a text to Maria Lopez.");
-    expect(r.text).toContain(
-      "Not sent to Sam Ortiz: held back, their number isn't on the test list.",
-    );
+    expect(r.text).toContain("Not sent to Sam Ortiz: held back by test mode.");
     expect(store.sends.find((s) => s.recipientName === "Sam Ortiz")).toMatchObject({
       outcome: "held",
       basis: null,
@@ -393,7 +389,7 @@ describe("a send that does not go is never reported as sent", () => {
     const sends = fakeSends({
       text: (name) =>
         name === "Maria Lopez"
-          ? { state: "held", why: "held back, not on the test list" }
+          ? { state: "held", why: "held back by test mode" }
           : { state: "failed", why: "the message service turned it down" },
     });
     const deps = { store, reads: reads(), sends };
@@ -403,13 +399,13 @@ describe("a send that does not go is never reported as sent", () => {
     });
     const r = await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
     expect(r.text).toContain("No text was sent.");
-    expect(r.text).toContain("Not sent to Maria Lopez: held back, not on the test list.");
+    expect(r.text).toContain("Not sent to Maria Lopez: held back by test mode.");
     expect(r.text).toContain("Not sent to Sam Ortiz: the message service turned it down.");
     expect(r.text).not.toMatch(/Sent a text/);
     expect(
       store.sends.filter((s) => s.basis).map((s) => [s.recipientName, s.outcome, s.reason]),
     ).toEqual([
-      ["Maria Lopez", "held", "held back, not on the test list"],
+      ["Maria Lopez", "held", "held back by test mode"],
       ["Sam Ortiz", "failed", "the message service turned it down"],
     ]);
   });
@@ -511,7 +507,7 @@ describe("a send that did not go is not a thing done", () => {
   test("nothing held back or failed is written as done, so undo never says it was sent and still reaches his earlier change", async () => {
     const store = memory();
     const sends = fakeSends({
-      text: () => ({ state: "held", why: "held back, not on the test list" }),
+      text: () => ({ state: "held", why: "held back by test mode" }),
     });
     const deps = { store, reads: reads(), sends };
     // First a change that can be taken back.
@@ -686,7 +682,7 @@ describe("sending a quote", () => {
   test("held back by the test list, switched off, or on hold: nothing is put forward", async () => {
     const off = { textsOn: true, quotesOn: true, phoneClear: () => true, emailClear: () => true };
     const cases: [Partial<AssistantReads>, string][] = [
-      [{ sendCheck: async () => ({ ...off, emailClear: () => false }) }, "isn't on the test list"],
+      [{ sendCheck: async () => ({ ...off, emailClear: () => false }) }, "Test mode is on"],
       [{ sendCheck: async () => ({ ...off, quotesOn: false }) }, "switched off"],
       [
         {

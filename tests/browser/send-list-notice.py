@@ -32,7 +32,7 @@ async def run(b, w, h):
         await expect(items).to_have_count(2)
         await expect(items.nth(0)).to_contain_text("Text to a customer (confirmed)")
         await expect(items.nth(0)).to_contain_text("To (555) 010-4471")
-        await expect(items.nth(0)).to_contain_text("Not on the test list. Nothing was sent.")
+        await expect(items.nth(0)).to_contain_text("Held by test mode. Nothing was sent.")
         await expect(items.nth(1)).to_contain_text("New-booking email to the shop")
         await expect(items.nth(1)).to_contain_text("held back 2 times")
         wide = await page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")

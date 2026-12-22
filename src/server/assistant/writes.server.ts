@@ -165,7 +165,7 @@ export function liveSends(env: SendEnv): CustomerSends {
       case "disabled":
         return { state: "off", why: "sending quotes from here is switched off" };
       case "held_back":
-        return { state: "held", why: `held back, that address isn't on the test list.${detail}` };
+        return { state: "held", why: `held back by test mode.${detail}` };
       case "unsure":
         return { state: "unsure", why: out.detail ?? "Wave gave no clear answer" };
       case "not_connected":

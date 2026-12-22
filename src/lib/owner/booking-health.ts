@@ -77,10 +77,9 @@ export function shopTextState(r: BookingOutcomeRow): SendState {
 }
 
 const TEXT_HELD_WORDS: Record<string, string> = {
-  not_listed: "your number isn't on the test list",
-  unchecked: "your number couldn't be looked up, so it couldn't be checked against the test list",
-  no_number:
-    "there's no phone number on the shop's contact, so it couldn't be checked against the test list",
+  not_listed: "test mode held it back",
+  unchecked: "your number couldn't be looked up, so test mode held it back",
+  no_number: "there's no phone number on the shop's contact, so test mode held it back",
 };
 
 /** What was left unsent on purpose for this booking, said plainly. Empty when nothing was. */
@@ -89,15 +88,15 @@ export function onPurposeNotes(r: BookingOutcomeRow): string[] {
   if (emailState(r) === "held")
     notes.push(
       heldReason(r.email_failure) === "not_listed"
-        ? "Nothing was emailed to the shop: the shop's address isn't on the test list."
-        : "Nothing was emailed to the shop: the test list held it back.",
+        ? "Nothing was emailed to the shop: test mode held back the shop's address."
+        : "Nothing was emailed to the shop: test mode held it back.",
     );
   const text = shopTextState(r);
   if (text === "off")
     notes.push("No text was sent to you: texts about new bookings are switched off.");
   if (text === "held")
     notes.push(
-      `No text was sent to you: ${TEXT_HELD_WORDS[heldReason(r.owner_sms_failure) ?? ""] ?? "the test list held it back"}.`,
+      `No text was sent to you: ${TEXT_HELD_WORDS[heldReason(r.owner_sms_failure) ?? ""] ?? "test mode held it back"}.`,
     );
   return notes;
 }

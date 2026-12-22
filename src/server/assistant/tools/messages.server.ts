@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { standingOf, waitingLabel, waitingMinutes } from "@/lib/owner/inbox";
+import { unansweredSince, waitingLabel } from "@/lib/owner/inbox";
+import { WAITING_HEADINGS } from "@/lib/owner/waiting";
 import type { LookTool } from "../registry.server";
 import { whenText } from "./when";
 import { pickOne } from "./who";
@@ -8,11 +9,15 @@ const none = z.object({});
 const LIMIT_NOTE =
   "Only the most recent conversations are checked, the same ones Waiting shows. Text messages only: calls are not in here.";
 
-/** Customers still waiting on a person to reply, longest wait first. Looks only. */
+/**
+ * The "Reply" group on Waiting: customers who wrote and no person has answered,
+ * longest wait first. Looks only. The same rule as the screen (unansweredSince),
+ * so a website booking request is never listed here as well as under bookings.
+ */
 export const waitingTool: LookTool<z.infer<typeof none>> = {
   name: "waiting_on_reply",
   description:
-    "Customers who wrote, or asked for a time through the website, and have not had a reply from a person yet. Longest wait first.",
+    "Customers who wrote a message and have not had a reply from a person yet: the Reply group on the Waiting screen. Longest wait first. Someone who only asked for a time through the website is a booking request and is not here.",
   permission: "act",
   changes: false,
   schema: none,
@@ -20,25 +25,22 @@ export const waitingTool: LookTool<z.infer<typeof none>> = {
   async run(_args, ctx) {
     const all = await ctx.reads.conversations(ctx.now);
     const waiting = all
-      .map((c) => ({ c, min: waitingMinutes(c, ctx.now) }))
-      .filter((x): x is { c: (typeof all)[number]; min: number } => x.min !== null)
+      .map((c) => ({ c, since: unansweredSince(c) }))
+      .filter((x): x is { c: (typeof all)[number]; since: string } => x.since !== null)
+      .map((x) => ({ ...x, min: Math.max(0, Math.floor((ctx.now - Date.parse(x.since)) / 60000)) }))
       .sort((a, b) => b.min - a.min);
     return {
-      waiting: waiting.map(({ c, min }) => {
-        const s = standingOf(c);
-        return {
-          customer: c.name,
-          phone: c.phone,
-          since: whenText(s.askedAt ?? c.lastAt),
-          waited: waitingLabel(min),
-          theyDid:
-            s.ask === "requested" ? "asked for a time through the website" : "wrote a message",
-          theirLastMessage: c.lastDirection === "inbound" ? c.preview : null,
-          anAutomaticNoticeWentOut: s.notice,
-        };
-      }),
+      group: WAITING_HEADINGS.reply,
+      waiting: waiting.map(({ c, since, min }) => ({
+        customer: c.name,
+        phone: c.phone,
+        since: whenText(since),
+        waited: waitingLabel(min),
+        theirLastMessage: c.lastDirection === "inbound" ? c.preview : null,
+        anAutomaticNoticeWentOut: c.standing?.notice ?? false,
+      })),
       waitingCount: waiting.length,
-      note: `An automatic notice is not a reply. ${LIMIT_NOTE}`,
+      note: `An automatic notice is not a reply. Booking requests from the website are not in here: they are under bookings. ${LIMIT_NOTE}`,
     };
   },
 };
