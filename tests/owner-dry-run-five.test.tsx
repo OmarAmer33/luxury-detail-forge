@@ -238,9 +238,7 @@ describe("the app never promises a text the test list will hold back", () => {
   test("decline will not offer a text it cannot send", () => {
     const html = sheet("decline");
     expect(html).toMatch(/<button disabled="" class="[^"]*">Text Jeffrey and remove the request/);
-    expect(html).toContain(
-      "Test mode is on, so no text can go to Jeffrey. Call instead.",
-    );
+    expect(html).toContain("Test mode is on, so no text can go to Jeffrey. Call instead.");
   });
 
   test("the gate and the list themselves are not what changed", () => {

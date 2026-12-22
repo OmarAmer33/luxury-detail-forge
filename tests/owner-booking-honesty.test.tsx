@@ -111,9 +111,7 @@ describe("the text to the shop: switched off, held back and failed are three thi
     expect(onPurposeNotes(off)).toEqual([
       "No text was sent to you: texts about new bookings are switched off.",
     ]);
-    expect(onPurposeNotes(held)).toEqual([
-      "No text was sent to you: test mode held it back.",
-    ]);
+    expect(onPurposeNotes(held)).toEqual(["No text was sent to you: test mode held it back."]);
     expect(onPurposeNotes(unchecked)).toEqual([
       "No text was sent to you: your number couldn't be looked up, so test mode held it back.",
     ]);
