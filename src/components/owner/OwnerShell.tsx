@@ -5,11 +5,24 @@ import { THEME_BOOT_SCRIPT, applyTheme, useOwnerTheme } from "@/lib/owner/theme"
  * Full-screen frame that sits above the marketing site's header and footer.
  * Its colours come from the theme tokens (dark or light), never from a literal.
  */
-export function OwnerFrame({ children }: { children: ReactNode }) {
+export function OwnerFrame({
+  children,
+  locked = false,
+}: {
+  children: ReactNode;
+  /**
+   * The signed-in app: the frame itself never scrolls or moves; only the
+   * region between the header and the tabs does.
+   */
+  locked?: boolean;
+}) {
   const [theme] = useOwnerTheme();
   useLayoutEffect(() => applyTheme(theme), [theme]);
   return (
-    <div className="owner-app fixed inset-0 z-[100] flex flex-col overflow-x-hidden bg-app-bg text-app-text">
+    <div
+      data-owner-frame
+      className={`owner-app fixed inset-0 z-[100] flex flex-col bg-app-bg text-app-text ${locked ? "overflow-hidden" : "overflow-x-hidden"}`}
+    >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       {children}
     </div>

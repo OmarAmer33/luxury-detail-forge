@@ -174,7 +174,7 @@ export function AppChrome({
   }, [demo, queryClient]);
 
   return (
-    <OwnerFrame>
+    <OwnerFrame locked>
       <header className="flex min-h-14 shrink-0 items-center justify-between border-b border-app-line px-4 pt-[env(safe-area-inset-top)]">
         <p data-owner-location className="font-lead text-base font-extrabold text-app-text">
           {title}
@@ -230,7 +230,11 @@ export function AppChrome({
       <div
         ref={scrollRef}
         data-owner-scroll
-        className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6"
+        // `relative` and `min-h-0` hold the frame still: anything positioned
+        // inside a screen (a label for screen readers, say) is placed against
+        // this region and scrolls with it, instead of against the frame, where
+        // it sat past the tabs and made the whole frame scroll.
+        className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pt-4 pb-6"
       >
         {!demo && <InstallPrompt />}
         {children}
