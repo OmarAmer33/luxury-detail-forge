@@ -490,6 +490,7 @@ test("reschedule confirms the appointment at the new time with the real job leng
       appointmentStatus: "confirmed",
       startTime: "2026-12-16T15:00:00.000Z",
       endTime: "2026-12-16T19:00:00.000Z",
+      assignedUserId: "G6ttznE3iWPWGtSzIDID",
       ignoreFreeSlotValidation: true,
       ignoreDateRange: true,
       toNotify: false,

@@ -61,7 +61,10 @@ function calendar(over: Partial<Calendar> = {}): Calendar {
     };
     cal.calls.push(call);
     if (call.method === "GET") {
-      if (cal.readFails) return new Response("down", { status: 502 });
+      // For the read-back test, let the update's pre-read succeed and fail
+      // only once there has been a write to check.
+      if (cal.readFails && Object.keys(kept).length > 0)
+        return new Response("down", { status: 502 });
       return Response.json({ appointment: cal.shows ? cal.shows(kept) : kept });
     }
     const refused = cal.write?.(call);
@@ -104,6 +107,7 @@ describe("every length he can pick goes to the calendar exactly as chosen", () =
         appointmentStatus: "confirmed",
         startTime: startIso,
         endTime: want,
+        assignedUserId: ASSIGNED_USER_ID,
         ignoreFreeSlotValidation: true,
         ignoreDateRange: true,
         toNotify: false,
@@ -129,6 +133,7 @@ describe("every length he can pick goes to the calendar exactly as chosen", () =
         endTime: new Date(endTimeFor(from, choice)).toISOString(),
       });
       expect(writes(cal)[0]?.body?.["ignoreFreeSlotValidation"]).toBe(true);
+      expect(writes(cal)[0]?.body?.["assignedUserId"]).toBe(ASSIGNED_USER_ID);
       expect(writes(cal)[0]?.body?.["endTime"]).toBe(done.endTime);
     }
   });
@@ -158,10 +163,31 @@ describe("every length he can pick goes to the calendar exactly as chosen", () =
     await liveCalendar(() => createCrm("x")).move("a1", startIso, end, "new");
     expect(writes(cal)[0]?.body).toMatchObject({
       ignoreFreeSlotValidation: true,
+      assignedUserId: ASSIGNED_USER_ID,
       startTime: startIso,
       endTime: end,
       appointmentStatus: "new",
     });
+  });
+
+  test("an update keeps the appointment's existing team member", async () => {
+    const cal = calendar({
+      shows: (k) => ({
+        ...k,
+        startTime: typeof k["startTime"] === "string" ? k["startTime"] : startIso,
+        endTime:
+          typeof k["endTime"] === "string"
+            ? k["endTime"]
+            : new Date(START + 1_800_000).toISOString(),
+        assignedUserId: "the-person-already-on-the-job",
+      }),
+    });
+    await confirmRequest(createCrm("x"), {
+      id: "a1",
+      startTime: startIso,
+      choice: { kind: "hours", hours: 3.5 },
+    });
+    expect(writes(cal)[0]?.body?.["assignedUserId"]).toBe("the-person-already-on-the-job");
   });
 
   test("nothing in the write path shortens, rounds or snaps a time", () => {
@@ -221,7 +247,7 @@ describe("a calendar that says no is never reported as done", () => {
       })
       .catch((x: unknown) => x);
     expect((e as Error).message).toBe(
-      'The calendar refused this. It answered: "assignedUserId is required on a team calendar when ignoreFreeSlotValidation is true." Nothing was booked and the customer has not been told. You can try another time or length.',
+      'The calendar refused this. It answered: "assignedUserId is required on a team calendar when ignoreFreeSlotValidation is true." Nothing was booked and the customer has not been told. You can try another time.',
     );
     expect((e as Error).message).not.toMatch(/service error|422/);
   });
@@ -229,9 +255,24 @@ describe("a calendar that says no is never reported as done", () => {
   test("a refusal with no sentence says so, and states no cause", () => {
     for (const body of ["", "<html>", "{}", '{"message":42}', `{"message":"${"x".repeat(300)}"}`])
       expect(failureLine("confirm", refusalFrom(400, body))).toBe(
-        "The calendar refused this and did not say why. It is still unconfirmed and the customer has not been told. You can try another length, or call them.",
+        "The calendar refused this and did not say why. It is still unconfirmed and the customer has not been told. You can call them.",
       );
     expect(calendarSaid('{"message":["a","b"]}')).toBe("a; b");
+  });
+
+  test("a team-member refusal does not suggest changing the length", () => {
+    const line = failureLine(
+      "confirm",
+      refusalFrom(
+        400,
+        '{"message":"No team member is free at this time. Send assignedUserId to choose one."}',
+      ),
+    );
+    expect(line).toBe(
+      'The calendar refused this. It answered: "No team member is free at this time. Send assignedUserId to choose one." It is still unconfirmed and the customer has not been told. You can call them.',
+    );
+    expect(line).not.toContain("another length");
+    expect(failureLine("confirm", refusalFrom(400, DURATION_400))).toContain("another length");
   });
 
   test("the calendar takes the write but shows something else: not done", async () => {

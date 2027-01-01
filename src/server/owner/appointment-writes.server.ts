@@ -67,8 +67,10 @@ export function appointmentBody(fields: Record<string, unknown>): Record<string,
  * duration option for this calendar". With it, 3.5 hours, to closing, to the
  * next day's closing, a move and 72 hours were all kept exactly as sent. A
  * create with it also needs the team member named, or the calendar answers
- * 422 "assignedUserId is required on a team calendar". The times go as
- * chosen: nothing here shortens, rounds or pads a job to fit.
+ * 422 "assignedUserId is required on a team calendar". An update needs the
+ * team member too; the appointment's existing assignee is kept, with the
+ * calendar's team member as the fallback. The times go as chosen: nothing
+ * here shortens, rounds or pads a job to fit.
  */
 const AS_CHOSEN = { ignoreFreeSlotValidation: true, ignoreDateRange: true } as const;
 
@@ -76,6 +78,8 @@ export type AppointmentSeen = {
   startTime: string;
   endTime: string;
   appointmentStatus: string;
+  /** Who the calendar has doing the job, so an update does not reassign it. */
+  assignedUserId: string | null;
   deleted: boolean;
 };
 
@@ -83,25 +87,28 @@ export function appointmentWrites(
   send: AppointmentSend,
   ids: { locationId: string; calendarId: string; assignedUserId: string },
 ) {
+  /** One appointment as the calendar holds it now. A read: it changes nothing and messages nobody. */
+  async function read(id: string): Promise<AppointmentSeen | null> {
+    const r = (await send(
+      "GET",
+      `/calendars/events/appointments/${encodeURIComponent(id)}`,
+      {},
+    )) as {
+      appointment?: Record<string, unknown>;
+    } & Record<string, unknown>;
+    const a = r.appointment ?? r;
+    if (typeof a["startTime"] !== "string" || typeof a["endTime"] !== "string") return null;
+    return {
+      startTime: a["startTime"],
+      endTime: a["endTime"],
+      appointmentStatus: typeof a["appointmentStatus"] === "string" ? a["appointmentStatus"] : "",
+      assignedUserId: typeof a["assignedUserId"] === "string" ? a["assignedUserId"] : null,
+      deleted: a["deleted"] === true,
+    };
+  }
+
   return {
-    /** One appointment as the calendar holds it now. A read: it changes nothing and messages nobody. */
-    async read(id: string): Promise<AppointmentSeen | null> {
-      const r = (await send(
-        "GET",
-        `/calendars/events/appointments/${encodeURIComponent(id)}`,
-        {},
-      )) as {
-        appointment?: Record<string, unknown>;
-      } & Record<string, unknown>;
-      const a = r.appointment ?? r;
-      if (typeof a["startTime"] !== "string" || typeof a["endTime"] !== "string") return null;
-      return {
-        startTime: a["startTime"],
-        endTime: a["endTime"],
-        appointmentStatus: typeof a["appointmentStatus"] === "string" ? a["appointmentStatus"] : "",
-        deleted: a["deleted"] === true,
-      };
-    },
+    read,
     /** A new appointment. The customer is messaged automatically. */
     create(input: {
       contactId: string;
@@ -120,11 +127,19 @@ export function appointmentWrites(
       return send("POST", "/calendars/events/appointments", body);
     },
     /** Changes an appointment, a move included. The customer is messaged automatically. */
-    update(
+    async update(
       id: string,
       patch: { startTime?: string; endTime?: string; appointmentStatus: string },
     ): Promise<unknown> {
-      const body = appointmentBody({ ...patch, ...AS_CHOSEN });
+      // Build first so a missing status is refused before even the read. The
+      // assignee is then replaced with the one already on the appointment.
+      const body = appointmentBody({
+        ...patch,
+        assignedUserId: ids.assignedUserId,
+        ...AS_CHOSEN,
+      });
+      const current = await read(id);
+      body["assignedUserId"] = current?.assignedUserId || ids.assignedUserId;
       return send("PUT", `/calendars/events/appointments/${encodeURIComponent(id)}`, body);
     },
     /** Removes a calendar entry outright. No body, so no status to set. */

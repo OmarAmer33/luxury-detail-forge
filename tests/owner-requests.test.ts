@@ -76,6 +76,7 @@ test("confirm sets status confirmed with the real end time", async () => {
     appointmentStatus: "confirmed",
     startTime: "2026-11-02T16:00:00.000Z",
     endTime: "2026-11-02T18:00:00.000Z",
+    assignedUserId: "G6ttznE3iWPWGtSzIDID",
     ignoreFreeSlotValidation: true,
     ignoreDateRange: true,
     toNotify: false,

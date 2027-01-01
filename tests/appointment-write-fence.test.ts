@@ -116,11 +116,12 @@ describe("appointment writes: no body without a chosen status", () => {
     await writes.update("a1", { startTime: "2026-12-22T15:00:00.000Z", appointmentStatus: "new" });
     expect(sent.map((s) => [s.method, s.path])).toEqual([
       ["POST", "/calendars/events/appointments"],
+      ["GET", "/calendars/events/appointments/a1"],
       ["PUT", "/calendars/events/appointments/a1"],
     ]);
     expect(sent[0]?.body["appointmentStatus"]).toBe("confirmed");
-    expect(sent[1]?.body["appointmentStatus"]).toBe("new");
-    expect(sent[1]?.body).not.toHaveProperty("endTime");
+    expect(sent[2]?.body["appointmentStatus"]).toBe("new");
+    expect(sent[2]?.body).not.toHaveProperty("endTime");
   });
 
   test("a missing, empty or unknown status is refused before any request is made", async () => {
@@ -180,7 +181,8 @@ describe("appointment writes: no body without a chosen status", () => {
       ).rejects.toThrow(AppointmentWriteRefused);
       expect(requests).toBe(0);
       await crm.updateAppointment("a1", { appointmentStatus: "confirmed" });
-      expect(requests).toBe(1);
+      // One read to keep the current assignee, then the update itself.
+      expect(requests).toBe(2);
     } finally {
       globalThis.fetch = real;
     }

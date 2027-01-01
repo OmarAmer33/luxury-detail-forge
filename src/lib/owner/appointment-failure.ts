@@ -41,12 +41,28 @@ export function refusalFrom(status: number, body: string): CalendarFailure {
 }
 
 const STILL: Record<CalendarAct, string> = {
-  confirm:
-    "It is still unconfirmed and the customer has not been told. You can try another length, or call them.",
-  move: "It has not moved and the customer has not been told a new time. You can try another time or length, or call them.",
-  book: "Nothing was booked and the customer has not been told. You can try another time or length.",
+  confirm: "It is still unconfirmed and the customer has not been told.",
+  move: "It has not moved and the customer has not been told a new time.",
+  book: "Nothing was booked and the customer has not been told.",
   decline: "It is still on your list.",
 };
+
+/** Another length is useful only when the calendar actually objected to the length. */
+function whatNext(act: CalendarAct, said: string | null): string {
+  const length = said !== null && /duration|length/i.test(said);
+  switch (act) {
+    case "confirm":
+      return length ? "You can try another length, or call them." : "You can call them.";
+    case "move":
+      return length
+        ? "You can try another time or length, or call them."
+        : "You can try another time, or call them.";
+    case "book":
+      return length ? "You can try another time or length." : "You can try another time.";
+    case "decline":
+      return "";
+  }
+}
 
 export const LOOK_FIRST = "Look at the calendar before trying again.";
 
@@ -55,8 +71,8 @@ export function failureLine(act: CalendarAct, f: CalendarFailure): string {
   switch (f.kind) {
     case "refused":
       return f.said
-        ? `The calendar refused this. It answered: "${f.said}" ${STILL[act]}`
-        : `The calendar refused this and did not say why. ${STILL[act]}`;
+        ? `The calendar refused this. It answered: "${f.said}" ${STILL[act]} ${whatNext(act, f.said)}`.trim()
+        : `The calendar refused this and did not say why. ${STILL[act]} ${whatNext(act, null)}`.trim();
     case "no_access":
       return "This login doesn't have access to change appointments, so nothing was changed.";
     case "no_answer":
