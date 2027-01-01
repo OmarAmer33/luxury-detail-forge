@@ -38,12 +38,12 @@ const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) =>
 describe("the quote email", () => {
   test("says the amount, what it covers, the size he gave and how long it is good for, from the shop", () => {
     const mail = quoteEmail(base)!;
-    expect(mail.subject).toBe("Your quote from Top Elite Auto (381)");
+    expect(mail.subject).toBe("Your quote from Top Elite Auto Detailing (381)");
     expect(mail.text).toBe(
       [
         "Hi Vanessa,",
         "",
-        "Here is your quote from Top Elite Auto for your SUV.",
+        "Here is your quote from Top Elite Auto Detailing for your SUV.",
         "",
         "Elite Full Detail (SUV/Pick Ups): $380.00",
         "State tax: $25.18",
@@ -56,7 +56,7 @@ describe("the quote email", () => {
         "",
         "Questions? Reply to this email or call us at (908) 293-3934.",
         "",
-        "Top Elite Auto · 3 Dundar Rd, Springfield, NJ 07081 · (908) 293-3934 · topeliteauto.com",
+        "Top Elite Auto Detailing · 3 Dundar Rd, Springfield, NJ 07081 · (908) 293-3934 · topeliteauto.com",
       ].join("\n"),
     );
     for (const said of [
@@ -66,7 +66,7 @@ describe("the quote email", () => {
       "January 31, 2027",
     ])
       expect(mail.html).toContain(said);
-    expect(QUOTE_EMAIL_FROM).toBe("Top Elite Auto <bookings@mail.topeliteauto.com>");
+    expect(QUOTE_EMAIL_FROM).toBe("Top Elite Auto Detailing <bookings@mail.topeliteauto.com>");
   });
 
   test("the only link is Wave's, byte for byte, with nothing wrapped round it or added to it", () => {
@@ -109,7 +109,7 @@ describe("the quote email", () => {
 
   test("no size: nothing is said about the vehicle; a make or model is never written", () => {
     const mail = quoteEmail({ ...base, size: null })!;
-    expect(mail.text).toContain("Here is your quote from Top Elite Auto.");
+    expect(mail.text).toContain("Here is your quote from Top Elite Auto Detailing.");
     expect(sizePhrase(null)).toBe("");
     expect(sizePhrase("car")).toBe(" for your car");
     expect(sizePhrase("xl")).toBe(" for your large suv or truck");
@@ -138,7 +138,7 @@ describe("the quote email", () => {
     expect(html).toContain('name="color-scheme" content="light dark"');
     expect(html).toContain("max-width:560px");
     expect(html).toContain("border-bottom:4px solid #A92003");
-    expect(html).toContain('alt="Top Elite Auto"');
+    expect(html).toContain('alt="Top Elite Auto Detailing"');
     // The wordmark is the shop's own file, copied as it is.
     const served = readFileSync(join(import.meta.dir, "../public/email/logo.png"));
     const source = readFileSync(join(import.meta.dir, "../src/assets/logo-dark.png"));

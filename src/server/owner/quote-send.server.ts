@@ -37,7 +37,9 @@
 // sendQuoteAgain emails a quote the customer already has, once more: same
 // switch, list and single-use token, then a fresh read, and it goes only if
 // Wave still has it open, to the same address, at the same total, with a
-// usable link. It changes nothing in Wave.
+// usable link. Afterwards it moves the quote's sent time in Wave to now
+// (estimateMarkSent again), so the gone-quiet clock starts over; nothing else
+// on the quote changes.
 //
 // This file can create a customer and a quote, approve that quote, mark it as
 // sent and remove its own unsent quote. It has no invoice, payment, deposit,
@@ -136,6 +138,9 @@ export const noLink = (number: string | null) =>
 export const NOT_MARKED =
   "It was emailed, but Wave still shows it as saved. Mark it as sent in Wave.";
 /** How Wave is told the quote went: the link was shared; failing that, plainly marked as sent. */
+/** Said when it was emailed again but Wave kept the earlier sent time. */
+export const AGAIN_NOT_MARKED =
+  "Wave still shows the earlier date it was sent, so it may show as gone quiet sooner than it should.";
 export const MARK_METHODS = ["SHARED_LINK", "MARKED_SENT"] as const;
 
 type Errs = { message?: string | null }[] | null | undefined;
@@ -476,18 +481,7 @@ export async function sendQuote(input: {
   const went = await wave.email({ ...mail, estimateId: estimate.id, to: input.email });
   if (went === "sent") {
     // The email has gone. Marking it in Wave reaches nobody, so it may be tried twice.
-    const sentAt = new Date(input.now ?? Date.now()).toISOString();
-    let marked = false;
-    for (const sendMethod of MARK_METHODS) {
-      const mark = await wave.change<{
-        estimateMarkSent: { didSucceed: boolean; inputErrors: Errs };
-      }>(
-        "mutation($input:EstimateMarkSentInput!){ estimateMarkSent(input:$input){ didSucceed inputErrors{ message } estimate{ id status lastSentAt } } }",
-        { input: { estimateId: estimate.id, sendMethod, sentAt } },
-      );
-      marked = mark.kind === "ok" && mark.data.estimateMarkSent.didSucceed;
-      if (marked) break;
-    }
+    const marked = await markSent(wave, estimate.id, input.now ?? Date.now());
     return {
       sent: true,
       estimateId: estimate.id,
@@ -513,10 +507,32 @@ export async function sendQuote(input: {
 }
 
 /**
+ * Marks a quote as sent in Wave at the given moment. It reaches nobody (proven
+ * on the shop's test record, 1 Jan 2027: SHARED_LINK was taken first time, set
+ * the sent time to the one given, and a second call moved it). True once Wave
+ * takes it.
+ */
+async function markSent(wave: QuoteWave, estimateId: string, at: number): Promise<boolean> {
+  const sentAt = new Date(at).toISOString();
+  for (const sendMethod of MARK_METHODS) {
+    const mark = await wave.change<{
+      estimateMarkSent: { didSucceed: boolean; inputErrors: Errs };
+    }>(
+      "mutation($input:EstimateMarkSentInput!){ estimateMarkSent(input:$input){ didSucceed inputErrors{ message } estimate{ id status lastSentAt } } }",
+      { input: { estimateId, sendMethod, sentAt } },
+    );
+    if (mark.kind === "ok" && mark.data.estimateMarkSent.didSucceed) return true;
+  }
+  return false;
+}
+
+/**
  * Emails a quote the customer already has, once more: the app's own email with
- * Wave's link, never Wave's. Nothing in Wave is written or changed: it is
- * read, and if it still stands as he was shown, the one email goes through
- * the gate.
+ * Wave's link, never Wave's. The quote is read, and if it still stands as he
+ * was shown, the one email goes through the gate. Then its sent time in Wave
+ * is moved to now, which reaches nobody: the gone-quiet clock reads that time,
+ * and a customer who was just emailed again must not look weeks quiet.
+ * Nothing else on the quote is touched.
  */
 export async function sendQuoteAgain(input: {
   store: TokenStore;
@@ -528,6 +544,8 @@ export async function sendQuoteAgain(input: {
   flag: string | undefined;
   host: string | null;
   wave?: QuoteWave;
+  /** The moment it goes; now when left out. */
+  now?: number;
 }): Promise<SendResult> {
   if (!quoteSendingEnabled(input.flag, input.host)) return { sent: false, reason: "disabled" };
   const cleared = await clearEmail({ kind: "quote", to: [input.email] });
@@ -578,8 +596,16 @@ export async function sendQuoteAgain(input: {
   if (!mail || !waveLink(link))
     return { sent: false, reason: "failed", detail: noLink(now.number) };
   const went = await wave.email({ ...mail, estimateId: input.estimateId, to: input.email });
-  if (went === "sent")
-    return { sent: true, estimateId: input.estimateId, number: now.number, link };
+  if (went === "sent") {
+    const moved = await markSent(wave, input.estimateId, input.now ?? Date.now());
+    return {
+      sent: true,
+      estimateId: input.estimateId,
+      number: now.number,
+      link,
+      ...(moved ? {} : { note: AGAIN_NOT_MARKED }),
+    };
+  }
   if (went === "unclear")
     return {
       sent: false,

@@ -9,11 +9,19 @@
 //   app's words, and only his plain yes to that question runs it
 // - a reply to a question that is neither a yes nor a no never gets the same
 //   thing built and asked again: the question stays open and he is asked which
+// - one quote is one email: a quote that has already gone is never sent again
+//   on a bare "send" or "yes"; only his asking for it again in so many words
+//   starts a second one, and that is asked about like any other send
 // - what was changed is said in the app's words, not the model's
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
+  CANT_CHECK_SENT,
   CHANGED_SINCE_ASKED,
+  REPEAT_WINDOW_MS,
+  alreadyWent,
+  asksAgain,
+  bareGoAhead,
   CONFIRM_FRESH_MS,
   FIGURE_IN_TEXT,
   FIGURE_NOT_HIS,
@@ -53,13 +61,14 @@ import {
   allAsShown,
   runHeld,
   sameHeld,
+  repeatOf,
   runTool,
   type AnyTool,
   type ToolPorts,
   type ToolTurn,
 } from "./registry.server";
 import type { AssistantReads } from "./reads.server";
-import type { AssistantStore, HeldAction, OpenQuestion } from "./store.server";
+import type { AssistantStore, HeldAction, OpenQuestion, QuoteSend } from "./store.server";
 import type { ActWrites, CalendarWrites, CustomerSends } from "./writes.server";
 
 export type BrainDeps = {
@@ -165,6 +174,43 @@ export async function assistantTurn(
   /** The model's words, then what was changed, in the app's words. */
   const withDid = (words: string) => [words, ...did].filter(Boolean).join("\n\n");
 
+  /** Quote emails on the record, read once a turn and only when a quote is held. Throws when unreadable. */
+  let quoteSends: Promise<QuoteSend[]> | null = null;
+  const sentQuotes = () =>
+    (quoteSends ??= store.quoteSends(new Date(now - 35 * 24 * 60 * 60 * 1000).toISOString()));
+  const planText = (plan: unknown, key: string): string => {
+    const v = plan && typeof plan === "object" ? (plan as Record<string, unknown>)[key] : null;
+    return typeof v === "string" ? v : "";
+  };
+  /**
+   * The line said in place of a second email of a quote that has gone, or
+   * null when this is not one. `since`: only emails after that moment count
+   * (a question he is answering was asked before them); otherwise a rebuilt
+   * copy is refused for a day after it went, and an "again" he did not ask
+   * for in so many words is refused the same way, or whenever his whole
+   * message was a bare go-ahead.
+   */
+  const repeatLine = async (h: HeldAction, since: number | null): Promise<string | null> => {
+    const tool = tools.find((t) => t.name === h.tool);
+    if (tool?.permission !== "confirm" || !tool.quote) return null;
+    const earlier = repeatOf(tool, h.plan, await sentQuotes());
+    const age = earlier ? now - Date.parse(earlier.at) : null;
+    const line = (state?: QuoteSend["outcome"]) =>
+      alreadyWent({
+        name: planText(h.plan, "name") || earlier?.recipientName || "the customer",
+        email: planText(h.plan, "email") || earlier?.recipient || "their address",
+        agoMs: age,
+        state: state ?? earlier?.outcome ?? "sent",
+      });
+    if (since !== null) return earlier && Date.parse(earlier.at) >= since ? line() : null;
+    const recent = age !== null && age <= REPEAT_WINDOW_MS;
+    if (tool.quote === "new") return recent ? line() : null;
+    if (asksAgain(said)) return earlier?.outcome === "started" ? line() : null;
+    return recent || bareGoAhead(said) ? line(earlier ? undefined : "sent") : null;
+  };
+  /** What took the place of a send this message, in the app's words. */
+  const repeats: string[] = [];
+
   // A question waiting for his answer comes before anything else, and the
   // model has no part in it: only his own plain yes runs what was held.
   let open: OpenQuestion | null = null;
@@ -256,6 +302,20 @@ export async function assistantTurn(
       }
       try {
         for (const action of open.actions) {
+          // Sent since he was asked (from another conversation, say): it does not go twice.
+          let gone: string | null;
+          try {
+            gone = await repeatLine(action, Date.parse(open.askedAt));
+          } catch (e) {
+            console.error(
+              `[assistant] sent quotes not read: ${e instanceof Error ? e.message : e}`,
+            );
+            gone = CANT_CHECK_SENT;
+          }
+          if (gone) {
+            lines.push(gone);
+            continue;
+          }
           const ran = await runHeld(action, turn, ports, store, tools);
           if (ran.ok) did.push(ran.line);
           else lines.push(ran.line);
@@ -362,7 +422,30 @@ export async function assistantTurn(
           const done = await runTool(call.name, args, turn, ports, store, tools);
           output = done.forModel;
           did.push(...done.did);
-          if (done.held) held.push(done.held);
+          // A quote that has already gone is not held and not asked about again.
+          const gone = done.held ? await repeatLine(done.held, null) : null;
+          if (done.held && gone) {
+            repeats.push(gone);
+            output = {
+              alreadyEmailed: true,
+              nothingSent: true,
+              rule: "This quote has already been emailed to the customer. Do not build it again. Only if he asked in so many words to send it again, call send_quote_again once; otherwise stop. The app tells him.",
+            };
+            try {
+              await store.recordToolCall({
+                ...turn,
+                tool: "repeat_check",
+                permission: "unknown",
+                arguments: { tool: call.name },
+                outcome: "refused",
+                result: null,
+                error: "That quote has already been emailed; a second one was not set up.",
+                durationMs: 0,
+              });
+            } catch (e) {
+              throw new AuditError(e);
+            }
+          } else if (done.held) held.push(done.held);
           echo = done.held !== undefined;
           if (done.never) neverReasons.push(done.never);
         }
@@ -382,6 +465,13 @@ export async function assistantTurn(
     }
     console.error(`[assistant] turn failed: ${e instanceof Error ? e.message : String(e)}`);
     return finish(did.length ? stoppedAfter(did) : NO_ANSWER);
+  }
+
+  // A quote that had already gone, and nothing else to ask him: he is told it
+  // went, when, and what to say if he does want it sent a second time.
+  if (repeats.length && !held.length) {
+    if (!(await letGo())) return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
+    return finish(withDid([...new Set(repeats)].join("\n\n")));
   }
 
   // The same thing he is already being asked about, built again: it is not

@@ -7,8 +7,15 @@
 // Everything here is offline: nothing reaches Wave or a customer.
 import { describe, expect, test } from "bun:test";
 import {
+  AGAIN_WORDS,
+  CANT_CHECK_SENT,
   CONFIRM_FRESH_MS,
   LEFT_AS_WAS,
+  REPEAT_WINDOW_MS,
+  agoWords,
+  alreadyWent,
+  asksAgain,
+  bareGoAhead,
   STALE_YES,
   answerTo,
   askOnce,
@@ -426,5 +433,239 @@ describe("what counts as a yes and what counts as a no", () => {
     );
     expect(late.text).toBe(STALE_YES);
     expect(sends.log).toEqual([]);
+  });
+});
+
+// One quote is one email. The morning's fix made "Send", "go" and "do it" count
+// as a yes. His habit when he thinks nothing happened is to type the word
+// again, and he did it three times on 1 Jan 2027. Once the word is understood,
+// a second "Send" must not become a second email to a customer.
+describe("a quote that has gone is not sent again on a bare word", () => {
+  const MIN = 60_000;
+  const went = (agoMs: number) =>
+    alreadyWent({ name: "vanessa", email: "Vgoode916@gmail.com", agoMs, state: "sent" });
+
+  test("his own shape: the quote, a yes, then 'Send' twice more: exactly one email", async () => {
+    const { store, sends, deps, id } = await open();
+    const sent = await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    expect(sent.text).toStartWith("Sent vanessa the quote");
+    expect(sends.log).toHaveLength(1);
+    // He types it again. The model does what it did that morning: builds the same quote.
+    const second = await ask("Send", { ...deps, ...rebuilds(1), now: NOW + 2 * MIN }, id);
+    expect(second.text).toBe(went(2 * MIN));
+    expect(second.text).toBe(
+      `That quote already went to vanessa at Vgoode916@gmail.com, 2 minutes ago. Nothing was sent again. To send it again, say "send it again".`,
+    );
+    expect(second.asked).toBe(false);
+    const third = await ask("Send", { ...deps, ...rebuilds(1), now: NOW + 3 * MIN }, id);
+    expect(third.text).toBe(went(3 * MIN));
+    expect(third.asked).toBe(false);
+    // One email, one question ever asked, and nothing left open for a later yes to run.
+    expect(sends.log).toHaveLength(1);
+    expect(asked(store)).toHaveLength(1);
+    expect(await store.openQuestion(id, store.conversations[0]!.ownerId)).toBeNull();
+    const fourth = await ask("yes", { ...deps, ...scripted(say("Yes to what?")) }, id);
+    expect(fourth.asked).toBe(false);
+    expect(sends.log).toHaveLength(1);
+    // Each refusal is on the record.
+    expect(store.calls.filter((c) => c.tool === "repeat_check")).toHaveLength(2);
+  });
+
+  test("every go-ahead word, typed after it has gone, with a model that rebuilds it every time: still one email", async () => {
+    const words = [
+      "yes",
+      "yep",
+      "yeah",
+      "yup",
+      "send",
+      "Send",
+      "SEND IT",
+      "send it",
+      "go",
+      "go ahead",
+      "do it",
+      "ok",
+      "okay",
+      "sure",
+      "confirm",
+      "fire it away",
+      "ship it",
+      "👍",
+      "send it to her",
+      "email it",
+      "looks good",
+      "send the quote",
+      "did it go? send it",
+      FIRST,
+    ];
+    for (const word of words) {
+      const { sends, deps, id } = await open();
+      await ask("yes", { ...deps, ...scripted(say("never")) }, id);
+      for (let i = 1; i <= 3; i++) {
+        const r = await ask(word, { ...deps, ...rebuilds(1), now: NOW + i * MIN }, id);
+        expect({ word, text: r.text, asked: r.asked }).toEqual({
+          word,
+          text: went(i * MIN),
+          asked: false,
+        });
+      }
+      expect({ word, emails: sends.log.length }).toEqual({ word, emails: 1 });
+    }
+  });
+
+  test("the same quote asked for in a new conversation is caught too: the record is the shop's, not the chat's", async () => {
+    const { sends, deps, id } = await open();
+    await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    const fresh = await ask(FIRST, { ...deps, ...rebuilds(1), now: NOW + 5 * MIN });
+    expect(fresh.conversationId).not.toBe(id);
+    expect(fresh.text).toBe(went(5 * MIN));
+    expect(sends.log).toHaveLength(1);
+  });
+
+  test("asked in two conversations, sent from one: the yes still waiting in the other does not send it twice", async () => {
+    const a = await open();
+    const b = await ask(FIRST, { ...a.deps, ...rebuilds(1) });
+    expect(b.asked).toBe(true);
+    await ask("yes", { ...a.deps, ...scripted(say("never")) }, b.conversationId);
+    expect(a.sends.log).toHaveLength(1);
+    const late = await ask("yes", { ...a.deps, ...scripted(say("never")), now: NOW + MIN }, a.id);
+    expect(late.text).toBe(went(MIN));
+    expect(a.sends.log).toHaveLength(1);
+  });
+
+  test("an email that may or may not have gone is not tried again on a bare word either", async () => {
+    const store = memory();
+    const sends = fakeSends({ quote: () => ({ state: "unsure", why: "no clear answer" }) });
+    const deps = { store, sends, reads: reads() };
+    const first = await ask(FIRST, { ...deps, ...scripted(quote(), say("ignored")) });
+    await ask("Send", { ...deps, ...scripted(say("never")) }, first.conversationId);
+    expect(sends.log).toHaveLength(1);
+    const r = await ask("Send", { ...deps, ...rebuilds(1), now: NOW + MIN }, first.conversationId);
+    expect(r.text).toBe(
+      `That quote to vanessa at Vgoode916@gmail.com may already have gone, 1 minute ago: no clear answer came back at the time. Nothing was sent again. Check with them first; to send it again anyway, say "send it again".`,
+    );
+    expect(sends.log).toHaveLength(1);
+  });
+
+  test("one still going out (two taps a second apart) is not started a second time", async () => {
+    const { store, sends, deps, id } = await open();
+    // The first yes has been recorded and its send is in flight: started, not finished.
+    await store.startSend({
+      conversationId: id,
+      messageId: null,
+      ownerId: store.conversations[0]!.ownerId,
+      kind: "quote",
+      channel: "email",
+      recipientName: "vanessa",
+      recipient: "vgoode916@GMAIL.com",
+      body: "",
+      basis: "owner_sent_quote",
+      detail: (asked(store)[0]!.actions[0]!.plan as { detail: unknown }).detail,
+      outcome: "started",
+      reason: null,
+    });
+    const r = await ask("yes", { ...deps, ...scripted(say("never")) }, id);
+    expect(r.text).toBe(
+      "That quote to vanessa at Vgoode916@gmail.com is going out right now. Nothing was sent twice.",
+    );
+    expect(sends.log).toEqual([]);
+  });
+
+  test("a quote that did not go is not 'already sent': held back or failed, he can send it", async () => {
+    for (const state of ["held", "failed", "off"] as const) {
+      const store = memory();
+      let n = 0;
+      const sends = fakeSends({
+        quote: () =>
+          n++ === 0 ? { state, why: "it did not go" } : { state: "sent", waveId: "e", number: "1" },
+      });
+      const deps = { store, sends, reads: reads() };
+      const first = await ask(FIRST, { ...deps, ...scripted(quote(), say("x")) });
+      await ask("Send", { ...deps, ...scripted(say("never")) }, first.conversationId);
+      const again = await ask(FIRST, { ...deps, ...rebuilds(1) }, first.conversationId);
+      expect({ state, asked: again.asked }).toEqual({ state, asked: true });
+      await ask("Send", { ...deps, ...scripted(say("never")) }, first.conversationId);
+      expect(sends.log).toHaveLength(2);
+    }
+  });
+
+  test("a different quote for the same person is a different quote, and so is the same one a day later", async () => {
+    const { sends, deps, id } = await open();
+    await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    const other = await ask(
+      "and the same for a car",
+      { ...deps, ...scripted(quote("Full detail", { size: "car" }), say("x")) },
+      id,
+    );
+    expect(other.asked).toBe(true);
+    await ask("no", { ...deps, ...scripted(say("never")) }, id);
+    const nextDay = await ask(
+      FIRST,
+      { ...deps, ...rebuilds(1), now: NOW + REPEAT_WINDOW_MS + MIN },
+      id,
+    );
+    expect(nextDay.asked).toBe(true);
+    expect(sends.log).toHaveLength(1);
+  });
+
+  test("if the record of what went can't be read, nothing is sent", async () => {
+    const { store, sends, deps, id } = await open();
+    store.failing.sentRead = true;
+    const r = await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    expect(r.text).toBe(CANT_CHECK_SENT);
+    expect(sends.log).toEqual([]);
+    const rebuilt = await ask(FIRST, { ...deps, ...rebuilds(1) }, id);
+    expect(rebuilt.asked).toBe(false);
+    expect(sends.log).toEqual([]);
+  });
+
+  test("what counts as asking for it again, and what never does", () => {
+    expect(AGAIN_WORDS).toBe("send it again");
+    for (const yes of [
+      "send it again",
+      "Send it again.",
+      "SEND IT AGAIN",
+      "resend",
+      "resend it",
+      "re-send it",
+      "Re send it please",
+      "send it once more",
+      "send vanessa her quote again",
+      "one more time",
+      "email it again",
+      "send another copy",
+    ])
+      expect({ said: yes, again: asksAgain(yes) }).toEqual({ said: yes, again: true });
+    for (const no of [
+      "send",
+      "Send",
+      "send it",
+      "yes",
+      "go",
+      "ok",
+      "do it",
+      "👍",
+      "don't send it again",
+      "do not resend it",
+      "never send that again",
+      "not again",
+      "send it to her",
+    ])
+      expect({ said: no, again: asksAgain(no) }).toEqual({ said: no, again: false });
+    for (const bare of ["send", "Send it", "yes", "ok", "go ahead", "👍", "looks good", "email it"])
+      expect({ said: bare, bare: bareGoAhead(bare) }).toEqual({ said: bare, bare: true });
+    for (const more of ["send it again", "chase Maria's quote", "email Maria her quote"])
+      expect({ said: more, bare: bareGoAhead(more) }).toEqual({ said: more, bare: false });
+    expect(
+      [0, 59_000, MIN, 59 * MIN, 60 * MIN, 25 * 60 * MIN, 49 * 60 * MIN].map(agoWords),
+    ).toEqual([
+      "just now",
+      "just now",
+      "1 minute ago",
+      "59 minutes ago",
+      "1 hour ago",
+      "1 day ago",
+      "2 days ago",
+    ]);
   });
 });

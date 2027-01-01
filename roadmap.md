@@ -83,6 +83,7 @@
 2. A secret added or changed after the last publish is not in the running app. The preview had to be restarted before it read GHL_DASHBOARD_TOKEN, and the live app will not read it until it is published again. After publishing, open /app and check the "Not connected to your CRM yet" notice is gone before telling Derrick it is ready.
 3. If the notice is still there after publishing, the live app has not picked the secret up: publish again rather than changing code.
 4. Wave notices can only be registered after /app is live on topeliteauto.com.
+5. After publishing, open https://topeliteauto.com/email/logo.png: it must show the wordmark. Customer emails load their header picture from there (it was a 404 before the 1 Jan 2027 work was published; the emails still name the shop in text without it).
 
 
 ## Assistant Phase B (review before publishing)

@@ -290,6 +290,65 @@ export function answerTo(
   return "other";
 }
 
+/** What he is told to say when he really does want a quote emailed a second time. */
+export const AGAIN_WORDS = "send it again";
+const AGAIN_ASK =
+  /\b(?:again|re ?send|once more|one more time|another copy|a second time|second copy)\b/;
+const AGAIN_NOT = /\b(?:don't|dont|do not|not|never|no)\b/;
+/**
+ * True only when he asked, in so many words, for something to go again:
+ * "send it again", "send it once more", the one-word form of "send again". A bare
+ * "send" or "yes" is never that, and neither is "don't send it again".
+ */
+export function asksAgain(said: string): boolean {
+  const p = plain(said);
+  return AGAIN_ASK.test(p) && !AGAIN_NOT.test(p);
+}
+/**
+ * A go-ahead with nothing else in it ("send", "yes", "ok", a thumb, "looks
+ * good"). With no question open it asks for nothing by itself, so it can
+ * never be what sends a quote that has already gone.
+ */
+export function bareGoAhead(said: string): boolean {
+  return answerTo(said, ["email"]) !== "other";
+}
+/** "just now", "4 minutes ago", "2 hours ago", "3 days ago". */
+export function agoWords(ms: number): string {
+  const min = Math.floor(Math.max(0, ms) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} ${min === 1 ? "minute" : "minutes"} ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} ${h === 1 ? "hour" : "hours"} ago`;
+  const d = Math.floor(h / 24);
+  return `${d} ${d === 1 ? "day" : "days"} ago`;
+}
+/** How long after a quote went a rebuilt copy of it, or an unasked "again", is refused outright. */
+export const REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
+/**
+ * Said in place of a second send. One quote is one email: after it has gone,
+ * a further "send" or "yes" sends nothing (the owner types the word again
+ * when he thinks nothing happened, 1 Jan 2027). Only AGAIN_WORDS, or the same
+ * in his own words, starts a second one, and that is asked about first.
+ */
+export function alreadyWent(q: {
+  name: string;
+  email: string;
+  /** How long ago, in milliseconds, when the app's own record says. */
+  agoMs: number | null;
+  state: "sent" | "started" | "unsure";
+}): string {
+  const to = `${q.name} at ${q.email}`;
+  const when = q.agoMs === null ? "" : `, ${agoWords(q.agoMs)}`;
+  if (q.state === "started")
+    return `That quote to ${to} is going out right now. Nothing was sent twice.`;
+  if (q.state === "unsure")
+    return `That quote to ${to} may already have gone${when}: no clear answer came back at the time. Nothing was sent again. Check with them first; to send it again anyway, say "${AGAIN_WORDS}".`;
+  return `That quote already went to ${to}${when}. Nothing was sent again. To send it again, say "${AGAIN_WORDS}".`;
+}
+/** Said when the record of what went could not be read: without it nothing is sent. */
+export const CANT_CHECK_SENT =
+  "I couldn't check whether that quote has already gone, so nothing was sent. Ask again in a minute.";
+
 const cents = (raw: string): number => Math.round(Number(raw.replace(/[$,\s]/g, "")) * 100);
 const AMOUNT = /\$\s?\d[\d,]*(?:\.\d{1,2})?/g;
 

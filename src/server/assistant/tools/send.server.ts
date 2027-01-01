@@ -701,6 +701,7 @@ export const sendQuoteTool: ConfirmTool<QuoteArgs, QuotePlan> = {
   closing: "it goes to their email",
   verb: "email",
   shows: "quote",
+  quote: "new",
   schema: quoteArgs,
   parameters: {
     type: "object",
@@ -765,6 +766,7 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
   closing: "the new one goes to their email",
   verb: "email",
   shows: "quote",
+  quote: "new",
   schema: replaceArgs,
   parameters: {
     type: "object",
@@ -859,6 +861,7 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
   noUndo: SENT_STAYS_SENT,
   closing: "it goes to their email again",
   verb: "email",
+  quote: "again",
   schema: againArgs,
   parameters: {
     type: "object",
@@ -917,7 +920,7 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
   async execute(plan, ctx) {
     const end = await ctx.sends.again(plan);
     if (end.state === "sent")
-      return `Sent quote ${plan.number} for ${formatCents(plan.totalCents)} to ${plan.name} again, at ${plan.email}.`;
+      return `Sent quote ${plan.number} for ${formatCents(plan.totalCents)} to ${plan.name} again, at ${plan.email}.${noteOf(end)}`;
     return {
       line: `Quote ${plan.number} was not sent to ${plan.name} again: ${stop(end.why)}`,
       changed: end.state === "unsure",

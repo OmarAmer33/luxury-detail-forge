@@ -32,6 +32,7 @@ import {
   AGAIN_STATUSES,
   sendQuote,
   sendQuoteAgain,
+  AGAIN_NOT_MARKED,
   type QuoteMail,
   type QuoteWave,
 } from "../src/server/owner/quote-send.server";
@@ -935,10 +936,10 @@ describe("a quote the customer already has, emailed once more", () => {
     return { out, w, store, token };
   };
 
-  test("it is read first, then Wave emails the same quote: nothing in Wave is written or changed", async () => {
+  test("it is read first, then the one email goes, then only its sent time in Wave is moved to now", async () => {
     const { out, w } = await go();
     expect(out).toEqual({ sent: true, estimateId: ID, number: "301", link: LINK });
-    expect(w.log).toEqual([`read ${ID}`, `email ${ID} ${EMAIL}`]);
+    expect(w.log).toEqual([`read ${ID}`, `email ${ID} ${EMAIL}`, "estimateMarkSent"]);
   });
 
   test("it goes only while Wave still has it saved, sent or seen", async () => {
@@ -1014,7 +1015,7 @@ describe("a quote the customer already has, emailed once more", () => {
       expect(w.log.filter((l) => l.startsWith("email"))).toHaveLength(1);
   });
 
-  test("this path has no way to write to Wave at all", () => {
+  test("this path's only change in Wave is the sent time, after the one email has gone", () => {
     const src = readFileSync(
       join(import.meta.dir, "../src/server/owner/quote-send.server.ts"),
       "utf8",
@@ -1025,6 +1026,15 @@ describe("a quote the customer already has, emailed once more", () => {
     );
     expect(fn).not.toMatch(/wave\.change|mutation|findCustomer/);
     expect(fn.match(/wave\.email\(/g)?.length).toBe(1);
+    // markSent is the one helper it may call, once, and only after the email went.
+    expect(fn.match(/markSent\(/g)?.length).toBe(1);
+    expect(fn.indexOf("wave.email(")).toBeLessThan(fn.indexOf("markSent("));
+    const helper = src.slice(
+      src.indexOf("async function markSent"),
+      src.indexOf("export async function sendQuoteAgain"),
+    );
+    expect(helper.match(/mutation/g)?.length).toBe(1);
+    expect(helper).toContain("estimateMarkSent");
     expect(fn.indexOf("quoteSendingEnabled(")).toBeLessThan(fn.indexOf("clearEmail("));
     expect(fn.indexOf("clearEmail(")).toBeLessThan(fn.indexOf("consumeSendToken("));
     expect(fn.indexOf("consumeSendToken(")).toBeLessThan(fn.indexOf("wave.readQuote("));
@@ -1171,7 +1181,7 @@ describe("the app emails the quote itself, with Wave's own link and nothing arou
   test("no size given: the email says nothing about the vehicle at all", async () => {
     const w = wave();
     await sendQuote({ ...(await ready()), ...LIVE, wave: w });
-    expect(w.mails[0]!.text).toContain("Here is your quote from Top Elite Auto.");
+    expect(w.mails[0]!.text).toContain("Here is your quote from Top Elite Auto Detailing.");
     expect(w.mails[0]!.text).not.toMatch(/for your|vehicle|\bcar\b|SUV|truck/);
   });
 
@@ -1226,7 +1236,7 @@ describe("the app emails the quote itself, with Wave's own link and nothing arou
     );
   });
 
-  test("emailing it again: one email with the same link, and nothing written in Wave", async () => {
+  test("emailing it again: one email with the same link, then Wave's sent time moves to now so the gone-quiet clock starts over", async () => {
     const store = tokens();
     const w = wave({
       onFile: {
@@ -1256,14 +1266,102 @@ describe("the app emails the quote itself, with Wave's own link and nothing arou
       totalCents: 31988,
       ...LIVE,
       wave: w,
+      now: Date.parse("2027-01-20T15:00:00.000Z"),
     });
     expect(out).toEqual({ sent: true, estimateId: "est-old", number: "301", link: LINK });
-    expect(w.log).toEqual(["read est-old", `email est-old ${EMAIL}`]);
+    // One email, and after it one call that reaches nobody: the time it was sent, now.
+    expect(w.log).toEqual(["read est-old", `email est-old ${EMAIL}`, "estimateMarkSent"]);
+    expect(w.mails).toHaveLength(1);
+    expect(w.inputs.at(-1)).toEqual({
+      estimateId: "est-old",
+      sendMethod: "SHARED_LINK",
+      sentAt: "2027-01-20T15:00:00.000Z",
+    });
     const mail = w.mails[0]!;
     expect(hrefs(mail.html)).toEqual([LINK]);
     expect(mail.text).toContain("Elite Full Detail (Sedan): $300.00");
     expect(mail.text).toContain("Total: $319.88");
     expect(mail.text).toContain("good until January 30, 2027.");
+  });
+
+  test("emailing it again when Wave will not move the time: it has still gone, once, and he is told the clock did not move", async () => {
+    const store = tokens();
+    const w = wave({
+      mark: ["refused", "no"],
+      onFile: {
+        status: "SENT",
+        number: "301",
+        totalCents: 31988,
+        email: EMAIL,
+        viewUrl: LINK,
+        customerName: "Maria Lopez",
+        dueDate: "2027-01-30",
+        items: [{ name: "Elite Full Detail (Sedan)", cents: 30000 }],
+        discountCents: 0,
+        taxCents: 1988,
+      },
+    });
+    const token = await mintSendToken(
+      store,
+      "owner-1",
+      await quoteAgainHash("est-old", EMAIL, 31988),
+    );
+    const out = await sendQuoteAgain({
+      store,
+      ownerId: "owner-1",
+      token,
+      estimateId: "est-old",
+      email: EMAIL,
+      totalCents: 31988,
+      ...LIVE,
+      wave: w,
+    });
+    expect(out).toEqual({
+      sent: true,
+      estimateId: "est-old",
+      number: "301",
+      link: LINK,
+      note: AGAIN_NOT_MARKED,
+    });
+    expect(w.mails).toHaveLength(1);
+  });
+
+  test("an email that did not go again moves nothing in Wave", async () => {
+    for (const email of ["failed", "unclear", "held_back"] as const) {
+      const store = tokens();
+      const w = wave({
+        email,
+        onFile: {
+          status: "SENT",
+          number: "301",
+          totalCents: 31988,
+          email: EMAIL,
+          viewUrl: LINK,
+          customerName: "Maria Lopez",
+          dueDate: "2027-01-30",
+          items: [{ name: "Elite Full Detail (Sedan)", cents: 30000 }],
+          discountCents: 0,
+          taxCents: 1988,
+        },
+      });
+      const token = await mintSendToken(
+        store,
+        "owner-1",
+        await quoteAgainHash("est-old", EMAIL, 31988),
+      );
+      const out = await sendQuoteAgain({
+        store,
+        ownerId: "owner-1",
+        token,
+        estimateId: "est-old",
+        email: EMAIL,
+        totalCents: 31988,
+        ...LIVE,
+        wave: w,
+      });
+      expect(out.sent).toBe(false);
+      expect(w.log).not.toContain("estimateMarkSent");
+    }
   });
 
   test("emailing it again with no usable link in Wave: nothing goes", async () => {

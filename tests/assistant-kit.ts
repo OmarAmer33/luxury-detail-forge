@@ -272,10 +272,18 @@ export type Memory = AssistantStore & {
     at: number;
   }[];
   keptRows: (KeptItem & { ownerId: string; removed: boolean })[];
-  sends: (SendRecord & { id: string; outcome: SendOutcome | "started"; waveId: string | null })[];
+  sends: (SendRecord & {
+    id: string;
+    outcome: SendOutcome | "started";
+    waveId: string | null;
+    at: number;
+  })[];
   /** Makes the next writes of one kind fail, to prove what happens when the record can't be kept. */
   failing: Partial<
-    Record<"action" | "undone" | "ask" | "answer" | "keep" | "send" | "sendEnd", boolean>
+    Record<
+      "action" | "undone" | "ask" | "answer" | "keep" | "send" | "sendEnd" | "sentRead",
+      boolean
+    >
   >;
   fail: Partial<Record<"message" | "reply" | "call" | "request", boolean>>;
   /** When a question was asked, for the freshness rule. Tests move it. */
@@ -296,7 +304,7 @@ export function memory(): Memory {
     sends: [],
     async startSend(row) {
       if (m.failing.send) throw new Error("send record down");
-      const r = { ...row, id: id(), waveId: null };
+      const r = { ...row, id: id(), waveId: null, at: m.clock() };
       m.sends.push(r);
       return r.id;
     },
@@ -344,6 +352,27 @@ export function memory(): Memory {
         actions: asked.actions,
         answer: answer === "asked" ? null : answer,
       };
+    },
+    async quoteSends(since) {
+      if (m.failing.sentRead) throw new Error("send record down");
+      return m.sends
+        .filter(
+          (r) =>
+            r.kind === "quote" &&
+            (r.outcome === "sent" || r.outcome === "unsure" || r.outcome === "started") &&
+            r.at >= Date.parse(since),
+        )
+        .sort((a, b) => b.at - a.at)
+        .map((r) => ({
+          at: new Date(r.at).toISOString(),
+          outcome: r.outcome as "sent" | "unsure" | "started",
+          recipient: r.recipient,
+          recipientName: r.recipientName,
+          basis: r.basis,
+          // As the database gives it back: plain JSON.
+          detail: r.detail === undefined ? null : JSON.parse(JSON.stringify(r.detail)),
+          waveId: r.waveId,
+        }));
     },
     async replacedQuotes() {
       return m.sends.flatMap((r) => {

@@ -110,6 +110,16 @@ export type SendRecord = {
   outcome: SendOutcome | "started";
   reason: string | null;
 };
+/** One quote email on the record, as far as a repeat needs it. */
+export type QuoteSend = {
+  at: string;
+  outcome: "sent" | "unsure" | "started";
+  recipient: string;
+  recipientName: string;
+  basis: SendRecord["basis"];
+  detail: unknown;
+  waveId: string | null;
+};
 export type SendOutcome = "sent" | "held" | "off" | "skipped" | "failed" | "unsure";
 
 export type AssistantStore = {
@@ -164,6 +174,12 @@ export type AssistantStore = {
    * the later one's. For the whole shop, not one login: the books are shared.
    */
   replacedQuotes(): Promise<{ oldId: string; newId: string }[]>;
+  /**
+   * Every quote email from here since the given moment that went, may have
+   * gone or is going right now, for the whole shop, newest first: what a
+   * second send of the same quote is checked against. Throws when unreadable.
+   */
+  quoteSends(since: string): Promise<QuoteSend[]>;
   /** The newest question in this conversation for this owner, if nobody has answered it. */
   openQuestion(conversationId: string, ownerId: string): Promise<OpenQuestion | null>;
   /** Records his answer. Fails if the question already has one, so a yes is used once. */
@@ -445,6 +461,36 @@ export function dbStore(db: SupabaseClient<Database>, checkedOwnerId: string): A
         actions: Array.isArray(asked.actions) ? (asked.actions as unknown as HeldAction[]) : [],
         answer: kind === "yes" || kind === "no" || kind === "dropped" ? kind : null,
       };
+    },
+    async quoteSends(since) {
+      const { data, error } = await db
+        .from("assistant_sends")
+        .select("created_at, outcome, recipient, recipient_name, basis, detail, wave_id")
+        .eq("kind", "quote")
+        .in("outcome", ["sent", "unsure", "started"])
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw new Error(`quote sends not read: ${error.message}`);
+      return (data ?? []).map(
+        (r: {
+          created_at: string;
+          outcome: string;
+          recipient: string;
+          recipient_name: string;
+          basis: string | null;
+          detail: unknown;
+          wave_id: string | null;
+        }): QuoteSend => ({
+          at: r.created_at,
+          outcome: r.outcome as QuoteSend["outcome"],
+          recipient: r.recipient,
+          recipientName: r.recipient_name,
+          basis: r.basis as QuoteSend["basis"],
+          detail: r.detail,
+          waveId: r.wave_id,
+        }),
+      );
     },
     async replacedQuotes() {
       const pairs: { oldId: string; newId: string }[] = [];

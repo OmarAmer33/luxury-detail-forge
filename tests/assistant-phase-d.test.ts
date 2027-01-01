@@ -273,8 +273,9 @@ describe("a price is his price list's or his own words, never the model's", () =
     const sends = fakeSends();
     const deps = { store, sends, reads: reads() };
     const first = await ask(SAID, { ...deps, model: scripted(quoteCall()).model });
-    await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
-    expect(sends.log).toHaveLength(1);
+    // He turns the first one down, so nothing has gone and this is not a repeat of a sent quote.
+    await ask("no", { ...deps, model: scripted().model }, first.conversationId);
+    expect(sends.log).toHaveLength(0);
     const again = await ask(
       "now send Maria the same thing again with the same ceramic price and discount",
       { ...deps, model: scripted(quoteCall()).model },
@@ -282,7 +283,7 @@ describe("a price is his price list's or his own words, never the model's", () =
     );
     expect(again.asked).toBe(false);
     expect(again.text).toBe(FIGURE_NOT_HIS);
-    expect(sends.log).toHaveLength(1);
+    expect(sends.log).toHaveLength(0);
   });
 
   test("his figure still counts when he answers a plain question in between, such as the size", async () => {
@@ -604,6 +605,73 @@ describe("a quote that has already gone", () => {
       basis: "owner_resent_quote",
       outcome: "sent",
     });
+  });
+
+  test("after it has gone again, a bare 'Send' does not send it a third time; 'send it again' asks first", async () => {
+    const store = memory();
+    const sends = fakeSends();
+    const deps = { store, sends, reads: reads({ books: books([MARIA]) }) };
+    const again = () => scripted(call("send_quote_again", { name: "Maria", number: null })).model;
+    const first = await ask("send Maria her quote again", { ...deps, model: again() });
+    await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
+    expect(sends.log).toHaveLength(1);
+    // He types the word again. Even if the model reaches for the again tool, nothing is set up.
+    for (const word of ["Send", "yes", "send it", "go ahead"]) {
+      const r = await ask(
+        word,
+        { ...deps, model: again(), now: NOW + 120_000 },
+        first.conversationId,
+      );
+      expect({ word, asked: r.asked, text: r.text }).toEqual({
+        word,
+        asked: false,
+        text: 'That quote already went to Maria Lopez at q1@example.com, 2 minutes ago. Nothing was sent again. To send it again, say "send it again".',
+      });
+    }
+    // Within the day, any wording that does not ask for it again is turned down the same way.
+    const chase = await ask(
+      "email Maria her quote",
+      { ...deps, model: again(), now: NOW + 120_000 },
+      first.conversationId,
+    );
+    expect(chase.asked).toBe(false);
+    expect(sends.log).toHaveLength(1);
+    // Asking for it in so many words is a new question, and still needs its own yes.
+    store.clock = () => NOW + 180_000;
+    const asked = await ask(
+      "send it again",
+      { ...deps, model: again(), now: NOW + 180_000 },
+      first.conversationId,
+    );
+    expect(asked.asked).toBe(true);
+    expect(sends.log).toHaveLength(1);
+    await ask(
+      "yes",
+      { ...deps, model: scripted().model, now: NOW + 190_000 },
+      first.conversationId,
+    );
+    expect(sends.log).toHaveLength(2);
+  });
+
+  test("a bare word never starts an 'again', even for a quote this app has no record of sending", async () => {
+    const store = memory();
+    const sends = fakeSends();
+    const deps = { store, sends, reads: reads({ books: books([MARIA]) }) };
+    const r = await ask("send", {
+      ...deps,
+      model: scripted(call("send_quote_again", { name: "Maria", number: null })).model,
+    });
+    expect(r.asked).toBe(false);
+    expect(r.text).toBe(
+      'That quote already went to Maria Lopez at q1@example.com. Nothing was sent again. To send it again, say "send it again".',
+    );
+    expect(sends.log).toEqual([]);
+    // Said in full, an old quote is chased as before: one question, then his yes.
+    const chase = await ask("email Maria her quote, she has gone quiet", {
+      ...deps,
+      model: scripted(call("send_quote_again", { name: "Maria", number: null })).model,
+    });
+    expect(chase.asked).toBe(true);
   });
 
   test("only a quote that went out and is still unanswered is offered", async () => {

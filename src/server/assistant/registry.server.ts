@@ -23,6 +23,7 @@ import type {
   AssistantStore,
   DoneAction,
   HeldAction,
+  QuoteSend,
   KeptItem,
   KeptKind,
   SendOutcome,
@@ -140,6 +141,12 @@ export type ConfirmTool<Args, Plan> = Base<Args> & {
   verb?: HeldVerb;
   /** "quote": what is held is a whole quote, so the question links to a page that lays it out. */
   shows?: "quote";
+  /**
+   * A quote email. "new" writes a quote and emails it; "again" emails one the
+   * customer already has. Checked against what has already gone (repeatOf)
+   * before he is asked and again before it runs: one quote is one email.
+   */
+  quote?: "new" | "again";
   preview(
     args: Args,
     ctx: LookContext,
@@ -488,6 +495,38 @@ export async function runTool(
  * part has changed, no part is run.
  */
 /** True when what was just held is, thing for thing, what an open question already asks about. */
+const field = (plan: unknown, key: string): unknown =>
+  plan && typeof plan === "object" ? (plan as Record<string, unknown>)[key] : undefined;
+/**
+ * The earlier email this held quote would repeat, or null. A new quote repeats
+ * one that went to the same address with the same lines, prices, discount and
+ * total; an "again" repeats any email of that same Wave quote. `rows` are
+ * newest first, so the latest one is named.
+ */
+export function repeatOf(
+  tool: AnyTool | undefined,
+  plan: unknown,
+  rows: readonly QuoteSend[],
+): QuoteSend | null {
+  if (tool?.permission !== "confirm" || !tool.quote) return null;
+  if (tool.quote === "again") {
+    const id = field(plan, "quoteId");
+    if (typeof id !== "string" || !id) return null;
+    return rows.find((r) => r.waveId === id || field(r.detail, "again") === id) ?? null;
+  }
+  const email = field(plan, "email");
+  if (typeof email !== "string") return null;
+  const detail = canonical(field(plan, "detail") ?? null);
+  return (
+    rows.find(
+      (r) =>
+        r.basis === "owner_sent_quote" &&
+        r.recipient.trim().toLowerCase() === email.trim().toLowerCase() &&
+        canonical(r.detail ?? null) === detail,
+    ) ?? null
+  );
+}
+
 export function sameHeld(asked: readonly HeldAction[], held: readonly HeldAction[]): boolean {
   return (
     asked.length === held.length &&
