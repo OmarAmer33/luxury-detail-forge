@@ -36,7 +36,7 @@ export class AppointmentWriteRefused extends Error {
 }
 
 export type AppointmentSend = (
-  method: "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body: Record<string, unknown>,
 ) => Promise<unknown>;
@@ -60,11 +60,48 @@ export function appointmentBody(fields: Record<string, unknown>): Record<string,
   return { ...body, appointmentStatus, toNotify: false };
 }
 
+/**
+ * Sent on every create and update. Proven on this account on 1 Jan 2027 with
+ * test appointments: the calendar lists one length (30 minutes), and without
+ * this it refuses any other with "Selected slot duration is not a valid
+ * duration option for this calendar". With it, 3.5 hours, to closing, to the
+ * next day's closing, a move and 72 hours were all kept exactly as sent. A
+ * create with it also needs the team member named, or the calendar answers
+ * 422 "assignedUserId is required on a team calendar". The times go as
+ * chosen: nothing here shortens, rounds or pads a job to fit.
+ */
+const AS_CHOSEN = { ignoreFreeSlotValidation: true, ignoreDateRange: true } as const;
+
+export type AppointmentSeen = {
+  startTime: string;
+  endTime: string;
+  appointmentStatus: string;
+  deleted: boolean;
+};
+
 export function appointmentWrites(
   send: AppointmentSend,
-  ids: { locationId: string; calendarId: string },
+  ids: { locationId: string; calendarId: string; assignedUserId: string },
 ) {
   return {
+    /** One appointment as the calendar holds it now. A read: it changes nothing and messages nobody. */
+    async read(id: string): Promise<AppointmentSeen | null> {
+      const r = (await send(
+        "GET",
+        `/calendars/events/appointments/${encodeURIComponent(id)}`,
+        {},
+      )) as {
+        appointment?: Record<string, unknown>;
+      } & Record<string, unknown>;
+      const a = r.appointment ?? r;
+      if (typeof a["startTime"] !== "string" || typeof a["endTime"] !== "string") return null;
+      return {
+        startTime: a["startTime"],
+        endTime: a["endTime"],
+        appointmentStatus: typeof a["appointmentStatus"] === "string" ? a["appointmentStatus"] : "",
+        deleted: a["deleted"] === true,
+      };
+    },
     /** A new appointment. The customer is messaged automatically. */
     create(input: {
       contactId: string;
@@ -76,9 +113,9 @@ export function appointmentWrites(
       const body = appointmentBody({
         locationId: ids.locationId,
         calendarId: ids.calendarId,
+        assignedUserId: ids.assignedUserId,
         ...input,
-        ignoreFreeSlotValidation: true,
-        ignoreDateRange: true,
+        ...AS_CHOSEN,
       });
       return send("POST", "/calendars/events/appointments", body);
     },
@@ -87,7 +124,7 @@ export function appointmentWrites(
       id: string,
       patch: { startTime?: string; endTime?: string; appointmentStatus: string },
     ): Promise<unknown> {
-      const body = appointmentBody(patch);
+      const body = appointmentBody({ ...patch, ...AS_CHOSEN });
       return send("PUT", `/calendars/events/appointments/${encodeURIComponent(id)}`, body);
     },
     /** Removes a calendar entry outright. No body, so no status to set. */

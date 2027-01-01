@@ -273,6 +273,8 @@ test("Confirm appointment moves the appointment out of new, to confirmed", async
   const patches: unknown[] = [];
   const crm = {
     updateAppointment: async (_id: string, p: unknown) => void patches.push(p),
+    // The read-back: the calendar shows what it was last sent.
+    readAppointment: async () => ({ ...(patches.at(-1) as object), deleted: false }),
   } as unknown as Crm;
   await confirmRequest(crm, {
     id: "req",

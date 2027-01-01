@@ -28,6 +28,8 @@ import {
 import type { ServiceHold } from "@/lib/owner/holds";
 import { refusalWords } from "@/lib/messaging/send-allowlist";
 import type { Crm } from "@/server/owner/crm.server";
+import { checkWritten, failureOf, written } from "@/server/owner/appointment-check.server";
+import { failureLine } from "@/lib/owner/appointment-failure";
 import { clearSms, isRefused, postSms } from "@/server/outbound/send-gate.server";
 import { sendQuote, sendQuoteAgain, type SendResult } from "@/server/owner/quote-send.server";
 import { dbTokenStore, mintSendToken } from "@/server/owner/quote-token.server";
@@ -82,22 +84,52 @@ export function liveActs(db: SupabaseClient<Database>, crm: () => Crm): ActWrite
 }
 
 export function liveCalendar(crm: () => Crm): CalendarWrites {
+  // A refusal is said in the calendar's own words or as unexplained, never as a guess,
+  // and a write counts only once the calendar shows exactly what was asked.
+  const said = async <T>(act: "book" | "move", run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run();
+    } catch (e) {
+      throw new Error(failureLine(act, failureOf(e)));
+    }
+  };
   return {
     book: ({ contactId, startIso, endIso, title }) =>
-      // He asked for it and said yes, so it is confirmed, chosen here on purpose.
-      // The customer is then told automatically that it is confirmed.
-      crm().createAppointment({
-        contactId,
-        startTime: startIso,
-        endTime: endIso,
-        title,
-        appointmentStatus: "confirmed",
+      said("book", async () => {
+        const client = crm();
+        // He asked for it and said yes, so it is confirmed, chosen here on purpose.
+        // The customer is then told automatically that it is confirmed.
+        const id = await written(() =>
+          client.createAppointment({
+            contactId,
+            startTime: startIso,
+            endTime: endIso,
+            title,
+            appointmentStatus: "confirmed",
+          }),
+        );
+        await checkWritten(client, id, {
+          startTime: startIso,
+          endTime: endIso,
+          appointmentStatus: "confirmed",
+        });
+        return id;
       }),
     move: (id, startIso, endIso, status) =>
-      crm().updateAppointment(id, {
-        startTime: startIso,
-        endTime: endIso,
-        appointmentStatus: status,
+      said("move", async () => {
+        const client = crm();
+        await written(() =>
+          client.updateAppointment(id, {
+            startTime: startIso,
+            endTime: endIso,
+            appointmentStatus: status,
+          }),
+        );
+        await checkWritten(client, id, {
+          startTime: startIso,
+          endTime: endIso,
+          appointmentStatus: status,
+        });
       }),
     cancel: (id) => crm().deleteEvent(id),
   };

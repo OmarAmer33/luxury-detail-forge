@@ -81,9 +81,14 @@ afterEach(() => {
 
 test("owner request actions never request the booking endpoint", async () => {
   const urls: string[] = [];
-  globalThis.fetch = mock(async (input: string | URL | Request) => {
+  let kept: unknown = {};
+  globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     urls.push(url);
+    // The read-back after a write: the calendar answers with what it was last sent.
+    if (init?.method === "PUT") kept = JSON.parse(String(init.body));
+    if ((init?.method ?? "GET") === "GET" && url.includes("/calendars/events/appointments/"))
+      return Response.json({ appointment: kept });
     if (url.includes("/calendars/events?"))
       return Response.json({
         events: [

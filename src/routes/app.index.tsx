@@ -11,6 +11,7 @@ import {
 } from "@/lib/owner/requests.functions";
 import { useOnline } from "@/lib/owner/use-online";
 import type { RequestActions } from "@/components/owner/RequestsView";
+import { orFail } from "@/lib/owner/appointment-failure";
 import { TodayView } from "@/components/owner/TodayView";
 import { CalendarView } from "@/components/owner/CalendarView";
 import { validCalendarDate, workingMonday, type CalendarMode } from "@/lib/owner/calendar";
@@ -110,8 +111,9 @@ function TodayPage() {
       return v;
     });
   const actions: RequestActions = {
-    confirm: (r, choice) => after(confirm({ data: { id: r.id, startTime: r.startTime, choice } })),
-    reschedule: (r, to) => after(reschedule({ data: { id: r.id, ...to } })),
+    confirm: (r, choice) =>
+      after(confirm({ data: { id: r.id, startTime: r.startTime, choice } }).then(orFail)),
+    reschedule: (r, to) => after(reschedule({ data: { id: r.id, ...to } }).then(orFail)),
     decline: (r, how) => after(decline({ data: { id: r.id, how } })),
   };
   const openCustomer = (customer: CustomerRef) =>

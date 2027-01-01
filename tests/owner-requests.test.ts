@@ -46,12 +46,15 @@ afterEach(() => {
 
 function capture() {
   const calls: { url: string; method: string; body: unknown }[] = [];
+  let kept: unknown = {};
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
-    calls.push({
-      url: String(input),
-      method: init?.method ?? "GET",
-      body: init?.body ? JSON.parse(String(init.body)) : undefined,
-    });
+    const method = init?.method ?? "GET";
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    // The read-back after a write: the calendar answers with what it was last sent.
+    if (method === "GET" && String(input).includes("/calendars/events/appointments/"))
+      return Response.json({ appointment: kept });
+    calls.push({ url: String(input), method, body });
+    if (method === "PUT") kept = body;
     return Response.json({});
   }) as unknown as typeof fetch;
   return calls;
@@ -73,6 +76,8 @@ test("confirm sets status confirmed with the real end time", async () => {
     appointmentStatus: "confirmed",
     startTime: "2026-11-02T16:00:00.000Z",
     endTime: "2026-11-02T18:00:00.000Z",
+    ignoreFreeSlotValidation: true,
+    ignoreDateRange: true,
     toNotify: false,
   });
 });

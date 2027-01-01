@@ -13,6 +13,13 @@ import {
   rescheduleRequest,
 } from "@/server/owner/requests.server";
 import { clearDraftIfAllowed } from "@/server/owner/drafts.server";
+import { failureOf } from "@/server/owner/appointment-check.server";
+import {
+  liveBookingRows,
+  recordBookingStatus,
+  type BookingRowStatus,
+} from "@/server/owner/booking-status.server";
+import { failureLine } from "./appointment-failure";
 import { listCalendar } from "@/server/owner/calendar.server";
 import { validCalendarDate } from "./calendar";
 import { BOOKED_NOT_READ, bookedInWindow, moneyWindow } from "./money";
@@ -131,6 +138,28 @@ async function jobForConfirmed(ownerId: string, id: string, startTime: string): 
   }
 }
 
+/** The appointment as it stands before he changes it: who it is and the day they asked for. */
+async function asItStands(id: string) {
+  try {
+    return (await findAppointment(crmFromEnv(), id))?.request ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes what he did onto the website booking row. Never fails what he did. */
+async function noteBookingRow(
+  before: OwnerRequest | null,
+  status: BookingRowStatus,
+  ownerId: string,
+): Promise<void> {
+  try {
+    await recordBookingStatus(await liveBookingRows(), before, status, ownerId);
+  } catch (e) {
+    console.error("[owner][booking-row] status not recorded:", e);
+  }
+}
+
 const choice = z.union([
   z.object({ kind: z.literal("hours"), hours: z.number().positive().max(72) }),
   z.object({ kind: z.literal("fullDay") }),
@@ -211,7 +240,16 @@ export const ownerConfirmRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    const done = await confirmRequest(crmFromEnv(), data);
+    const before = await asItStands(data.id);
+    let done: Awaited<ReturnType<typeof confirmRequest>>;
+    try {
+      done = await confirmRequest(crmFromEnv(), data);
+    } catch (e) {
+      // Not confirmed: no job, no text, and he is told what the calendar answered.
+      console.error("[owner][confirm] not confirmed:", e);
+      return { ok: false as const, failure: failureLine("confirm", failureOf(e)) };
+    }
+    await noteBookingRow(before, "booked", context.userId);
     // A confirmed request is a job from here on. Never allowed to fail the confirm.
     const job = await jobForConfirmed(context.userId, data.id, data.startTime);
     // The appointment is confirmed whatever happens to the text.
@@ -219,7 +257,7 @@ export const ownerConfirmRequest = createServerFn({ method: "POST" })
       length: data.choice,
       startTime: data.startTime,
     });
-    return { ...done, text, job };
+    return { ok: true as const, ...done, text, job };
   });
 
 export const ownerRescheduleRequest = createServerFn({ method: "POST" })
@@ -236,11 +274,20 @@ export const ownerRescheduleRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
-    const done = await rescheduleRequest(crmFromEnv(), data);
+    const before = await asItStands(data.id);
+    let done: Awaited<ReturnType<typeof rescheduleRequest>>;
+    try {
+      done = await rescheduleRequest(crmFromEnv(), data);
+    } catch (e) {
+      // Not moved: no text about a new time goes to anyone.
+      console.error("[owner][move] not moved:", e);
+      return { ok: false as const, failure: failureLine("move", failureOf(e)) };
+    }
+    await noteBookingRow(before, "booked", context.userId);
     const text = await textCustomer(context.userId, "rescheduled", data.id, {
       startTime: done.startTime,
     });
-    return { ...done, text };
+    return { ok: true as const, ...done, text };
   });
 
 /**
@@ -256,6 +303,7 @@ export const ownerDeclineRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     await assertOwner(context.supabase);
+    const before = await asItStands(data.id);
     let text: CustomerTextResult | null = null;
     if (data.how === "text") {
       text = await textCustomer(context.userId, "declined", data.id);
@@ -263,6 +311,7 @@ export const ownerDeclineRequest = createServerFn({ method: "POST" })
       if (!text.sent && text.reason !== "already_sent") return { ok: false as const, text };
     }
     await declineRequest(crmFromEnv(), data.id);
+    await noteBookingRow(before, "closed", context.userId);
     // A started quote for this request goes too, unless it holds a price he typed.
     await clearDraftIfAllowed(context.supabase, context.userId, data.id, "declined");
     return { ok: true as const, text };

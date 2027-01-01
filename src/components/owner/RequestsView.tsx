@@ -7,6 +7,7 @@ import { useAttention } from "@/lib/owner/use-attention";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { relativeSlot, slotState, sortByUrgency, type SlotState } from "@/lib/owner/urgency";
 import type { OwnerRequest } from "@/lib/owner/types";
+import { shownFailure, type CalendarAct } from "@/lib/owner/appointment-failure";
 import {
   DURATION_CHIPS,
   parseCustomHours,
@@ -399,18 +400,19 @@ export function RequestCard({
   );
 }
 
-function useRun(onClose: () => void) {
+function useRun(onClose: () => void, act: CalendarAct = "decline") {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** The sentence to show: what the calendar answered, or that the reason is not known. */
+  const [failed, setFailed] = useState<string | null>(null);
   /** Runs the action. Closes on success unless `stayOpen` says the result needs showing. */
   const run = async (fn: () => Promise<unknown>, stayOpen?: (result: unknown) => boolean) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const result = await fn();
       if (!stayOpen?.(result)) onClose();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(shownFailure(act, e));
     } finally {
       setBusy(false);
     }
@@ -582,7 +584,7 @@ function ConfirmSheet({
   act: RequestActions["confirm"];
   offline: boolean;
 }) {
-  const { busy, failed, run } = useRun(onClose);
+  const { busy, failed, run } = useRun(onClose, "confirm");
   const [pick, setPick] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
   const [missed, setMissed] = useState<"held" | "failed" | null>(null);
@@ -609,7 +611,11 @@ function ConfirmSheet({
         kind="confirmed"
         body={choice ? previewText("confirmed", r, Date.parse(r.startTime), choice) : null}
       />
-      {failed && <p className="mb-3 text-app-red-text">Couldn't confirm. Try again.</p>}
+      {failed && (
+        <p data-act-failed role="alert" className="mb-3 text-app-red-text">
+          {failed}
+        </p>
+      )}
       <BigButton
         disabled={!choice || busy || offline}
         onClick={() =>
@@ -641,7 +647,7 @@ function RescheduleSheet({
   act: RequestActions["reschedule"];
   offline: boolean;
 }) {
-  const { busy, failed, run } = useRun(onClose);
+  const { busy, failed, run } = useRun(onClose, "move");
   const today = nyWall(Date.now()).date;
   const days = Array.from({ length: 21 }, (_, i) => addDays(today, i)).filter(
     (d) => slotsFor(d).length,
@@ -731,7 +737,9 @@ function RescheduleSheet({
         body={date && slot !== null ? previewText("rescheduled", r, nyInstant(date, slot)) : null}
       />
       {failed && (
-        <p className="mb-3 text-app-red-text">Couldn't move it — that time may be taken.</p>
+        <p data-act-failed role="alert" className="mb-3 text-app-red-text">
+          {failed}
+        </p>
       )}
       <BigButton
         disabled={!date || slot === null || !choice || busy || offline}

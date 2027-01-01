@@ -6,6 +6,8 @@ const BASE = "https://services.leadconnectorhq.com";
 const VERSION = "2021-07-28";
 export const LOCATION_ID = "JSUxqKsmjxVTSBVYfxDc";
 export const CALENDAR_ID = "kvdrEOu2P9nDoZIiMR7j";
+/** The one team member on that calendar. A new appointment must name them. */
+export const ASSIGNED_USER_ID = "G6ttznE3iWPWGtSzIDID";
 const CALL_TIMEOUT_MS = 8000;
 export const CONVERSATIONS_VERSION = "2021-04-15";
 
@@ -73,10 +75,10 @@ export function createCrm(token: string) {
   }
 
   // Every appointment write goes out through appointment-writes.server.ts.
-  const writes = appointmentWrites((method, path, body) => call(method, path, body), {
-    locationId: LOCATION_ID,
-    calendarId: CALENDAR_ID,
-  });
+  const writes = appointmentWrites(
+    (method, path, body) => call(method, path, method === "GET" ? undefined : body),
+    { locationId: LOCATION_ID, calendarId: CALENDAR_ID, assignedUserId: ASSIGNED_USER_ID },
+  );
 
   return {
     async listEvents(fromMs: number, toMs: number): Promise<CrmEvent[]> {
@@ -111,6 +113,8 @@ export function createCrm(token: string) {
     ): Promise<void> {
       await writes.update(id, patch);
     },
+    /** The appointment as the calendar holds it now, to check a write against. Reads only. */
+    readAppointment: (id: string) => writes.read(id),
     // Conversations: reads only. Replies go through inbox-send.server.ts alone.
     async searchConversations(limit = 40): Promise<unknown[]> {
       const q = new URLSearchParams({

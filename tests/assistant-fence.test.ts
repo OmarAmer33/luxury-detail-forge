@@ -392,6 +392,9 @@ describe("what it is allowed to import", () => {
     "@/server/owner/quote-switch.server": ["quoteSendingEnabled"],
     "@/server/owner/reply-switch.server": ["repliesSendingEnabled"],
     "@/server/owner/crm-token.server": ["dashboardToken"],
+    // A calendar write is read back, and a refusal is said in the calendar's own words. Neither writes.
+    "@/lib/owner/appointment-failure": ["failureLine"],
+    "@/server/owner/appointment-check.server": ["checkWritten", "failureOf", "written"],
     // The sends. Imported by writes.server.ts and by nothing else in the assistant (see above).
     "@/server/outbound/send-gate.server": ["clearSms", "isRefused", "postSms"],
     "@/server/owner/quote-send.server": ["SendResult", "sendQuote", "sendQuoteAgain"],

@@ -471,6 +471,9 @@ test("reschedule confirms the appointment at the new time with the real job leng
   const puts: Record<string, unknown>[] = [];
   globalThis.fetch = mock(async (_input: string | URL | Request, init?: RequestInit) => {
     if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
+    // The read-back after the write: the calendar shows what it was last sent.
+    else if (!init?.method || init.method === "GET")
+      return Response.json({ appointment: puts.at(-1) ?? {} });
     return Response.json({});
   }) as unknown as typeof fetch;
   const { createCrm } = await import("../src/server/owner/crm.server");
@@ -487,6 +490,8 @@ test("reschedule confirms the appointment at the new time with the real job leng
       appointmentStatus: "confirmed",
       startTime: "2026-12-16T15:00:00.000Z",
       endTime: "2026-12-16T19:00:00.000Z",
+      ignoreFreeSlotValidation: true,
+      ignoreDateRange: true,
       toNotify: false,
     },
   ]);

@@ -47,7 +47,10 @@ function recorder() {
     sent.push({ method, path, body });
     return { id: "new-1" };
   };
-  return { sent, writes: appointmentWrites(send, { locationId: "L", calendarId: "C" }) };
+  return {
+    sent,
+    writes: appointmentWrites(send, { locationId: "L", calendarId: "C", assignedUserId: "U" }),
+  };
 }
 
 describe("appointment writes: one way out", () => {
@@ -91,7 +94,9 @@ describe("appointment writes: one way out", () => {
     for (const s of sends) expect(s[0]).toMatch(/, body\);$/);
     expect(src.match(/const body = appointmentBody\(/g)?.length).toBe(2);
     // The only request with no status is the removal, which has no body to carry one.
-    expect(src.match(/send\(/g)?.length).toBe(3);
+    // Four requests: create, update, the removal, and one read that changes nothing.
+    expect(src.match(/send\(/g)?.length).toBe(4);
+    expect(src.match(/send\(\s*"GET"/g)?.length).toBe(1);
     expect(src).toMatch(
       /send\("DELETE", `\/calendars\/events\/\$\{encodeURIComponent\(id\)\}`, \{\}\)/,
     );

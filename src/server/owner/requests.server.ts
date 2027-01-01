@@ -6,6 +6,7 @@ import { endTimeFor, type DurationChoice } from "@/lib/owner/durations";
 import { nyInstant, nyWall } from "@/lib/owner/time";
 import { customersOnly, notCustomer } from "@/lib/owner/not-customers";
 import type { Crm, CrmEvent } from "./crm.server";
+import { checkWritten, written } from "./appointment-check.server";
 
 const DAY = 86_400_000;
 
@@ -162,11 +163,20 @@ export async function confirmRequest(
 ): Promise<{ endTime: string }> {
   const start = Date.parse(input.startTime);
   const endTime = new Date(endTimeFor(start, input.choice)).toISOString();
-  await crm.updateAppointment(input.id, {
+  const want = {
     appointmentStatus: "confirmed",
     startTime: new Date(start).toISOString(),
     endTime,
-  });
+  };
+  await written(() =>
+    crm.updateAppointment(input.id, {
+      appointmentStatus: "confirmed",
+      startTime: want.startTime,
+      endTime: want.endTime,
+    }),
+  );
+  // Confirmed only once the calendar shows exactly this.
+  await checkWritten(crm, input.id, want);
   return { endTime };
 }
 
@@ -183,7 +193,16 @@ export async function rescheduleRequest(
   const start = nyInstant(input.date, input.minutes);
   const startTime = new Date(start).toISOString();
   const endTime = new Date(endTimeFor(start, input.choice)).toISOString();
-  await crm.updateAppointment(input.id, { appointmentStatus: "confirmed", startTime, endTime });
+  const want = { appointmentStatus: "confirmed", startTime, endTime };
+  await written(() =>
+    crm.updateAppointment(input.id, {
+      appointmentStatus: "confirmed",
+      startTime: want.startTime,
+      endTime: want.endTime,
+    }),
+  );
+  // Moved only once the calendar shows exactly this.
+  await checkWritten(crm, input.id, want);
   return { startTime, endTime };
 }
 
