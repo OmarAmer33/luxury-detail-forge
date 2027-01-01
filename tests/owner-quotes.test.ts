@@ -329,6 +329,8 @@ const WAVE_WRITER = "src/server/owner/wave-write.server.ts";
 // Since 19 Dec there is one more: the quote send module, which can add a
 // customer, write a quote and remove its own unsent quote, and nothing else.
 const QUOTE_WRITER = "src/server/owner/quote-send.server.ts";
+// The one pure check on a quote's link names Wave's hosts only to compare against them.
+const WAVE_LINK_CHECK = "src/lib/owner/wave-link.ts";
 test("no owner code can write to Wave except the payment module and the quote module, each with its own short list", () => {
   for (const f of srcFiles().filter((f) => /src\/(server|lib|components)\/owner\//.test(f))) {
     const s = readFileSync(f, "utf8");
@@ -343,7 +345,12 @@ test("no owner code can write to Wave except the payment module and the quote mo
           s,
         ),
       mutates: !writer && !quotes && /\bmutation\s*[{(A-Za-z]/.test(s),
-      names: !reader && !writer && !quotes && /waveapps/.test(s),
+      names:
+        !reader &&
+        !writer &&
+        !quotes &&
+        relative(ROOT, f) !== WAVE_LINK_CHECK &&
+        /waveapps/.test(s),
     }).toEqual({ f, quote: false, mutates: false, names: false });
   }
   // The quote module: exactly these four changes, and no money, invoice or price-list call.
@@ -354,16 +361,22 @@ test("no owner code can write to Wave except the payment module and the quote mo
     "estimateDelete",
     // Wave refuses to email a draft: it is approved first (20 Dec 2026).
     "estimateApprove",
+    // Tells Wave the quote went, after the app's own email. It reaches nobody.
+    "estimateMarkSent",
   ]);
-  expect(q.match(/\bmutation\b/g)?.length).toBe(4);
+  expect(q.match(/\bmutation\b/g)?.length).toBe(5);
   // The only tax a line can carry out of here is State Tax, by its pinned id.
   expect(q.match(/salesTaxId/g)?.length).toBe(1);
   expect(q).toContain("taxes: l.taxId === STATE_TAX_ID ? [{ salesTaxId: STATE_TAX_ID }] : [],");
   expect(q.replace(/^\s*\/\/.*$/gm, "")).not.toMatch(
-    /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Clone|MarkSent|MarkAccepted|ResetAcceptance|Deposit)|moneyTransaction/i,
+    /invoice|payment|refund|convertEstimate|product(Create|Patch|Archive)|salesTax(Create|Patch|Archive)|customer(Patch|Delete)|estimate(Patch|Clone|Send|MarkAccepted|ResetAcceptance|Deposit)|moneyTransaction/i,
   );
   // The payment module still has no quote call.
   expect(readFileSync(join(ROOT, WAVE_WRITER), "utf8")).not.toMatch(
     /estimateCreate|estimateSend|estimateDelete|customerCreate/,
   );
+});
+test("the link check is pure: it compares an address and reaches nothing", () => {
+  const s = readFileSync(join(ROOT, WAVE_LINK_CHECK), "utf8");
+  expect(s).not.toMatch(/\bfetch\b|\bimport\b|process\.env|mutation|query\(/);
 });

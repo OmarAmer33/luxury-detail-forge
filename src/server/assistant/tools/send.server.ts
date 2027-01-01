@@ -25,6 +25,7 @@
 // A quote can carry several lines. Each line's price is his price list's, or a
 // figure he stated himself, read back to him as his. A discount is only ever
 // one he asked for. Nothing here invents, rounds or carries over a figure.
+import { waveLink } from "@/lib/owner/wave-link";
 import { z } from "zod";
 import {
   AGAIN_SAME,
@@ -138,20 +139,8 @@ async function contactFor(
   };
 }
 
-/** Only Wave's own HTTPS customer link, never an arbitrary address from a record. */
-export function waveLink(raw: string | undefined): boolean {
-  try {
-    const url = new URL(raw ?? "");
-    return (
-      url.protocol === "https:" &&
-      url.hostname === "link.waveapps.com" &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
+/** Only Wave's own customer link for a quote (the one shared check, in quotes.ts). */
+export { waveLink };
 
 const textArgs = z.object({
   about: z.enum(["their_quote", "their_quote_link", "something_else"]),
@@ -382,6 +371,8 @@ type QuotePlan = {
   name: string;
   email: string;
   newToWave: boolean;
+  /** The size he gave, when he gave one: the email says it and nothing else about the vehicle. */
+  size?: VehicleSize;
   lines: QuoteLine[];
   discount: QuoteDiscount | null;
   holds: ServiceHold[];
@@ -672,6 +663,7 @@ async function buildQuote(
     name: who,
     email,
     newToWave,
+    ...(args.size ? { size: args.size } : {}),
     lines,
     discount,
     holds,
@@ -696,10 +688,13 @@ async function buildQuote(
   return { who, email, size: args.size, body, tail, plan, stated };
 }
 
+/** Something he should know about a send that did go, said after it. */
+const noteOf = (end: { note?: string }) => (end.note ? ` ${end.note}` : "");
+
 export const sendQuoteTool: ConfirmTool<QuoteArgs, QuotePlan> = {
   name: "send_quote",
   description:
-    "Write one quote with every line he asked for and have Wave email it to a named customer. Each line is priced from his own price list, or at a figure he said himself for that line. Money off only when he asked for it. He is asked once, shown the whole quote, before anything goes.",
+    "Write one quote in Wave with every line he asked for and email it to a named customer. Each line is priced from his own price list, or at a figure he said himself for that line. Money off only when he asked for it. He is asked once, shown the whole quote, before anything goes.",
   permission: "confirm",
   footer: QUOTE_GOES,
   noUndo: SENT_STAYS_SENT,
@@ -728,7 +723,7 @@ export const sendQuoteTool: ConfirmTool<QuoteArgs, QuotePlan> = {
   async execute(plan, ctx) {
     const end = await ctx.sends.quote(plan);
     if (end.state === "sent")
-      return `Sent ${plan.name} the quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}.`;
+      return `Sent ${plan.name} the quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}.${noteOf(end)}`;
     return {
       line: `The quote was not sent to ${plan.name}: ${stop(end.why)}`,
       changed: end.state === "unsure",
@@ -763,7 +758,7 @@ const shopDay = (iso: string | undefined): string | null => {
 export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplacePlan> = {
   name: "replace_quote",
   description:
-    "Change a quote the customer was already sent: write a new quote with every line as it should now be and have Wave email it, saying on it that it replaces the earlier one. The earlier quote is not edited or deleted. Give every line of the new quote, not only what changed. He is asked once, shown the whole new quote, before anything goes.",
+    "Change a quote the customer was already sent: write a new quote with every line as it should now be and email it, saying on it that it replaces the earlier one. The earlier quote is not edited or deleted. Give every line of the new quote, not only what changed. He is asked once, shown the whole new quote, before anything goes.",
   permission: "confirm",
   footer: `${QUOTE_GOES} ${OLD_ONE_STAYS}`,
   noUndo: SENT_STAYS_SENT,
@@ -830,7 +825,7 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
   async execute(plan, ctx) {
     const end = await ctx.sends.quote(plan);
     if (end.state === "sent")
-      return `Sent ${plan.name} the new quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}. It says it replaces quote ${plan.replaces.number}, which is still in Wave as it was sent.`;
+      return `Sent ${plan.name} the new quote${end.number ? ` (${end.number})` : ""} for ${formatCents(plan.totalCents)}, to ${plan.email}. It says it replaces quote ${plan.replaces.number}, which is still in Wave as it was sent.${noteOf(end)}`;
     return {
       line: `The new quote was not sent to ${plan.name}, so quote ${plan.replaces.number} still stands: ${stop(end.why)}`,
       changed: end.state === "unsure",
@@ -858,7 +853,7 @@ export const wentOut = (q: SentQuote, now: number): boolean =>
 export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPlan> = {
   name: "send_quote_again",
   description:
-    "Email a customer the quote they were already sent, once more. Wave sends the same quote; nothing on it changes. He is asked once before it goes.",
+    "Email a customer the quote they were already sent, once more. It is the same quote; nothing on it changes. He is asked once before it goes.",
   permission: "confirm",
   footer: QUOTE_GOES,
   noUndo: SENT_STAYS_SENT,

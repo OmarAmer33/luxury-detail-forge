@@ -297,7 +297,7 @@ describe("what it can send, and from where", () => {
   test("no assistant file calls a provider itself, names the list, an email send, the sign-in bypass or another channel", () => {
     expect(
       holding(
-        /SEND_ALLOWLIST|parseAllowlist|sendEmail|clearEmail|sendWaveEstimate|BypassingAllowlist|resend|twilio|leadconnector|connector-gateway|whatsapp|telegram|OWNER_SMS|RESEND_API_KEY/i,
+        /SEND_ALLOWLIST|parseAllowlist|sendEmail|clearEmail|BypassingAllowlist|resend|twilio|leadconnector|connector-gateway|whatsapp|telegram|OWNER_SMS|RESEND_API_KEY/i,
       ),
     ).toEqual([]);
     expect(holding(/\bfetch\s*\(/)).toEqual([]);
@@ -401,6 +401,8 @@ describe("what it is allowed to import", () => {
     "@/integrations/supabase/auth-middleware": ["requireSupabaseAuth"],
     "@/integrations/supabase/types": ["Database"],
     "@/lib/owner/waiting": ["MISSED_HEADING", "WAITING_HEADINGS", "isMissed", "waitingPiles"],
+    // One pure check of a quote's link before it is texted to a customer.
+    "@/lib/owner/wave-link": ["waveLink"],
     "@/lib/owner/quotes": [
       "CatalogProduct",
       "Inquiry",

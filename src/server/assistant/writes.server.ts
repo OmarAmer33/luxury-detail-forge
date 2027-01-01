@@ -23,6 +23,7 @@ import {
   type QuoteDiscount,
   type QuoteLine,
   type QuoteReplaces,
+  type VehicleSize,
 } from "@/lib/owner/quotes";
 import type { ServiceHold } from "@/lib/owner/holds";
 import { refusalWords } from "@/lib/messaging/send-allowlist";
@@ -104,7 +105,13 @@ export function liveCalendar(crm: () => Crm): CalendarWrites {
 
 /** How one send ended. Only "sent" means the customer has it. */
 export type SendEnd =
-  | { state: "sent"; waveId?: string; number?: string | null }
+  | {
+      state: "sent";
+      waveId?: string;
+      number?: string | null;
+      /** Said after it: something he should know although it went. */
+      note?: string;
+    }
   | { state: "held" | "off" | "failed" | "unsure"; why: string };
 
 export type CustomerSends = {
@@ -116,10 +123,12 @@ export type CustomerSends = {
     name: string;
     body: string;
   }): Promise<SendEnd>;
-  /** Writes one quote in Wave, every line from his price list or at his own figure, and has Wave email it. */
+  /** Writes one quote in Wave, every line from his price list or at his own figure, and emails its link. */
   quote(q: {
     name: string;
     email: string;
+    /** The size he gave, when he gave one. */
+    size?: VehicleSize;
     lines: QuoteLine[];
     /** Money off, only when he asked for it. */
     discount: QuoteDiscount | null;
@@ -129,7 +138,7 @@ export type CustomerSends = {
     /** The earlier quote this one takes the place of. It is printed on the new one; the earlier one is left as it was sent. */
     replaces?: QuoteReplaces | null;
   }): Promise<SendEnd>;
-  /** Has Wave email a quote the customer already has, once more. Nothing on it changes. */
+  /** Emails a quote the customer already has, once more. Nothing on it changes. */
   again(q: {
     quoteId: string;
     number: string;
@@ -254,13 +263,19 @@ export function liveSends(env: SendEnv): CustomerSends {
         replaces: q.replaces ?? null,
         email: q.email,
         customerName: q.name,
+        size: q.size ?? null,
         holds: q.holds,
         flag: env.quotesFlag,
         host: env.host,
       });
       if (out.sent) {
         await sentRecord("quote", q.name, q.email, q.summary);
-        return { state: "sent", waveId: out.estimateId, number: out.number };
+        return {
+          state: "sent",
+          waveId: out.estimateId,
+          number: out.number,
+          ...(out.note ? { note: out.note } : {}),
+        };
       }
       return notSent(out);
     },
@@ -288,7 +303,12 @@ export function liveSends(env: SendEnv): CustomerSends {
       });
       if (out.sent) {
         await sentRecord("quote", q.name, q.email, q.summary);
-        return { state: "sent", waveId: out.estimateId, number: out.number };
+        return {
+          state: "sent",
+          waveId: out.estimateId,
+          number: out.number,
+          ...(out.note ? { note: out.note } : {}),
+        };
       }
       return notSent(out);
     },

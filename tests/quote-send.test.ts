@@ -2,7 +2,7 @@
 // leave by. Offline: Wave is a stand-in, the network is a stand-in, and the
 // database is a stand-in. Nothing here reaches Wave or a message provider.
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const noted: Record<string, unknown>[] = [];
@@ -32,6 +32,7 @@ import {
   AGAIN_STATUSES,
   sendQuote,
   sendQuoteAgain,
+  type QuoteMail,
   type QuoteWave,
 } from "../src/server/owner/quote-send.server";
 import { mintSendToken, type TokenStore } from "../src/server/owner/quote-token.server";
@@ -56,6 +57,7 @@ const MAP: MapRow[] = [
   },
 ];
 // Written at 18:00 UTC on 20 Dec 2026, 1pm at the shop.
+const NOW = Date.parse("2027-01-01T15:30:00Z");
 const LIVE = {
   flag: "true",
   host: "topeliteauto.com",
@@ -153,6 +155,10 @@ function waveWrote(input: WaveInput): WaveWrote {
     total: money(net + tax),
   };
 }
+/** Wave's own address for a quote, in the shape its API gives for every one. */
+const LINK =
+  "https://next.waveapps.com/a/estimates/5bf99373-ec14-47e3-aad1-cca868ccb05d/public/2682510521327994657/269181bd9a8a42e6ac6076374ada6b62";
+
 function wave(
   over: {
     customer?: string | null;
@@ -161,6 +167,12 @@ function wave(
     write?: Step;
     email?: Awaited<ReturnType<QuoteWave["email"]>>;
     remove?: Step;
+    /** What Wave gives as the quote's link once it is approved; LINK when left out. */
+    link?: string | null;
+    /** The link Wave gives when the quote is read again. */
+    linkOnRead?: string | null;
+    /** How Wave answers being told the quote was sent, one answer per try. */
+    mark?: (Step | "no")[];
     /** "stays_draft": Wave says yes but the quote is still a draft. */
     approve?: Step | "stays_draft";
     /** What Wave says the quote comes to, when it is not what its own sums give. */
@@ -170,7 +182,9 @@ function wave(
     /** The quote as Wave has it when it is read again. */
     onFile?: Awaited<ReturnType<QuoteWave["readQuote"]>> | "down";
   } = {},
-): QuoteWave & { log: string[]; inputs: Record<string, unknown>[] } {
+): QuoteWave & { log: string[]; inputs: Record<string, unknown>[]; mails: QuoteMail[] } {
+  const mails: QuoteMail[] = [];
+  const marks = [...(over.mark ?? [])];
   const log: string[] = [];
   const inputs: Record<string, unknown>[] = [];
   // What Wave holds, as Wave behaves: a quote is written as a draft.
@@ -184,6 +198,7 @@ function wave(
   return {
     log,
     inputs,
+    mails,
     async findCustomer(email) {
       log.push(`find ${email}`);
       if (over.read === "down") throw new Error("down");
@@ -214,7 +229,18 @@ function wave(
       if (name === "estimateApprove") {
         if (over.approve === undefined || over.approve === "ok") status = "APPROVED";
         return answer(over.approve === "stays_draft" ? "ok" : over.approve, {
-          estimateApprove: { didSucceed: true, inputErrors: null, estimate: { status } },
+          estimateApprove: {
+            didSucceed: true,
+            inputErrors: null,
+            estimate: { status, viewUrl: over.link === undefined ? LINK : over.link },
+          },
+        }) as never as { kind: "ok"; data: T };
+      }
+      if (name === "estimateMarkSent") {
+        const how = marks.shift() ?? "ok";
+        if (how === "ok") status = "SENT";
+        return answer(how === "no" ? "ok" : how, {
+          estimateMarkSent: { didSucceed: how !== "no", inputErrors: null },
         }) as never as { kind: "ok"; data: T };
       }
       return answer(over.remove, { estimateDelete: { didSucceed: true } }) as never as {
@@ -225,14 +251,15 @@ function wave(
     async readQuote(estimateId) {
       log.push(`read ${estimateId}`);
       if (over.onFile === "down") throw new Error("down");
-      return over.onFile === undefined ? null : over.onFile;
+      if (over.onFile === undefined)
+        return over.linkOnRead === undefined
+          ? null
+          : { status, number: "109", totalCents: null, email: null, viewUrl: over.linkOnRead };
+      return over.onFile;
     },
-    async email(estimateId, to) {
-      log.push(`email ${estimateId} ${to}`);
-      if (over.onFile) return over.email ?? "sent";
-      // Seen on the live account, 20 Dec 2026: Wave answers a send of a draft
-      // with didSucceed false, "Not a valid status.".
-      if (status !== "APPROVED") return "failed";
+    async email(mail) {
+      log.push(`email ${mail.estimateId} ${mail.to}`);
+      mails.push(mail);
       return over.email ?? "sent";
     },
   };
@@ -256,12 +283,13 @@ describe("sending a quote through Wave", () => {
     const w = wave();
     const input = await ready();
     const out = await sendQuote({ ...input, ...LIVE, wave: w });
-    expect(out).toEqual({ sent: true, estimateId: "est-9", number: "109" });
+    expect(out).toEqual({ sent: true, estimateId: "est-9", number: "109", link: LINK });
     expect(w.log).toEqual([
       `find ${EMAIL}`,
       "estimateCreate",
       "estimateApprove",
       `email est-9 ${EMAIL}`,
+      "estimateMarkSent",
     ]);
     const line = input.lines[0]!;
     expect(w.inputs[0]).toEqual({
@@ -296,6 +324,7 @@ describe("sending a quote through Wave", () => {
       "estimateCreate",
       "estimateApprove",
       `email est-9 ${EMAIL}`,
+      "estimateMarkSent",
     ]);
     expect(w.inputs[0]).toEqual({
       businessId: WAVE_BUSINESS_ID,
@@ -436,7 +465,8 @@ describe("sending a quote through Wave", () => {
     expect(await sendQuote({ ...(await ready()), ...LIVE, wave: a })).toEqual({
       sent: false,
       reason: "failed",
-      detail: "The unsent quote was taken out of Wave again.",
+      detail:
+        "The email service would not take it, so it was not emailed. The unsent quote was taken out of Wave again.",
     });
     expect(a.log.at(-1)).toBe("estimateDelete");
     expect(a.inputs.at(-1)).toEqual({ estimateId: "est-9" });
@@ -697,6 +727,7 @@ describe("every line Wave wrote is checked against what he was shown, before any
       "estimateCreate",
       "estimateApprove",
       `email est-9 ${EMAIL}`,
+      "estimateMarkSent",
     ]);
   });
 
@@ -808,6 +839,7 @@ describe("a quote that takes the place of an earlier one", () => {
       "estimateCreate",
       "estimateApprove",
       `email est-9 ${EMAIL}`,
+      "estimateMarkSent",
     ]);
     expect(JSON.stringify(w.inputs)).not.toContain("est-old");
   });
@@ -855,14 +887,32 @@ describe("a quote that takes the place of an earlier one", () => {
     );
     expect(
       [...new Set([...src.matchAll(/\b(\w+)\(input:\$input\)/g)].map((m) => m[1]))].sort(),
-    ).toEqual(["customerCreate", "estimateApprove", "estimateCreate", "estimateDelete"]);
-    expect(src).not.toMatch(/estimatePatch|estimateMarkSent|estimateClone/);
+    ).toEqual([
+      "customerCreate",
+      "estimateApprove",
+      "estimateCreate",
+      "estimateDelete",
+      // Reaches nobody: it only tells Wave the quote went, after the app's own email.
+      "estimateMarkSent",
+    ]);
+    expect(src).not.toMatch(/estimatePatch|estimateClone|estimateSend|AcceptanceCustomerEmail/);
   });
 });
 
 describe("a quote the customer already has, emailed once more", () => {
   const ID = "est-old";
-  const onFile = { status: "SENT", number: "301", totalCents: 31988, email: EMAIL };
+  const onFile = {
+    status: "SENT",
+    number: "301",
+    totalCents: 31988,
+    email: EMAIL,
+    viewUrl: LINK,
+    customerName: "Maria Lopez",
+    dueDate: "2027-01-30",
+    items: [{ name: "Elite Full Detail (Sedan)", cents: 30000 }],
+    discountCents: 0,
+    taxCents: 1988,
+  };
   const go = async (
     over: Parameters<typeof wave>[0] = {},
     change: Partial<{ totalCents: number; email: string; flag: string; host: string }> = {},
@@ -887,7 +937,7 @@ describe("a quote the customer already has, emailed once more", () => {
 
   test("it is read first, then Wave emails the same quote: nothing in Wave is written or changed", async () => {
     const { out, w } = await go();
-    expect(out).toEqual({ sent: true, estimateId: ID, number: "301" });
+    expect(out).toEqual({ sent: true, estimateId: ID, number: "301", link: LINK });
     expect(w.log).toEqual([`read ${ID}`, `email ${ID} ${EMAIL}`]);
   });
 
@@ -958,7 +1008,7 @@ describe("a quote the customer already has, emailed once more", () => {
     expect(failed.out).toEqual({
       sent: false,
       reason: "failed",
-      detail: "Wave would not email it again.",
+      detail: "The email service would not take it.",
     });
     for (const { w } of [unsure, failed])
       expect(w.log.filter((l) => l.startsWith("email"))).toHaveLength(1);
@@ -1072,5 +1122,193 @@ describe("an assistant text leaves through the gate, or not at all", () => {
       throw new Error("timeout");
     }) as unknown as typeof fetch;
     expect((await env().text(M)).state).toBe("unsure");
+  });
+});
+
+// Until 1 Jan 2027 Wave emailed the quote, and the button in Wave's email went
+// through a tracking redirect that failed: a blank page for every customer.
+// The app now sends its own email with Wave's link exactly as Wave gives it.
+describe("the app emails the quote itself, with Wave's own link and nothing around it", () => {
+  const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  const urls = (text: string) => text.match(/https?:\/\/\S+/g) ?? [];
+
+  test("one yes, one email: the link is Wave's, byte for byte, as a plain link, and Wave is then marked as sent", async () => {
+    const w = wave();
+    const input = await ready();
+    const out = await sendQuote({ ...input, ...LIVE, wave: w, size: "suv", now: NOW });
+    expect(out).toEqual({ sent: true, estimateId: "est-9", number: "109", link: LINK });
+    expect(w.mails).toHaveLength(1);
+    const mail = w.mails[0]!;
+    expect(mail.to).toBe(EMAIL);
+    // The only link in the email is the one Wave returned, unchanged.
+    expect(hrefs(mail.html)).toEqual([LINK]);
+    expect(urls(mail.text)).toEqual([LINK]);
+    // Nothing that tracks, redirects or shortens, and nothing added to the address.
+    expect(mail.html + mail.text).not.toMatch(
+      /pstmrk|track\.|click\.|redirect|utm_|bit\.ly|link\.waveapps/i,
+    );
+    expect(mail.html).toContain(`<a href="${LINK}"`);
+    // What it says: the amount, what it covers, the size he gave, how long it is good for.
+    const line = input.lines[0]!;
+    expect(mail.text).toContain(line.name);
+    expect(mail.text).toContain("Total: $");
+    expect(mail.text).toContain("for your SUV");
+    expect(mail.text).toMatch(/good until [A-Z][a-z]+ \d{1,2}, 20\d\d\./);
+    expect(mail.text).toContain("Hi Maria,");
+    // Then Wave is told, so the quote shows as sent there and to every reader.
+    const mark = w.inputs.at(-1)!;
+    expect(mark).toEqual({
+      estimateId: "est-9",
+      sendMethod: "SHARED_LINK",
+      sentAt: new Date(NOW).toISOString(),
+    });
+    expect(w.log.filter((l) => l.startsWith("email "))).toHaveLength(1);
+    expect(w.log.indexOf("estimateMarkSent")).toBeGreaterThan(
+      w.log.indexOf(`email est-9 ${EMAIL}`),
+    );
+  });
+
+  test("no size given: the email says nothing about the vehicle at all", async () => {
+    const w = wave();
+    await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+    expect(w.mails[0]!.text).toContain("Here is your quote from Top Elite Auto.");
+    expect(w.mails[0]!.text).not.toMatch(/for your|vehicle|\bcar\b|SUV|truck/);
+  });
+
+  for (const [why, link] of [
+    ["no link", null],
+    ["an empty link", ""],
+    ["another site", "https://attacker.example/a/estimates/x/public/y/z"],
+    ["a look-alike host", "https://next.waveapps.com.evil.example/a/estimates/x/public/y/z"],
+    ["http", LINK.replace("https:", "http:")],
+    ["a username in it", LINK.replace("https://", "https://me@")],
+    ["a wrapped link", `https://track.pstmrk.it/3s/${encodeURIComponent(LINK)}`],
+    ["not a quote's page", "https://next.waveapps.com/login"],
+  ] as const)
+    test(`${why}: nothing is emailed, he is told Wave gave no link, and the quote stays in Wave`, async () => {
+      const w = wave({ link, linkOnRead: link });
+      const out = await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+      expect(out).toEqual({
+        sent: false,
+        reason: "failed",
+        detail:
+          "Wave gave no link for quote 109, so nothing was emailed. The quote is saved in Wave.",
+      });
+      expect(w.mails).toEqual([]);
+      // It is read once more before giving up, and it is not deleted or marked.
+      expect(w.log).toEqual([`find ${EMAIL}`, "estimateCreate", "estimateApprove", "read est-9"]);
+    });
+
+  test("a link missing from the approval is read once more, and a good one then goes", async () => {
+    const w = wave({ link: null, linkOnRead: LINK });
+    const out = await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+    expect(out).toMatchObject({ sent: true, link: LINK });
+    expect(w.mails).toHaveLength(1);
+  });
+
+  test("Wave will not be marked: the one email has still gone, it is said as sent, and he is told to mark it", async () => {
+    const w = wave({ mark: ["refused", "no"] });
+    const out = await sendQuote({ ...(await ready()), ...LIVE, wave: w });
+    expect(out).toEqual({
+      sent: true,
+      estimateId: "est-9",
+      number: "109",
+      link: LINK,
+      note: "It was emailed, but Wave still shows it as saved. Mark it as sent in Wave.",
+    });
+    expect(w.mails).toHaveLength(1);
+    // Two tries at marking, the second by the plainer method, and never a second email.
+    expect(w.log.filter((l) => l === "estimateMarkSent")).toHaveLength(2);
+    expect(w.inputs.at(-1)).toMatchObject({ sendMethod: "MARKED_SENT" });
+    const second = wave({ mark: ["unclear"] });
+    expect(await sendQuote({ ...(await ready()), ...LIVE, wave: second })).not.toHaveProperty(
+      "note",
+    );
+  });
+
+  test("emailing it again: one email with the same link, and nothing written in Wave", async () => {
+    const store = tokens();
+    const w = wave({
+      onFile: {
+        status: "VIEWED",
+        number: "301",
+        totalCents: 31988,
+        email: EMAIL,
+        viewUrl: LINK,
+        customerName: "Maria Lopez",
+        dueDate: "2027-01-30",
+        items: [{ name: "Elite Full Detail (Sedan)", cents: 30000 }],
+        discountCents: 0,
+        taxCents: 1988,
+      },
+    });
+    const token = await mintSendToken(
+      store,
+      "owner-1",
+      await quoteAgainHash("est-old", EMAIL, 31988),
+    );
+    const out = await sendQuoteAgain({
+      store,
+      ownerId: "owner-1",
+      token,
+      estimateId: "est-old",
+      email: EMAIL,
+      totalCents: 31988,
+      ...LIVE,
+      wave: w,
+    });
+    expect(out).toEqual({ sent: true, estimateId: "est-old", number: "301", link: LINK });
+    expect(w.log).toEqual(["read est-old", `email est-old ${EMAIL}`]);
+    const mail = w.mails[0]!;
+    expect(hrefs(mail.html)).toEqual([LINK]);
+    expect(mail.text).toContain("Elite Full Detail (Sedan): $300.00");
+    expect(mail.text).toContain("Total: $319.88");
+    expect(mail.text).toContain("good until January 30, 2027.");
+  });
+
+  test("emailing it again with no usable link in Wave: nothing goes", async () => {
+    const store = tokens();
+    const w = wave({
+      onFile: { status: "SENT", number: "301", totalCents: 31988, email: EMAIL, viewUrl: null },
+    });
+    const token = await mintSendToken(
+      store,
+      "owner-1",
+      await quoteAgainHash("est-old", EMAIL, 31988),
+    );
+    const out = await sendQuoteAgain({
+      store,
+      ownerId: "owner-1",
+      token,
+      estimateId: "est-old",
+      email: EMAIL,
+      totalCents: 31988,
+      ...LIVE,
+      wave: w,
+    });
+    expect(out).toEqual({
+      sent: false,
+      reason: "failed",
+      detail:
+        "Wave gave no link for quote 301, so nothing was emailed. The quote is saved in Wave.",
+    });
+    expect(w.mails).toEqual([]);
+  });
+
+  test("nothing under src can make Wave email anybody", () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? walk(join(dir, e.name))
+          : /\.(ts|tsx)$/.test(e.name)
+            ? [join(dir, e.name)]
+            : [],
+      );
+    const naming = walk(join(import.meta.dir, "../src")).filter((f) =>
+      /estimateSend\b|invoiceSend\b|ReceiptSend|AcceptanceCustomerEmail|sendWaveEstimate/.test(
+        readFileSync(f, "utf8"),
+      ),
+    );
+    expect(naming).toEqual([]);
   });
 });

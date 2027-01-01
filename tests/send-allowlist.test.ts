@@ -106,7 +106,6 @@ import {
   type GateEnv,
   type RefusalRecord,
   type SmsPass,
-  sendWaveEstimate,
 } from "../src/server/outbound/send-gate.server";
 import { sendOwnerBookingSms } from "../src/server/booking/owner-sms.server";
 // eslint-disable-next-line no-restricted-imports -- the gate's own test of every send path
@@ -949,60 +948,41 @@ describe("nothing reaches a message provider except through the gate", () => {
     expect(holding(/twilio|sendgrid|mailgun|postmark|api\.mailchannels|smtp:\/\//i)).toEqual([]);
   });
 
-  test("Wave's own send mutations are named in the gate and nowhere else, and only the quote one is used", () => {
-    expect(holding(/\b(estimate|invoice)Send\b/)).toEqual([GATE]);
+  test("nothing can make Wave email anybody: its send mutations are named nowhere, the gate included", () => {
+    // Wave emailed quotes until 1 Jan 2027. The button in its email went through a tracking
+    // redirect that failed, so the app sends its own email and Wave's send is gone for good.
+    expect(holding(/\b(estimate|invoice)Send\b|ReceiptSend|AcceptanceCustomerEmail/)).toEqual([]);
+    expect(holding(/sendWaveEstimate/)).toEqual([]);
     const gate = readFileSync(join(ROOT, GATE), "utf8");
-    expect(gate).not.toMatch(/invoiceSend|ReceiptSend|AcceptanceCustomerEmail/);
-    // Wave emails a quote only after the same list check as every other email.
-    const fn = gate.slice(
-      gate.indexOf("export async function sendWaveEstimate"),
-      gate.indexOf("The shop app's sign-in email"),
-    );
-    expect(fn.indexOf("clearEmail(")).toBeGreaterThan(-1);
-    expect(fn.indexOf("if (cleared.refused) return cleared;")).toBeLessThan(fn.indexOf("WAVE_URL"));
-    expect(holding(/sendWaveEstimate/)).toEqual([GATE, "src/server/owner/quote-send.server.ts"]);
+    expect(gate).not.toMatch(/waveapps|graphql/i);
   });
 
-  test("a quote to an address off the list is refused before Wave is called at all", async () => {
+  test("a quote email to an address off the list is refused before the email service is called at all", async () => {
     let calls = 0;
-    const out = await sendWaveEstimate(
-      {
-        kind: "quote",
-        estimateId: "e1",
-        to: "stranger@example.com",
-        lovableKey: "k",
-        connectionKey: "c",
-        timeoutMs: 1000,
-        fetch: (async () => {
-          calls++;
-          return new Response("{}");
-        }) as unknown as typeof fetch,
+    const req = (to: string) => ({
+      kind: "quote",
+      apiKey: "k",
+      timeoutMs: 1000,
+      ref: "est-1",
+      payload: {
+        from: "Top Elite Auto <bookings@mail.topeliteauto.com>",
+        to: [to],
+        subject: "s",
+        text: "t",
+        html: "<p>t</p>",
       },
-      { allowlist: "owner@example.com", record: async () => {} },
-    );
-    expect(out).toMatchObject({ refused: true, reason: "not_listed" });
+      fetch: (async () => {
+        calls++;
+        return new Response("{}");
+      }) as unknown as typeof fetch,
+    });
+    const env = { allowlist: "owner@example.com", record: async () => {} };
+    expect(await sendEmail(req("stranger@example.com"), env)).toMatchObject({
+      refused: true,
+      reason: "not_listed",
+    });
     expect(calls).toBe(0);
-    const ok = await sendWaveEstimate(
-      {
-        kind: "quote",
-        estimateId: "e1",
-        to: "Owner@Example.com",
-        lovableKey: "k",
-        connectionKey: "c",
-        timeoutMs: 1000,
-        fetch: (async (_url: unknown, init?: RequestInit) => {
-          calls++;
-          expect(JSON.parse(String(init?.body)).variables.input).toEqual({
-            estimateId: "e1",
-            to: ["Owner@Example.com"],
-            attachPDF: true,
-          });
-          return new Response("{}");
-        }) as unknown as typeof fetch,
-      },
-      { allowlist: "owner@example.com", record: async () => {} },
-    );
-    expect(ok).toBeInstanceOf(Response);
+    expect(await sendEmail(req("Owner@Example.com"), env)).toBeInstanceOf(Response);
     expect(calls).toBe(1);
   });
 

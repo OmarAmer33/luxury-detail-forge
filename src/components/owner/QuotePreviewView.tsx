@@ -151,7 +151,7 @@ function Sheet({ sheet, validDays }: { sheet: QuoteSheet; validDays: number }) {
         </li>
         {sheet.replacesNote && <li>Printed on it: “{sheet.replacesNote}”</li>}
         {sheet.newToWave && <li>{sheet.customer} gets added to Wave as a customer.</li>}
-        <li>Wave emails it in its own layout. The lines and figures are these.</li>
+        <li>It is emailed with a link to this quote in Wave.</li>
       </ul>
     </section>
   );

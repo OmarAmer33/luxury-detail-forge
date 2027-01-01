@@ -18,22 +18,30 @@
 //      price, the amount after any discount, the tax and the line total, then
 //      the discount, the tax and the total. One cent out anywhere and the
 //      draft comes out again (figureMismatch)
-//   7. approve it: Wave refuses to email a draft ("Not a valid status."), and
-//      Wave's own help says a draft must be approved before it can be sent.
-//      Approving takes it out of draft ("Saved" in Wave); it reaches nobody
-//      and an approved quote can still be deleted.
-//   8. Wave emails it, through the send gate, only once Wave has answered
-//      that the quote is APPROVED
-// An unclear answer from Wave is "unsure" and nothing is ever sent again for
-// it. A quote that was written and then not sent is taken out again.
+//   7. approve it: approving takes it out of draft ("Saved" in Wave), which
+//      is when the customer's page for it is live; it reaches nobody and an
+//      approved quote can still be deleted.
+//   8. Wave's own link to the quote (viewUrl) is read and checked (waveLink).
+//      No usable link: nothing is emailed and the quote is left saved in Wave.
+//   9. the app's own email goes, once, through the send gate, carrying that
+//      link exactly as Wave gave it. WAVE NEVER EMAILS A QUOTE FROM HERE: until
+//      1 Jan 2027 it did, and the button in Wave's email went through a
+//      tracking redirect that failed, so no customer could open a quote.
+//  10. the quote is marked as sent in Wave (estimateMarkSent), which reaches
+//      nobody, so Wave and every reader of lastSentAt show it as sent. If that
+//      fails twice the email has still gone: it is reported as sent, with a
+//      line telling him to mark it in Wave.
+// An unclear answer is "unsure" and nothing is ever sent again for it. A quote
+// that was written and then not sent is taken out again.
 //
-// sendQuoteAgain has Wave email a quote the customer already has, once more:
-// same switch, list and single-use token, then a fresh read, and it goes only
-// if Wave still has it open, to the same address, at the same total. It
-// changes nothing in Wave.
+// sendQuoteAgain emails a quote the customer already has, once more: same
+// switch, list and single-use token, then a fresh read, and it goes only if
+// Wave still has it open, to the same address, at the same total, with a
+// usable link. It changes nothing in Wave.
 //
-// This file can create a customer and a quote, approve that quote and remove
-// its own unsent quote. It has no invoice, payment, deposit, refund or product call and must
+// This file can create a customer and a quote, approve that quote, mark it as
+// sent and remove its own unsent quote. It has no invoice, payment, deposit,
+// refund or product call, and no call that makes Wave email anybody, and must
 // never gain one.
 import {
   STATE_TAX_ID,
@@ -48,10 +56,18 @@ import {
   type QuoteDiscount,
   type QuoteLine,
   type QuoteReplaces,
+  type VehicleSize,
 } from "@/lib/owner/quotes";
+import { waveLink } from "@/lib/owner/wave-link";
+import {
+  QUOTE_EMAIL_FROM,
+  QUOTE_EMAIL_REPLY_TO,
+  quoteEmail,
+  type QuoteEmail,
+} from "@/lib/owner/quote-email";
 import { addDays, nyWall } from "@/lib/owner/time";
 import type { ServiceHold } from "@/lib/owner/holds";
-import { clearEmail, isRefused, sendWaveEstimate } from "@/server/outbound/send-gate.server";
+import { clearEmail, isRefused, sendEmail } from "@/server/outbound/send-gate.server";
 import { quoteSendingEnabled } from "./quote-switch.server";
 import { consumeSendToken, type TokenStore } from "./quote-token.server";
 import { WAVE_BUSINESS_ID, WAVE_TIMEOUT_MS, waveRead } from "./wave.server";
@@ -59,7 +75,15 @@ import { WAVE_BUSINESS_ID, WAVE_TIMEOUT_MS, waveRead } from "./wave.server";
 const GATEWAY = "https://connector-gateway.lovable.dev/waveapps/graphql/public";
 
 export type SendResult =
-  | { sent: true; estimateId: string; number: string | null }
+  | {
+      sent: true;
+      estimateId: string;
+      number: string | null;
+      /** The address in the email: Wave's own, exactly as Wave gave it. */
+      link: string;
+      /** Something he should know although it went: Wave could not be marked as sent. */
+      note?: string;
+    }
   | {
       sent: false;
       reason:
@@ -91,17 +115,35 @@ export type QuoteWave = {
     number: string | null;
     totalCents: number | null;
     email: string | null;
+    /** Wave's own link to the quote as the customer sees it. */
+    viewUrl?: string | null;
+    customerName?: string | null;
+    /** The last day it is good for, YYYY-MM-DD. */
+    dueDate?: string | null;
+    items?: { name: string; cents: number | null }[];
+    discountCents?: number | null;
+    taxCents?: number | null;
   } | null>;
-  /** Wave emails the quote. Goes through the send gate. */
-  email(estimateId: string, to: string): Promise<"sent" | "held_back" | "failed" | "unclear">;
+  /** The app's own email carrying the quote's link. One attempt, through the send gate. */
+  email(mail: QuoteMail): Promise<"sent" | "held_back" | "failed" | "unclear">;
 };
+export type QuoteMail = QuoteEmail & { estimateId: string; to: string };
+
+/** Said when Wave has no usable link for a quote: nothing is emailed and the quote stays in Wave. */
+export const noLink = (number: string | null) =>
+  `Wave gave no link for ${number ? `quote ${number}` : "that quote"}, so nothing was emailed. The quote is saved in Wave.`;
+/** Said after a quote that did go, when Wave could not be marked as sent. */
+export const NOT_MARKED =
+  "It was emailed, but Wave still shows it as saved. Mark it as sent in Wave.";
+/** How Wave is told the quote went: the link was shared; failing that, plainly marked as sent. */
+export const MARK_METHODS = ["SHARED_LINK", "MARKED_SENT"] as const;
 
 type Errs = { message?: string | null }[] | null | undefined;
 const said = (errors: Errs, fallback: string) => errors?.[0]?.message?.trim() || fallback;
 
 /**
- * The only status Wave will email a quote from on this path. A DRAFT is
- * refused, and anything later means it has already been somewhere.
+ * The only status a quote is emailed from on this path. A DRAFT is not out of
+ * draft yet, and anything later means it has already been somewhere.
  */
 export const SENDABLE_STATUS = "APPROVED";
 /**
@@ -215,6 +257,8 @@ export async function sendQuote(input: {
   flag: string | undefined;
   host: string | null;
   wave?: QuoteWave;
+  /** The size he gave, when he gave one. The email says it and nothing else about the vehicle. */
+  size?: VehicleSize | null;
   /** The QUOTE_VALID_DAYS setting; read from the environment when left out. */
   validDays?: string | undefined;
   /** The moment it is written; now when left out. */
@@ -386,10 +430,10 @@ export async function sendQuote(input: {
     estimateApprove: {
       didSucceed: boolean;
       inputErrors: Errs;
-      estimate: { status: string | null } | null;
+      estimate: { status: string | null; viewUrl?: string | null } | null;
     };
   }>(
-    "mutation($input:EstimateApproveInput!){ estimateApprove(input:$input){ didSucceed inputErrors{ message } estimate{ id status } } }",
+    "mutation($input:EstimateApproveInput!){ estimateApprove(input:$input){ didSucceed inputErrors{ message } estimate{ id status viewUrl } } }",
     { input: { estimateId: estimate.id } },
   );
   const status =
@@ -403,25 +447,76 @@ export async function sendQuote(input: {
       detail: `Wave would not take the quote out of draft, so it was not emailed. ${await takeOut()}`,
     };
 
-  const went = await wave.email(estimate.id, input.email);
-  if (went === "sent") return { sent: true, estimateId: estimate.id, number };
+  // Wave's own link to the quote. Read again once if the approval gave none.
+  let link =
+    approved.kind === "ok" ? (approved.data.estimateApprove.estimate?.viewUrl ?? null) : null;
+  if (!waveLink(link)) {
+    try {
+      link = (await wave.readQuote(estimate.id))?.viewUrl ?? null;
+    } catch {
+      link = null;
+    }
+  }
+  const mail = waveLink(link)
+    ? quoteEmail({
+        customer: input.customerName,
+        number,
+        size: input.size ?? null,
+        items: input.lines.map((l) => ({ name: l.name, cents: (l.unitCents ?? 0) * l.quantity })),
+        discountCents: shown.discount,
+        taxCents: shown.tax,
+        totalCents: shown.total,
+        validUntil,
+        link,
+      })
+    : null;
+  // No link that is Wave's own: a broken email is worse than none. The quote stays in Wave.
+  if (!mail || !waveLink(link)) return { sent: false, reason: "failed", detail: noLink(number) };
+
+  const went = await wave.email({ ...mail, estimateId: estimate.id, to: input.email });
+  if (went === "sent") {
+    // The email has gone. Marking it in Wave reaches nobody, so it may be tried twice.
+    const sentAt = new Date(input.now ?? Date.now()).toISOString();
+    let marked = false;
+    for (const sendMethod of MARK_METHODS) {
+      const mark = await wave.change<{
+        estimateMarkSent: { didSucceed: boolean; inputErrors: Errs };
+      }>(
+        "mutation($input:EstimateMarkSentInput!){ estimateMarkSent(input:$input){ didSucceed inputErrors{ message } estimate{ id status lastSentAt } } }",
+        { input: { estimateId: estimate.id, sendMethod, sentAt } },
+      );
+      marked = mark.kind === "ok" && mark.data.estimateMarkSent.didSucceed;
+      if (marked) break;
+    }
+    return {
+      sent: true,
+      estimateId: estimate.id,
+      number,
+      link,
+      ...(marked ? {} : { note: NOT_MARKED }),
+    };
+  }
   if (went === "unclear")
     return {
       sent: false,
       reason: "unsure",
-      detail: `Wave gave no clear answer. Quote${number ? ` ${number}` : ""} is in Wave and may or may not have been emailed. Check it in Wave before sending anything again.`,
+      detail: `The email service gave no clear answer. Quote${number ? ` ${number}` : ""} is in Wave and may or may not have been emailed. Check with the customer before sending anything again.`,
     };
   return {
     sent: false,
     reason: went === "held_back" ? "held_back" : "failed",
-    detail: await takeOut(),
+    detail:
+      went === "held_back"
+        ? await takeOut()
+        : `The email service would not take it, so it was not emailed. ${await takeOut()}`,
   };
 }
 
 /**
- * Has Wave email a quote the customer already has, once more. Nothing in Wave
- * is written or changed: it is read, and if it still stands as he was shown,
- * the one send request goes through the gate.
+ * Emails a quote the customer already has, once more: the app's own email with
+ * Wave's link, never Wave's. Nothing in Wave is written or changed: it is
+ * read, and if it still stands as he was shown, the one email goes through
+ * the gate.
  */
 export async function sendQuoteAgain(input: {
   store: TokenStore;
@@ -467,17 +562,34 @@ export async function sendQuoteAgain(input: {
       reason: "failed",
       detail: "That quote has changed in Wave since you were asked. Nothing was sent.",
     };
-  const went = await wave.email(input.estimateId, input.email);
-  if (went === "sent") return { sent: true, estimateId: input.estimateId, number: now.number };
+  const link = now.viewUrl ?? null;
+  const mail = waveLink(link)
+    ? quoteEmail({
+        customer: now.customerName ?? "",
+        number: now.number,
+        items: now.items ?? [],
+        discountCents: now.discountCents ?? 0,
+        taxCents: now.taxCents ?? null,
+        totalCents: input.totalCents,
+        validUntil: now.dueDate ?? null,
+        link,
+      })
+    : null;
+  if (!mail || !waveLink(link))
+    return { sent: false, reason: "failed", detail: noLink(now.number) };
+  const went = await wave.email({ ...mail, estimateId: input.estimateId, to: input.email });
+  if (went === "sent")
+    return { sent: true, estimateId: input.estimateId, number: now.number, link };
   if (went === "unclear")
     return {
       sent: false,
       reason: "unsure",
-      detail: "Wave gave no clear answer, so it may or may not have been emailed again.",
+      detail:
+        "The email service gave no clear answer, so it may or may not have been emailed again.",
     };
   return went === "held_back"
     ? { sent: false, reason: "held_back" }
-    : { sent: false, reason: "failed", detail: "Wave would not email it again." };
+    : { sent: false, reason: "failed", detail: "The email service would not take it." };
 }
 
 /** The live link to Wave, or null when it is not linked here. */
@@ -516,12 +628,23 @@ function liveWave(): QuoteWave | null {
           estimate: {
             status: string;
             estimateNumber: string | null;
+            dueDate: string | null;
+            viewUrl: string | null;
             total: { value: string | null } | null;
-            customer: { email: string | null } | null;
+            taxTotal: { value: string | null } | null;
+            discountTotal: { value: string | null } | null;
+            customer: { name: string | null; email: string | null } | null;
+            items:
+              | {
+                  product: { name: string | null } | null;
+                  unitPrice: string | null;
+                  quantity: string | null;
+                }[]
+              | null;
           } | null;
         } | null;
       }>(
-        "query($id:ID!,$e:ID!){ business(id:$id){ estimate(id:$e){ status estimateNumber total{ value } customer{ email } } } }",
+        "query($id:ID!,$e:ID!){ business(id:$id){ estimate(id:$e){ status estimateNumber dueDate viewUrl total{ value } taxTotal{ value } discountTotal{ value } customer{ name email } items{ product{ name } unitPrice quantity } } } }",
         { id: WAVE_BUSINESS_ID, e: estimateId },
       );
       const e = data.business?.estimate;
@@ -531,6 +654,24 @@ function liveWave(): QuoteWave | null {
         number: e.estimateNumber?.trim() || null,
         totalCents: waveCents(e.total?.value),
         email: e.customer?.email?.trim() || null,
+        viewUrl: e.viewUrl?.trim() || null,
+        customerName: e.customer?.name?.trim() || null,
+        dueDate: e.dueDate,
+        items: (e.items ?? []).flatMap((i) => {
+          const name = i.product?.name?.trim();
+          const unit = waveCents(i.unitPrice);
+          const qty = Number(i.quantity ?? NaN);
+          return name
+            ? [
+                {
+                  name,
+                  cents: unit !== null && Number.isFinite(qty) ? Math.round(unit * qty) : null,
+                },
+              ]
+            : [];
+        }),
+        discountCents: waveCents(e.discountTotal?.value),
+        taxCents: waveCents(e.taxTotal?.value),
       };
     },
     async change<T>(document: string, variables: Record<string, unknown>): Promise<Changed<T>> {
@@ -585,42 +726,35 @@ function liveWave(): QuoteWave | null {
       if (!body?.data) return { kind: "unclear", reason: "Wave's answer was empty" };
       return { kind: "ok", data: body.data };
     },
-    async email(estimateId, to) {
-      let res: Awaited<ReturnType<typeof sendWaveEstimate>>;
+    async email(mail) {
+      // The shop's own sending service, the one its other emails use. No key: nothing goes.
+      const apiKey = process.env["RESEND_API_KEY"];
+      if (!apiKey) return "failed";
+      let res: Awaited<ReturnType<typeof sendEmail>>;
       try {
-        res = await sendWaveEstimate({
+        res = await sendEmail({
           kind: "quote",
-          estimateId,
-          to,
-          lovableKey,
-          connectionKey,
+          apiKey,
           timeoutMs: WAVE_TIMEOUT_MS,
-          ref: estimateId,
+          ref: mail.estimateId,
           fetch: call,
+          payload: {
+            from: QUOTE_EMAIL_FROM,
+            to: [mail.to],
+            reply_to: QUOTE_EMAIL_REPLY_TO,
+            subject: mail.subject,
+            text: mail.text,
+            html: mail.html,
+          },
         });
       } catch {
         return "unclear";
       }
       if (isRefused(res)) return "held_back";
+      if (res.ok) return "sent";
       const text = await res.text().catch(() => "");
-      if (res.status >= 500) return "unclear";
-      if (!res.ok) {
-        console.error(`[quote-send] email refused [${res.status}]: ${text.slice(0, 500)}`);
-        return "failed";
-      }
-      try {
-        const body = JSON.parse(text) as {
-          data?: Record<string, { didSucceed?: boolean } | null> | null;
-          errors?: unknown[];
-        };
-        // One field comes back: the send's own answer.
-        const answer = Object.values(body.data ?? {})[0];
-        if (answer?.didSucceed === true) return "sent";
-        console.error(`[quote-send] email not sent: ${text.slice(0, 500)}`);
-        return body.errors?.length || answer ? "failed" : "unclear";
-      } catch {
-        return "unclear";
-      }
+      console.error(`[quote-send] email not sent [${res.status}]: ${text.slice(0, 500)}`);
+      return res.status >= 500 ? "unclear" : "failed";
     },
   };
 }

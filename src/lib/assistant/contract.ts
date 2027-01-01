@@ -156,7 +156,7 @@ export const QUOTE_VIEW_PATH =
 export const TEXTS_CHARGED = "Each text is charged, and once it's gone I can't pull it back.";
 /** Said under a question about a quote. */
 export const QUOTE_GOES =
-  "Wave emails the quote to the customer. Once it's gone I can't pull it back from here.";
+  "The quote is emailed to the customer. Once it's gone I can't pull it back from here.";
 /** What undo says about a send. */
 export const SENT_STAYS_SENT =
   "What was sent can't be unsent. If it was wrong, the customer needs to hear that from you.";
@@ -174,7 +174,7 @@ export const OWN_FIGURE = "your figure, not from your price list";
 /** Said on a quote's discount line. A discount is only ever one he asked for. */
 export const OWN_DISCOUNT = "the discount you asked for";
 /** Said under a question about a quote that was already sent. */
-export const AGAIN_SAME = "Wave emails the same quote again. Nothing on it changes.";
+export const AGAIN_SAME = "The same quote is emailed again. Nothing on it changes.";
 /** Said under a question about texting a quote's link. */
 export const LINK_IS_A_COPY =
   "This is a copy for their phone of the quote they were already emailed. It doesn't change the quote or count as sending it again in Wave.";
