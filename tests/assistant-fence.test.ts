@@ -781,8 +781,11 @@ describe("the registry", () => {
     expect(at("runHeld(")).toBeGreaterThan(at('if (kind === "yes")'));
     expect(at("runHeld(")).toBeLessThan(at("await model("));
     // And yes is his own word, checked by code: the model is not asked.
-    expect(brain).toMatch(/const yes = isYes\(said\);/);
-    expect(brain.indexOf("isYes(said)")).toBeLessThan(brain.indexOf("await model("));
+    expect(brain).toMatch(/const answer = answerTo\(\s*said,/);
+    expect(brain.indexOf("answerTo(")).toBeLessThan(brain.indexOf("await model("));
+    expect(brain).toMatch(/const kind = fresh && answer === "yes" \? "yes"/);
+    // What counts as a yes is written in one pure file, with no model in it.
+    expect(code("src/lib/assistant/contract.ts")).not.toMatch(/model|gateway/i);
   });
 
   test("a never tool refuses with its reason, is recorded, and has nothing behind it to run", async () => {

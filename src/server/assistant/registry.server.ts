@@ -11,7 +11,13 @@
 // attempted. No row, no result.
 import { z } from "zod";
 import { markReplaced } from "@/lib/owner/quotes";
-import { NOTHING_TO_UNDO, UNDO, type Permission, type Stated } from "@/lib/assistant/contract";
+import {
+  NOTHING_TO_UNDO,
+  UNDO,
+  type HeldVerb,
+  type Permission,
+  type Stated,
+} from "@/lib/assistant/contract";
 import type { AssistantReads } from "./reads.server";
 import type {
   AssistantStore,
@@ -128,8 +134,10 @@ export type ConfirmTool<Args, Plan> = Base<Args> & {
   footer: string;
   /** What undo says about it afterwards, when it can never be taken back. */
   noUndo?: string;
-  /** Finishes "Say the word and …" when this is the only thing held: "it goes to their email". */
+  /** Finishes "Reply yes and …" when this is the only thing held: "it goes to their email". */
   closing?: string;
+  /** What it does, so that its own verb answers its question: "book it" is a yes to a booking only. */
+  verb?: HeldVerb;
   /** "quote": what is held is a whole quote, so the question links to a page that lays it out. */
   shows?: "quote";
   preview(
@@ -479,6 +487,22 @@ export async function runTool(
  * as he was shown? Only looks. One yes is for the whole question, so if any
  * part has changed, no part is run.
  */
+/** True when what was just held is, thing for thing, what an open question already asks about. */
+export function sameHeld(asked: readonly HeldAction[], held: readonly HeldAction[]): boolean {
+  return (
+    asked.length === held.length &&
+    asked.every((a, i) => {
+      const h = held[i];
+      return (
+        h !== undefined &&
+        a.tool === h.tool &&
+        a.line === h.line &&
+        canonical(a.plan) === canonical(h.plan)
+      );
+    })
+  );
+}
+
 export async function allAsShown(
   actions: readonly HeldAction[],
   turn: ToolTurn,

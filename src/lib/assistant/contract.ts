@@ -100,17 +100,36 @@ export const CUSTOMER_MESSAGED =
 export const stoppedAfter = (done: readonly string[]): string =>
   `I got part-way and then it stopped. Done before that: ${done.join(" ")} Say undo and I'll take that back.`;
 
-/** How every question the app asks him ends. Also marks where one question stops and the next request starts. */
-export const ASK_MARK = "Say the word and";
-/** How questions ended before 20 Dec 2026. Still recognised, so an older conversation keeps its boundary. */
-const EARLIER_ASK_MARKS = ["Say yes to"] as const;
+/**
+ * How every question the app asks him ends: it names the answer. Also marks
+ * where one question stops and the next request starts.
+ */
+export const ASK_MARK = "Reply yes and";
+/**
+ * How questions ended before: "Say yes to" until 20 Dec 2026, "Say the word
+ * and" until 1 Jan 2027, when the owner read it as a riddle and went looking
+ * for the word. Still recognised, so an older conversation keeps its boundary.
+ */
+const EARLIER_ASK_MARKS = ["Say yes to", "Say the word and"] as const;
 /** True for a message that is one of the app's own questions to him. */
 export const isQuestion = (body: string): boolean =>
   body.includes(ASK_MARK) || EARLIER_ASK_MARKS.some((m) => body.includes(m));
 
+/** The last line of a question: what to reply to go ahead, and what to reply to drop it. */
+export const answerLine = (closing = "it's done", count = 1): string =>
+  `${ASK_MARK} ${count === 1 ? closing : `all ${count} go ahead`}. Reply no and nothing happens.`;
+
+/**
+ * Said when his reply to a question was neither a yes nor a no and asked for
+ * nothing new. Short on purpose: what he was asked stays above, still open on
+ * its own clock, and is never built and asked a second time.
+ */
+export const stillWaiting = (closing?: string, count = 1): string =>
+  `I couldn't tell if that was a yes or a no, so nothing's been done. What I asked above is still waiting. ${answerLine(closing, count)}`;
+
 /**
  * One question for everything held in one message. The lines are the app's,
- * not the model's. `closing` finishes "Say the word and …" for a single thing;
+ * not the model's. `closing` finishes "Reply yes and …" for a single thing;
  * `notes` are lines of the app's own shown under what is held.
  */
 export function askOnce(
@@ -120,8 +139,9 @@ export function askOnce(
   notes: readonly string[] = [],
 ): string {
   const under = [...notes, ...new Set(footers)].join("\n\n");
-  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\n${ASK_MARK} ${closing}.`;
-  return `That's ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\n${ASK_MARK} all ${lines.length} go ahead.`;
+  const last = answerLine(closing, lines.length);
+  if (lines.length === 1) return `${lines[0]}\n\n${under}\n\n${last}`;
+  return `That's ${lines.length} things:\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${under}\n\n${last}`;
 }
 
 /** Shown under a question about a quote: where he can look at it laid out before he answers. */
@@ -185,23 +205,89 @@ export function claimsSent(reply: string): boolean {
   );
 }
 
+// His answer to a question the app asked. Case and punctuation are ignored;
+// a thumb counts. The whole reply has to be an answer: "yes but only Maria"
+// and "send it to Sam instead" are new instructions, not a yes.
 const plain = (said: string) =>
   said
-    .trim()
     .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/[.,!\s]+$/g, "")
-    .replace(/\s+/g, " ");
-/** A plain yes and nothing else. "Yes but only Maria" is not a yes: it is a new instruction. */
+    .replace(/[’‘`]/g, "'")
+    .replace(/👍|👌|✅/gu, " yes ")
+    .replace(/👎|❌|✋|🛑/gu, " no ")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const YES =
+  "yes|yep|yeah|yup|yea|yah|ya|y|yes sir|yessir|ok|okay|okey|k|kk|sure|sure thing|of course|absolutely|definitely|for sure|" +
+  "go|go ahead|go on|go for it|good to go|do it|do that|do them|do both|do all|please do|proceed|" +
+  "confirm|confirmed|confirm it|i confirm|approve|approved|approve it|affirmative|" +
+  "send|send it|send that|send this|send them|send it out|send it off|send it over|send it now|send away|send it away|" +
+  "send it to (?:them|her|him)|fire|fire away|fire it|fire it away|fire it off|fire it over|ship it|shoot it over|" +
+  "let it rip|let's go|lets go|let's do it|lets do it";
+const NO =
+  "no|nope|nah|naw|n|no way|negative|don't|dont|do not|don't do it|dont do it|" +
+  "(?:don't|dont|do not) send(?: it| that| them)?|stop|stop it|cancel|cancel it|cancel that|cancel them|" +
+  "wait|wait up|hold|hold on|hold up|hold it|hold off|hang on|not yet|not now|leave it|leave them|leave that|" +
+  "never mind|nevermind|nvm|forget it|forget that|scrap it|scrap that|drop it|drop that|drop them|bin it|kill it|" +
+  "skip it|scratch that|abort";
+const TAIL =
+  "please|pls|plz|thanks|thank you|thx|now|then|man|bro|boss|sir|mate|all|all of them|both|them all|do all|do both";
+/** A reaction, not an answer: it gets a short "yes or no?" and never a send. */
+const REACTION =
+  "good|great|cool|nice|fine|right|correct|alright|all right|aight|bet|perfect|sounds good|looks good|looks right|looks great|" +
+  "all good|that works|works for me|that's good|thats good|that's right|thats right|that's fine|thats fine|hmm|hm|um|uh|maybe|idk";
+const whole = (words: string) =>
+  new RegExp(`^(?:${words})(?: (?:and )?(?:${words}))*(?: (?:${TAIL}))*$`);
+const YES_ONLY = whole(YES);
+const NO_ONLY = whole(NO);
+const ANSWERISH = whole(`${YES}|${NO}|${REACTION}`);
+
+/** A plain go-ahead and nothing else. "Yes but only Maria" is not a yes: it is a new instruction. */
 export function isYes(said: string): boolean {
-  return /^(yes|yep|yeah|yup|ok|okay|sure|go ahead|do it|do that|do them|confirm|confirmed|go for it)(,? (please|thanks|thank you|go ahead|do it|all of them|all|both|do all|do both))?$/.test(
-    plain(said),
-  );
+  return YES_ONLY.test(plain(said));
 }
+/** A plain no and nothing else. "Cancel Maria" is not a no: it is a new instruction. */
 export function isNo(said: string): boolean {
-  return /^(no|nope|nah|don't|do not|stop|cancel that|leave it|leave them|never mind|nevermind|not now)(,? (thanks|thank you|leave it|don't))?$/.test(
-    plain(said),
-  );
+  return NO_ONLY.test(plain(said));
+}
+
+/** What a held thing does, so its own verb can be a yes to it: "book it" to a booking, never to a quote. */
+export type HeldVerb = "email" | "text" | "book" | "move" | "remove";
+const VERB: Record<HeldVerb, string> = {
+  email: "email|email it|email it over|email them|email her|email him|mail it",
+  text: "text|text it|text them|text her|text him|message them",
+  book: "book|book it|book it in|book them|book them in|book her in|book him in",
+  move: "move|move it|move them|move her|move him",
+  remove: "remove it|remove them|take it off|take them off|take it off the calendar",
+};
+const VERB_ONLY = Object.fromEntries(
+  Object.entries(VERB).map(([k, words]) => [k, whole(`${YES}|${words}`)]),
+) as Record<HeldVerb, RegExp>;
+/** With a removal held, these could mean "go ahead and cancel it" or "drop the question". */
+const EITHER_WAY = whole(
+  "cancel|cancel it|cancel that|cancel them|drop it|drop that|drop them|scrap it|kill it|bin it",
+);
+
+/**
+ * How his reply answers a question that is open:
+ * - "yes": a plain go-ahead, or the held thing's own verb when everything held is that one kind;
+ * - "no": a plain no;
+ * - "unclear": an answer of some kind that cannot be read either way (a reaction, a yes and a
+ *   no together, "cancel it" about a cancellation). He is asked which, and nothing is rebuilt;
+ * - "other": not an answer at all, so it is read as a new request.
+ */
+export function answerTo(
+  said: string,
+  held: readonly (HeldVerb | undefined)[] = [],
+): "yes" | "no" | "unclear" | "other" {
+  const p = plain(said);
+  if (held.includes("remove") && EITHER_WAY.test(p)) return "unclear";
+  if (YES_ONLY.test(p)) return "yes";
+  if (NO_ONLY.test(p)) return "no";
+  const verb = held[0];
+  if (verb && held.every((v) => v === verb) && VERB_ONLY[verb].test(p)) return "yes";
+  if (ANSWERISH.test(p)) return "unclear";
+  return "other";
 }
 
 const cents = (raw: string): number => Math.round(Number(raw.replace(/[$,\s]/g, "")) * 100);

@@ -7,6 +7,8 @@
 // - a change that may reach a customer is never run because the model asked:
 //   it is held, he is asked once for everything held in the message, in the
 //   app's words, and only his plain yes to that question runs it
+// - a reply to a question that is neither a yes nor a no never gets the same
+//   thing built and asked again: the question stays open and he is asked which
 // - what was changed is said in the app's words, not the model's
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
@@ -30,11 +32,11 @@ import {
   NO_RECORD_CHANGED,
   STALE_YES,
   QUOTE_VIEW,
+  answerTo,
   askOnce,
-  isNo,
   isQuestion,
   quoteViewPath,
-  isYes,
+  stillWaiting,
   saysNoted,
   stoppedAfter,
   soundsLikeRefusal,
@@ -50,6 +52,7 @@ import {
   UNDO_SPEC,
   allAsShown,
   runHeld,
+  sameHeld,
   runTool,
   type AnyTool,
   type ToolPorts,
@@ -171,19 +174,65 @@ export async function assistantTurn(
     console.error(`[assistant] question not read: ${e instanceof Error ? e.message : e}`);
     return finish(NO_ANSWER);
   }
-  if (open) {
-    const fresh = now - Date.parse(open.askedAt) <= CONFIRM_FRESH_MS;
-    const yes = isYes(said);
-    const kind = fresh && yes ? "yes" : fresh && isNo(said) ? "no" : "dropped";
+  /**
+   * A question still open while a reply that was not an answer is read as a
+   * new request. It is closed once that request turns out to be something
+   * else; if it is the very same thing again, it stays as it was asked.
+   */
+  let waiting: OpenQuestion | null = null;
+  /** What to reply to the open question, said again in short. */
+  const askedAgain = (q: OpenQuestion) => {
+    const first = tools.find((t) => t.name === q.actions[0]?.tool);
+    return stillWaiting(
+      first?.permission === "confirm" ? first.closing : undefined,
+      q.actions.length,
+    );
+  };
+  /** Closes the open question a new request has taken the place of. */
+  const letGo = async (): Promise<boolean> => {
+    if (!waiting) return true;
+    const q = waiting;
+    waiting = null;
     try {
-      // Written first, and a question takes one answer: a yes can never run twice.
-      await store.answer(open.id, kind, turn);
+      await store.answer(q.id, "dropped", turn);
+      return true;
     } catch (e) {
       console.error(`[assistant] answer not recorded: ${e instanceof Error ? e.message : e}`);
-      return finish(NO_RECORD);
+      return false;
+    }
+  };
+  if (open) {
+    const fresh = now - Date.parse(open.askedAt) <= CONFIRM_FRESH_MS;
+    // His own words, read by code: the model has no say in what counts as a yes.
+    const answer = answerTo(
+      said,
+      open.actions.map((a) => {
+        const tool = tools.find((t) => t.name === a.tool);
+        return tool?.permission === "confirm" ? tool.verb : undefined;
+      }),
+    );
+    // An answer that can't be read either way: he is asked which, in one line.
+    // Nothing is built again and the question keeps its own ten minutes.
+    if (fresh && answer === "unclear") {
+      asked = true;
+      return finish(askedAgain(open));
+    }
+    const kind = fresh && answer === "yes" ? "yes" : fresh && answer === "no" ? "no" : "dropped";
+    if (fresh && kind === "dropped") {
+      // Not an answer: a new request. The question is closed below, unless the
+      // request turns out to be the same thing over again.
+      waiting = open;
+    } else {
+      try {
+        // Written first, and a question takes one answer: a yes can never run twice.
+        await store.answer(open.id, kind, turn);
+      } catch (e) {
+        console.error(`[assistant] answer not recorded: ${e instanceof Error ? e.message : e}`);
+        return finish(NO_RECORD);
+      }
     }
     if (kind === "no") return finish(LEFT_AS_WAS);
-    if (kind === "dropped" && yes) return finish(STALE_YES);
+    if (kind === "dropped" && answer === "yes") return finish(STALE_YES);
     if (kind === "yes") {
       const lines: string[] = [];
       // One yes is for the whole question: every part is looked at again before any part runs.
@@ -218,7 +267,7 @@ export async function assistantTurn(
       }
       return finish(withDid(lines.join("\n")));
     }
-    // Anything else is a new instruction: the question is closed and the message is handled as usual.
+    // Anything else is a new instruction and the message is handled as usual.
   }
 
   let reply = "";
@@ -326,6 +375,7 @@ export async function assistantTurn(
     }
     if (!answered) reply = "";
   } catch (e) {
+    await letGo();
     if (e instanceof AuditError) {
       console.error(`[assistant] ${e.message}`);
       return finish(e.changed ? NO_RECORD_CHANGED : did.length ? stoppedAfter(did) : NO_RECORD);
@@ -333,6 +383,15 @@ export async function assistantTurn(
     console.error(`[assistant] turn failed: ${e instanceof Error ? e.message : String(e)}`);
     return finish(did.length ? stoppedAfter(did) : NO_ANSWER);
   }
+
+  // The same thing he is already being asked about, built again: it is not
+  // asked twice. The question he has stays open, on the clock it started on,
+  // and he is told in one line how to answer it.
+  if (waiting && held.length && sameHeld(waiting.actions, held)) {
+    asked = true;
+    return finish([...did, askedAgain(waiting)].join("\n\n"));
+  }
+  if (!(await letGo())) return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
 
   // Something was held: he is asked once, for all of it, in the app's words.
   // The model's own wording is not used, so it cannot say a held change is done.

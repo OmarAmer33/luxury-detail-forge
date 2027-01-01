@@ -73,6 +73,7 @@ export const bookTool: ConfirmTool<z.infer<typeof bookArgs>, BookPlan> = {
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
   closing: "it's booked",
+  verb: "book",
   schema: bookArgs,
   parameters: {
     type: "object",
@@ -130,6 +131,7 @@ export const moveTool: ConfirmTool<z.infer<typeof moveArgs>, MovePlan> = {
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
   closing: "it's moved",
+  verb: "move",
   schema: moveArgs,
   parameters: {
     type: "object",
@@ -180,6 +182,7 @@ export const cancelTool: ConfirmTool<z.infer<typeof cancelArgs>, CancelPlan> = {
   permission: "confirm",
   footer: CUSTOMER_MESSAGED,
   closing: "it comes off the calendar",
+  verb: "remove",
   schema: cancelArgs,
   parameters: {
     type: "object",

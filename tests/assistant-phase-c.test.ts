@@ -122,10 +122,10 @@ describe("chasing quiet quotes: one instruction, one question, one yes", () => {
     );
     expect(r.text).toContain("These run long, so they are charged as 3 parts.");
     expect(r.text).toContain(TEXTS_CHARGED);
-    expect(r.text).toContain("Say the word and I'll text them.");
+    expect(r.text).toContain("Reply yes and I'll text them.");
     // One question, not one per customer.
     expect(store.questions.filter((q) => q.kind === "asked")).toHaveLength(1);
-    expect(r.text.match(/Say the word and/g)).toHaveLength(1);
+    expect(r.text.match(/Reply yes and/g)).toHaveLength(1);
   });
 
   test("his yes sends each once, and every one is written down with who, the channel, the words and what permitted it", async () => {
@@ -768,7 +768,7 @@ describe("one question for a mixed message", () => {
     expect(first.text).toContain("That's 2 things:");
     expect(first.text.match(/The customer will be messaged automatically/g)).toHaveLength(1);
     expect(first.text.split(TEXTS_CHARGED)).toHaveLength(2);
-    expect(first.text).toContain("Say the word and all 2 go ahead.");
+    expect(first.text).toContain("Reply yes and all 2 go ahead.");
     await ask("yes", { ...deps, model: scripted().model }, first.conversationId);
     expect(calendar.log).toHaveLength(1);
     expect(sends.log).toHaveLength(1);

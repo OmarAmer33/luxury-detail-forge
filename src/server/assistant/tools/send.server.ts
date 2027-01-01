@@ -172,6 +172,7 @@ export const sendMessageTool: ConfirmTool<z.infer<typeof textArgs>, TextPlan> = 
   permission: "confirm",
   footer: TEXTS_CHARGED,
   closing: "I'll text them",
+  verb: "text",
   noUndo: SENT_STAYS_SENT,
   schema: textArgs,
   parameters: {
@@ -703,6 +704,7 @@ export const sendQuoteTool: ConfirmTool<QuoteArgs, QuotePlan> = {
   footer: QUOTE_GOES,
   noUndo: SENT_STAYS_SENT,
   closing: "it goes to their email",
+  verb: "email",
   shows: "quote",
   schema: quoteArgs,
   parameters: {
@@ -766,6 +768,7 @@ export const replaceQuoteTool: ConfirmTool<z.infer<typeof replaceArgs>, ReplaceP
   footer: `${QUOTE_GOES} ${OLD_ONE_STAYS}`,
   noUndo: SENT_STAYS_SENT,
   closing: "the new one goes to their email",
+  verb: "email",
   shows: "quote",
   schema: replaceArgs,
   parameters: {
@@ -860,6 +863,7 @@ export const sendQuoteAgainTool: ConfirmTool<z.infer<typeof againArgs>, AgainPla
   footer: QUOTE_GOES,
   noUndo: SENT_STAYS_SENT,
   closing: "it goes to their email again",
+  verb: "email",
   schema: againArgs,
   parameters: {
     type: "object",

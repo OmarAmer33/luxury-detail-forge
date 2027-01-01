@@ -105,7 +105,7 @@ describe("one quote, several lines, a discount, and a price of his own", () => {
         "",
         QUOTE_GOES,
         "",
-        "Say the word and it goes to their email.",
+        "Reply yes and it goes to their email. Reply no and nothing happens.",
       ].join("\n"),
     );
   });
@@ -591,7 +591,7 @@ describe("a quote that has already gone", () => {
         "",
         QUOTE_GOES,
         "",
-        "Say the word and it goes to their email again.",
+        "Reply yes and it goes to their email again. Reply no and nothing happens.",
       ].join("\n"),
     );
     const r = await ask("yes", { ...deps, model: scripted().model }, first.conversationId);

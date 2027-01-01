@@ -278,7 +278,7 @@ describe("one confirmation per intent", () => {
         ...scripted(call(name, args), say("This model text is ignored")),
       });
       expect(first.asked).toBe(true);
-      expect(first.text).toContain("Say the word and");
+      expect(first.text).toContain("Reply yes and");
       expect(first.text).not.toContain("model text");
       expect(calendar.log).toEqual([]);
       expect(store.questions).toHaveLength(1);
@@ -313,7 +313,7 @@ describe("one confirmation per intent", () => {
       say("done"),
     );
     const first = await ask("Cancel both", { store, calendar, ...model });
-    expect(first.text).toContain("Say the word and all 2 go ahead");
+    expect(first.text).toContain("Reply yes and all 2 go ahead");
     expect(store.questions).toHaveLength(1);
     expect(store.questions[0]?.actions).toHaveLength(2);
     const yes = await ask(
@@ -573,7 +573,7 @@ describe("small pure rules", () => {
   });
   test("one question for the whole batch, no exclamation or banned wording", () => {
     const said = askOnce(["Cancel Maria", "Cancel Sam"]);
-    expect(said).toContain("Say the word and all 2 go ahead");
+    expect(said).toContain("Reply yes and all 2 go ahead");
     expect(said).not.toMatch(/!|leveraged|synergy|utilized/i);
   });
 });

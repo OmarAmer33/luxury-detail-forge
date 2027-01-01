@@ -156,6 +156,9 @@ describe("the quote he can look at before his yes", () => {
     expect(previewOf(null, NOW, 30)).toEqual({ found: false, why: "none" });
     expect(isQuestion("Say yes to go ahead.")).toBe(true);
     expect(isQuestion("Say the word and it goes to their email.")).toBe(true);
+    expect(isQuestion("Reply yes and it goes to their email. Reply no and nothing happens.")).toBe(
+      true,
+    );
   });
   test("the page reads as the signed-in owner and has no privileged write or Wave call", () => {
     const src = readFileSync(
