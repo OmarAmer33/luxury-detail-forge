@@ -7,7 +7,7 @@
 - The readers already cope with a quote Wave shows as sent with no sent time: `estimateToQuote` treats status `SENT` without `lastSentAt` as "sent, undated", and the open-quote list, the chase path and the link-text path all accept that (`quoteHas` counts undated steps).
 - `viewUrl` is already read for the quotes list, but the create and approve calls on the send path do not ask for it yet.
 - A quote does not carry a vehicle. The assistant's quote holds the customer, the lines, the size he said (car / SUV / large SUV or truck), any discount and the total. No make or model is recorded anywhere on it.
-- `tests/quote-send.test.ts` currently forbids `estimateMarkSent` in the send module. That rule will be changed on purpose.
+- A test currently forbids `estimateMarkSent` in the send module; it will be changed on purpose.
 
 ## What I have not been able to confirm yet (the plan's first steps settle them)
 
@@ -75,7 +75,7 @@ Estimate creation, pricing, tax and the catalogue mapping are not touched.
 
 - If marking as sent fails after the email has gone, Wave shows the quote as saved until he marks it himself, and until then the app will not chase it. He is told at the time. An overlay from the app's own send record could cover this, but a quote edited after sending also shows as saved, and the two cannot be told apart safely, so I have left it out.
 - If Wave's page at `viewUrl` does not open until the quote is marked sent, steps 9 and 10 swap, and a failed email after marking would leave a quote showing as sent that nobody received. Step 1 tells us which order is safe before anything is built.
-- Customers who already received a Wave email with the broken button are not helped by this. The existing "text the quote link" and the new "email it again" both carry the working link.
+- Customers who already got Wave's email are not helped by this; "email it again" will carry the working link.
 
 ## Technical details
 
