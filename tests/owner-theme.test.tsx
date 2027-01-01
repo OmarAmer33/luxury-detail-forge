@@ -218,6 +218,7 @@ describe("a quote inside the conversation", () => {
     state: "open",
     askedAt: "2026-12-21T15:00:00Z",
     validDays: 30,
+    anyway: false,
     sheets: [
       {
         customer: "Maria Cota",

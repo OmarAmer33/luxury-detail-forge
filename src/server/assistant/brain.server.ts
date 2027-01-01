@@ -12,11 +12,19 @@
 // - one quote is one email: a quote that has already gone is never sent again
 //   on a bare "send" or "yes"; only his asking for it again in so many words
 //   starts a second one, and that is asked about like any other send
+// - one job is one quote: a quote that looks like a second one for the same
+//   person (the same address in the last day, or the same total to the same
+//   name or number) is not sent on a yes; he is told what already went, and
+//   only "send it anyway" in so many words sends it
 // - what was changed is said in the app's words, not the model's
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
 import {
+  CANT_CHECK_RECENT,
   CANT_CHECK_SENT,
+  anywayWaiting,
+  askAnyway,
+  twinSinceAsked,
   CHANGED_SINCE_ASKED,
   REPEAT_WINDOW_MS,
   alreadyWent,
@@ -53,6 +61,13 @@ import {
   type AssistantReply,
 } from "@/lib/assistant/contract";
 import { PASS_ON, assistantInstructions } from "@/lib/assistant/instructions";
+import {
+  earlierQuotes,
+  phoneCouldMatch,
+  phonesFor,
+  twinOf,
+  type Twin,
+} from "@/lib/assistant/quote-twin";
 import type { ModelItem, ModelPort, ModelToolSpec } from "./model.server";
 import {
   AuditError,
@@ -62,6 +77,7 @@ import {
   runHeld,
   sameHeld,
   repeatOf,
+  sameQuoteAgain,
   runTool,
   type AnyTool,
   type ToolPorts,
@@ -225,6 +241,43 @@ export async function assistantTurn(
   /** What took the place of a send this message, in the app's words. */
   const repeats: string[] = [];
 
+  /** His quotes in Wave, read once a turn and only when a new quote is held. Throws when unreadable. */
+  let wave: ReturnType<AssistantReads["books"]> | null = null;
+  /**
+   * The recent quote a held new quote is probably a second copy of, or null:
+   * one emailed to the same address in the last day, or one for the same total
+   * to the same person by name or by number. Looks at the shop's own record of
+   * quote emails and at the quotes Wave shows as sent. An email that is this
+   * very quote is repeatLine's to judge and is left out here, and so is the
+   * quote this one says it replaces. `since`: only quotes emailed from then on
+   * count. Throws when either record can't be read: then nothing is sent.
+   */
+  const twinFor = async (h: HeldAction, since: number | null): Promise<Twin | null> => {
+    const tool = tools.find((t) => t.name === h.tool);
+    if (tool?.permission !== "confirm" || tool.quote !== "new") return null;
+    const plan = (h.plan && typeof h.plan === "object" ? h.plan : {}) as Record<string, unknown>;
+    const total = plan["totalCents"];
+    const q = { name: planText(plan, "name"), email: planText(plan, "email") };
+    if (!q.email || typeof total !== "number") return null;
+    const [books, sends] = await Promise.all([(wave ??= reads.books()), sentQuotes()]);
+    const own = sends.filter((r) => sameQuoteAgain(plan, r));
+    const skip = new Set<string>(own.flatMap((r) => (r.waveId ? [r.waveId] : [])));
+    const replaced = planText(plan["replaces"], "id");
+    if (replaced) skip.add(replaced);
+    const earlier = earlierQuotes(
+      [...books.quotes, ...books.testQuotes].filter((b) => !skip.has(b.id)),
+      sends.filter((r) => !own.includes(r) && !(r.waveId && skip.has(r.waveId))),
+      now,
+      STALE_START_MS,
+    );
+    const check = { ...q, totalCents: total };
+    const twin = twinOf(check, earlier, now, since);
+    if (twin || !phoneCouldMatch(check, earlier, now, since)) return twin;
+    // Only a phone number could still decide it, so the customers are read now and not before.
+    const phones = phonesFor(q, await reads.waveCustomers());
+    return twinOf({ ...check, phones }, earlier, now, since);
+  };
+
   // A question waiting for his answer comes before anything else, and the
   // model has no part in it: only his own plain yes runs what was held.
   let open: OpenQuestion | null = null;
@@ -242,6 +295,7 @@ export async function assistantTurn(
   let waiting: OpenQuestion | null = null;
   /** What to reply to the open question, said again in short. */
   const askedAgain = (q: OpenQuestion) => {
+    if (q.actions.some((a) => a.twin)) return anywayWaiting(false);
     const first = tools.find((t) => t.name === q.actions[0]?.tool);
     return stillWaiting(
       first?.permission === "confirm" ? first.closing : undefined,
@@ -264,18 +318,20 @@ export async function assistantTurn(
   if (open) {
     const fresh = now - Date.parse(open.askedAt) <= CONFIRM_FRESH_MS;
     // His own words, read by code: the model has no say in what counts as a yes.
-    const answer = answerTo(
-      said,
-      open.actions.map((a) => {
-        const tool = tools.find((t) => t.name === a.tool);
-        return tool?.permission === "confirm" ? tool.verb : undefined;
-      }),
-    );
+    const verbs = open.actions.map((a) => {
+      const tool = tools.find((t) => t.name === a.tool);
+      return tool?.permission === "confirm" ? tool.verb : undefined;
+    });
+    // A question about a quote that looks like a second one for the same
+    // person: a bare yes sends nothing, only "send it anyway" in so many words.
+    const twinned = open.actions.some((a) => a.twin);
+    const bareYes = twinned && answerTo(said, verbs) === "yes";
+    const answer = answerTo(said, verbs, twinned);
     // An answer that can't be read either way: he is asked which, in one line.
     // Nothing is built again and the question keeps its own ten minutes.
     if (fresh && answer === "unclear") {
       asked = true;
-      return finish(askedAgain(open));
+      return finish(twinned ? anywayWaiting(bareYes) : askedAgain(open));
     }
     const kind = fresh && answer === "yes" ? "yes" : fresh && answer === "no" ? "no" : "dropped";
     if (fresh && kind === "dropped") {
@@ -292,7 +348,7 @@ export async function assistantTurn(
       }
     }
     if (kind === "no") return finish(LEFT_AS_WAS);
-    if (kind === "dropped" && answer === "yes") return finish(STALE_YES);
+    if (kind === "dropped" && (answer === "yes" || bareYes)) return finish(STALE_YES);
     if (kind === "yes") {
       const lines: string[] = [];
       // One yes is for the whole question: every part is looked at again before any part runs.
@@ -314,10 +370,13 @@ export async function assistantTurn(
         }
         return finish(CHANGED_SINCE_ASKED);
       }
+      /** Quotes another one went out beside since he was asked: they are not sent, and he is told. */
+      const beside: HeldAction[] = [];
       try {
         for (const action of open.actions) {
           // Sent since he was asked (from another conversation, say): it does not go twice.
           let gone: string | null;
+          let twin: Twin | null = null;
           try {
             gone = await repeatLine(action, Date.parse(open.askedAt));
           } catch (e) {
@@ -326,8 +385,22 @@ export async function assistantTurn(
             );
             gone = CANT_CHECK_SENT;
           }
+          if (!gone)
+            try {
+              // And a different quote for what looks like the same person, sent since he was asked.
+              twin = await twinFor(action, Date.parse(open.askedAt));
+            } catch (e) {
+              console.error(
+                `[assistant] recent quotes not read: ${e instanceof Error ? e.message : e}`,
+              );
+              gone = CANT_CHECK_RECENT;
+            }
           if (gone) {
             lines.push(gone);
+            continue;
+          }
+          if (twin) {
+            beside.push({ ...action, twin });
             continue;
           }
           const ran = await runHeld(action, turn, ports, store, tools);
@@ -338,6 +411,28 @@ export async function assistantTurn(
         if (!(e instanceof AuditError)) throw e;
         console.error(`[assistant] ${e.message}`);
         return finish(e.changed || did.length ? NO_RECORD_CHANGED : NO_RECORD);
+      }
+      if (beside.length) {
+        // Rare: another quote went out from somewhere else in the minutes he took to
+        // answer. Nothing is sent and nothing is left open; asked for again, it is
+        // held as a likely second quote and asked about as one.
+        const twins = beside.flatMap((h) => (h.twin ? [h.twin] : []));
+        try {
+          await store.recordToolCall({
+            ...turn,
+            tool: "twin_check",
+            permission: "unknown",
+            arguments: { held: beside.map((h) => h.tool), twins },
+            outcome: "refused",
+            result: null,
+            error: "A quote for what looks like the same person went out since he was asked.",
+            durationMs: 0,
+          });
+        } catch (e) {
+          console.error(`[assistant] ${new AuditError(e).message}`);
+          return finish(did.length ? NO_RECORD_CHANGED : NO_RECORD);
+        }
+        lines.push(twinSinceAsked(twins, now));
       }
       return finish(withDid(lines.join("\n")));
     }
@@ -438,7 +533,57 @@ export async function assistantTurn(
           did.push(...done.did);
           // A quote that has already gone is not held and not asked about again.
           const gone = done.held ? await repeatLine(done.held, null) : null;
-          if (done.held && gone) {
+          // A quote that looks like a second one for the same person is held, and asked about as that.
+          let twin: Twin | null = null;
+          let unread = false;
+          if (done.held && !gone)
+            try {
+              twin = await twinFor(done.held, null);
+            } catch (e) {
+              console.error(
+                `[assistant] recent quotes not read: ${e instanceof Error ? e.message : e}`,
+              );
+              unread = true;
+            }
+          if (done.held && unread) {
+            repeats.push(CANT_CHECK_RECENT);
+            output = {
+              notChecked: true,
+              nothingSent: true,
+              rule: "Whether a quote already went to this person could not be checked, so this one was not set up. Do not build it again in this message. The app tells him.",
+            };
+            try {
+              await store.recordToolCall({
+                ...turn,
+                tool: "twin_check",
+                permission: "unknown",
+                arguments: { tool: call.name },
+                outcome: "refused",
+                result: null,
+                error: "The recent quotes could not be read, so the quote was not set up.",
+                durationMs: 0,
+              });
+            } catch (e) {
+              throw new AuditError(e);
+            }
+          } else if (done.held && twin) {
+            held.push({ ...done.held, twin });
+            try {
+              await store.recordToolCall({
+                ...turn,
+                tool: "twin_check",
+                permission: "unknown",
+                arguments: { tool: call.name, twin },
+                outcome: "refused",
+                result: null,
+                error:
+                  "A recent quote looks like the same job for the same person; he is asked before this one goes.",
+                durationMs: 0,
+              });
+            } catch (e) {
+              throw new AuditError(e);
+            }
+          } else if (done.held && gone) {
             repeats.push(gone);
             output = {
               alreadyEmailed: true,
@@ -559,6 +704,20 @@ export async function assistantTurn(
     const notes = confirming.some((t) => t.shows === "quote")
       ? [`${QUOTE_VIEW} ${quoteViewPath(questionId)}`]
       : [];
+    const twins = held.flatMap((h) => (h.twin ? [h.twin] : []));
+    if (twins.length)
+      return finish(
+        [
+          ...did,
+          askAnyway(
+            twins,
+            held.map((h) => h.line),
+            confirming.map((t) => t.footer),
+            notes,
+            now,
+          ),
+        ].join("\n\n"),
+      );
     return finish(
       [
         ...did,

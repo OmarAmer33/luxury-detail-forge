@@ -75,7 +75,15 @@ export type QuoteSheet = {
 };
 export type QuestionState = "open" | "lapsed" | "yes" | "no" | "closed";
 export type QuotePreview =
-  | { found: true; state: QuestionState; askedAt: string; validDays: number; sheets: QuoteSheet[] }
+  | {
+      found: true;
+      state: QuestionState;
+      askedAt: string;
+      validDays: number;
+      sheets: QuoteSheet[];
+      /** True when he was asked about it as a likely second quote for the same person: a yes does not send it. */
+      anyway: boolean;
+    }
   | { found: false; why: "none" | "not_a_quote" | "unreadable" };
 
 /** One held quote as a sheet, or null when the record does not read as one or does not add up. */
@@ -134,7 +142,7 @@ export function questionState(
 export function previewOf(
   question: {
     askedAt: string;
-    actions: { tool: string; plan: unknown }[];
+    actions: { tool: string; plan: unknown; twin?: unknown }[];
     answer: "yes" | "no" | "dropped" | null;
   } | null,
   now: number,
@@ -153,5 +161,6 @@ export function previewOf(
     askedAt: question.askedAt,
     validDays,
     sheets: sheets as QuoteSheet[],
+    anyway: quotes.some((a) => a.twin !== undefined && a.twin !== null),
   };
 }

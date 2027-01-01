@@ -649,7 +649,7 @@ describe("a quote that has gone is not sent again on a bare word", () => {
     }
   });
 
-  test("a different quote for the same person is a different quote, and so is the same one a day later", async () => {
+  test("a different quote to the same address the same day is asked about as a likely second one; a day later it is an ordinary quote", async () => {
     const { sends, deps, id } = await open();
     await ask("Send", { ...deps, ...scripted(say("never")) }, id);
     const other = await ask(
@@ -657,7 +657,10 @@ describe("a quote that has gone is not sent again on a bare word", () => {
       { ...deps, ...scripted(quote("Full detail", { size: "car" }), say("x")) },
       id,
     );
+    // Since 1 Jan 2027 (tests/quote-twin.test.ts): held, and a bare yes does not send it.
     expect(other.asked).toBe(true);
+    expect(other.text).toContain("This one is for the same email address, so I have not sent it.");
+    expect(other.text).not.toContain("Reply yes");
     await ask("no", { ...deps, ...scripted(say("never")) }, id);
     const nextDay = await ask(
       FIRST,
@@ -665,6 +668,7 @@ describe("a quote that has gone is not sent again on a bare word", () => {
       id,
     );
     expect(nextDay.asked).toBe(true);
+    expect(nextDay.text).toContain("Reply yes and it goes to their email.");
     expect(sends.log).toHaveLength(1);
   });
 

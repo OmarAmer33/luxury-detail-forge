@@ -7,6 +7,8 @@
 // chat page is one adapter; a messaging channel later is another, and nothing
 // in the brain changes for it.
 
+import type { Twin } from "./quote-twin";
+
 /** A message from the owner, with every trace of its channel removed. */
 export type AssistantIncoming = {
   /** The owner's user id. The adapter has already proved who this is. */
@@ -111,9 +113,15 @@ export const ASK_MARK = "Reply yes and";
  * for the word. Still recognised, so an older conversation keeps its boundary.
  */
 const EARLIER_ASK_MARKS = ["Say yes to", "Say the word and"] as const;
+/** What he says to send a quote that looks like a second one for the same person. A bare yes is not it. */
+export const ANYWAY_WORDS = "send it anyway";
+/** How the question about a likely second quote ends. Marks a question the same way ASK_MARK does. */
+const ANYWAY_MARK = `say "${ANYWAY_WORDS}"`;
 /** True for a message that is one of the app's own questions to him. */
 export const isQuestion = (body: string): boolean =>
-  body.includes(ASK_MARK) || EARLIER_ASK_MARKS.some((m) => body.includes(m));
+  body.includes(ASK_MARK) ||
+  body.includes(ANYWAY_MARK) ||
+  EARLIER_ASK_MARKS.some((m) => body.includes(m));
 
 /** The last line of a question: what to reply to go ahead, and what to reply to drop it. */
 export const answerLine = (closing = "it's done", count = 1): string =>
@@ -279,8 +287,20 @@ const EITHER_WAY = whole(
 export function answerTo(
   said: string,
   held: readonly (HeldVerb | undefined)[] = [],
+  /**
+   * The question was about a quote that looks like a second one for the same
+   * person. Then only saysAnyway is a yes; a bare yes is "unclear": he has
+   * just been told one went, and a bare yes to that is agreement, not an
+   * instruction to send another.
+   */
+  anywayOnly = false,
 ): "yes" | "no" | "unclear" | "other" {
   const p = plain(said);
+  if (anywayOnly) {
+    if (saysAnyway(said)) return "yes";
+    const usual = answerTo(said, held);
+    return usual === "yes" ? "unclear" : usual;
+  }
   if (held.includes("remove") && EITHER_WAY.test(p)) return "unclear";
   if (YES_ONLY.test(p)) return "yes";
   if (NO_ONLY.test(p)) return "no";
@@ -289,6 +309,107 @@ export function answerTo(
   if (ANSWERISH.test(p)) return "unclear";
   return "other";
 }
+
+const ANYWAY_TAIL = "anyway|anyways|anyhow|regardless|all the same";
+const ANYWAY_PART = `(?:${YES}|email|email it|email them|email her|email him|mail it) (?:${ANYWAY_TAIL})`;
+const DIFFERENT_PART =
+  "(?:(?:no|nope|nah|yes|yeah|yep) )?" +
+  "(?:(?:it's|its|it is|that's|thats|that is|this is|they're|theyre|they are|these are|those are|she's|shes|she is|he's|hes|he is) )?" +
+  "(?:(?:a|an|for a|for an|for|two|2) )?" +
+  "(?:different (?:customer|customers|person|people|one|job|car|vehicle|guy|lady|woman|man)|" +
+  "someone else|somebody else|another (?:customer|person|one|job|car|vehicle)|" +
+  "not the same(?: (?:customer|person|people|one|job|car|vehicle|guy|lady))?|" +
+  "separate (?:customer|customers|people|job|quote|car|vehicle)|second (?:car|vehicle|job))";
+const ANYWAY_ONLY = whole(`${ANYWAY_PART}|${DIFFERENT_PART}|${YES}`);
+/**
+ * True only when his whole reply says, in so many words, to send a quote he
+ * has just been told looks like a second one: "send it anyway", "go ahead
+ * anyway", "it's a different customer", "no, that's someone else, send it".
+ * A bare "yes" or "send" is never that, and neither is "don't send it
+ * anyway", "same person" or anything with more in it.
+ */
+export function saysAnyway(said: string): boolean {
+  const p = plain(said);
+  return ANYWAY_ONLY.test(p) && !YES_ONLY.test(p);
+}
+
+const dollars = (cents: number) =>
+  `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/**
+ * What already exists, said before he is asked about a quote that looks like
+ * a second one: the amount, the name it is under, the address, how long ago,
+ * its number, and why this one was not sent.
+ */
+export function twinFact(t: Twin, now: number): string {
+  const what = `A quote${t.totalCents === null ? "" : ` for ${dollars(t.totalCents)}`}`;
+  const to = `${t.name} at ${t.email}`;
+  const ago = agoWords(now - Date.parse(t.at));
+  const number = t.number ? ` (quote ${t.number})` : "";
+  const head =
+    t.state === "started"
+      ? `${what} to ${to} is going out right now${number}.`
+      : t.state === "unsure"
+        ? `${what} to ${to} may already have gone ${ago}${number}: no clear answer came back at the time.`
+        : `${what} went to ${to} ${ago}${number}.`;
+  const why =
+    t.why === "address"
+      ? "This one is for the same email address"
+      : t.why === "phone"
+        ? "This one is for the same amount and the same phone number"
+        : "This one is for the same amount and the name looks like the same person";
+  return `${head} ${why}, so I have not sent it.`;
+}
+/** The last line of that question: nothing is needed if it is the same person, and the words that send it if not. */
+export const anywayLine = (twins: readonly Twin[]): string =>
+  `${
+    twins.every((t) => t.why === "address")
+      ? `If this is the same job, nothing more is needed. If they do need this quote as well, ${ANYWAY_MARK}.`
+      : `If this is the same person, nothing more is needed. If it is a different customer, ${ANYWAY_MARK}.`
+  } Reply no and nothing happens.`;
+/**
+ * The question about a quote that looks like a second one for the same
+ * person: what already went, then the quote that has not been sent, then what
+ * to say. It never ends "Reply yes": a yes here sends nothing.
+ */
+export function askAnyway(
+  twins: readonly Twin[],
+  lines: readonly string[],
+  footers: readonly string[],
+  notes: readonly string[],
+  now: number,
+): string {
+  const facts = [...new Set(twins.map((t) => twinFact(t, now)))];
+  const under = [...notes, ...new Set(footers)];
+  return [
+    ...facts,
+    lines.length === 1
+      ? `The one I have not sent:\n${lines[0]}`
+      : `Not sent:\n${lines.map((l) => `- ${l}`).join("\n")}`,
+    ...under,
+    anywayLine(twins),
+  ].join("\n\n");
+}
+/**
+ * Said when his reply to that question was a bare yes, or could not be read.
+ * Nothing is sent and the question stays open on its own ten minutes.
+ */
+export const anywayWaiting = (bareYes: boolean): string =>
+  bareYes
+    ? `Nothing was sent. I took that as it being the same person, so nothing more is needed. If it is a different customer and this quote should go too, ${ANYWAY_MARK}.`
+    : `I couldn't tell what you wanted there, so nothing's been sent. The quote above is still waiting: ${ANYWAY_MARK} to send it, or reply no to drop it.`;
+/**
+ * Said in place of a send when a quote for what looks like the same person
+ * went out in the minutes between his being asked and his yes.
+ */
+export const twinSinceAsked = (twins: readonly Twin[], now: number): string =>
+  `${[...new Set(twins.map((t) => twinFact(t, now)))].join(" ")} ${
+    twins.every((t) => t.why === "address")
+      ? "If this is the same job, nothing more is needed. If they do need this quote as well, ask me for it again."
+      : "If this is the same person, nothing more is needed. If it is a different customer, ask me for the quote again."
+  }`;
+/** Said when the recent quotes could not be read: without them nothing is sent. */
+export const CANT_CHECK_RECENT =
+  "I couldn't check whether a quote has already gone to this person today, so nothing was sent. Ask again in a minute.";
 
 /** What he is told to say when he really does want a quote emailed a second time. */
 export const AGAIN_WORDS = "send it again";

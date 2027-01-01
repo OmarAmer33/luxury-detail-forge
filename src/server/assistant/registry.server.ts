@@ -514,16 +514,24 @@ export function repeatOf(
     if (typeof id !== "string" || !id) return null;
     return rows.find((r) => r.waveId === id || field(r.detail, "again") === id) ?? null;
   }
+  return rows.find((r) => sameQuoteAgain(plan, r)) ?? null;
+}
+/**
+ * True when an email on the record is this very quote: the same address, the
+ * same lines, prices, discount and total, under the same name. The same lines
+ * under another name is not this quote again: it is a second quote for what
+ * may be the same person, which twinOf asks him about.
+ */
+export function sameQuoteAgain(plan: unknown, r: QuoteSend): boolean {
   const email = field(plan, "email");
-  if (typeof email !== "string") return null;
-  const detail = canonical(field(plan, "detail") ?? null);
+  const name = field(plan, "name");
+  if (typeof email !== "string") return false;
   return (
-    rows.find(
-      (r) =>
-        r.basis === "owner_sent_quote" &&
-        r.recipient.trim().toLowerCase() === email.trim().toLowerCase() &&
-        canonical(r.detail ?? null) === detail,
-    ) ?? null
+    r.basis === "owner_sent_quote" &&
+    r.recipient.trim().toLowerCase() === email.trim().toLowerCase() &&
+    (typeof name !== "string" ||
+      r.recipientName.trim().toLowerCase() === name.trim().toLowerCase()) &&
+    canonical(r.detail ?? null) === canonical(field(plan, "detail") ?? null)
   );
 }
 

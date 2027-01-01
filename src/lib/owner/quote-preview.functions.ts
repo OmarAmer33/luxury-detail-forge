@@ -29,7 +29,7 @@ export const ownerQuotePreview = createServerFn({ method: "GET" })
         ? {
             askedAt: asked.created_at,
             actions: Array.isArray(asked.actions)
-              ? (asked.actions as unknown as { tool: string; plan: unknown }[])
+              ? (asked.actions as unknown as { tool: string; plan: unknown; twin?: unknown }[])
               : [],
             answer: kind === "yes" || kind === "no" || kind === "dropped" ? kind : null,
           }

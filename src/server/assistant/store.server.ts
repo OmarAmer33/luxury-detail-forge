@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { Permission, Stated } from "@/lib/assistant/contract";
+import type { Twin } from "@/lib/assistant/quote-twin";
 
 export type StoredMessage = { id: string; role: "owner" | "assistant"; body: string; at: string };
 
@@ -51,6 +52,13 @@ export type HeldAction = {
   words?: string;
   /** Figures of his own on a quote, checked before he is asked. Not part of what is compared. */
   stated?: Stated[];
+  /**
+   * Set on a quote that looks like a second one for the same person: the
+   * earlier quote he was told about. A question holding one is answered only
+   * by "send it anyway" in so many words, never by a bare yes. Not part of
+   * what is compared.
+   */
+  twin?: Twin;
 };
 export type OpenQuestion = { id: string; askedAt: string; actions: HeldAction[] };
 

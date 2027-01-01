@@ -12,6 +12,9 @@ const STATE_LINE: Record<QuestionState, string> = {
   closed:
     "You moved on before answering this one, so it was dropped. Nothing was sent and nothing is in Wave.",
 };
+/** Open, but asked about as a likely second quote for the same person: a yes does not send it. */
+const OPEN_ANYWAY =
+  'Not sent yet. Nothing is in Wave. A quote may already have gone to this person: say "send it anyway" or no in the conversation.';
 const NOT_FOUND: Record<Extract<QuotePreview, { found: false }>["why"], string> = {
   none: "There is no quote here to look at. Ask for the quote again in the conversation.",
   not_a_quote: "That question was not about a quote.",
@@ -59,7 +62,7 @@ export function QuotePreviewView({
             data-quote-state={preview.state}
             className="rounded-2xl border-2 border-app-line p-4 text-lg font-bold"
           >
-            {STATE_LINE[preview.state]}
+            {preview.state === "open" && preview.anyway ? OPEN_ANYWAY : STATE_LINE[preview.state]}
           </p>
           {preview.sheets.map((sheet, i) => (
             <Sheet key={i} sheet={sheet} validDays={preview.validDays} />
