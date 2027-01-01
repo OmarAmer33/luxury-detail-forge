@@ -66,6 +66,7 @@ import {
   phoneCouldMatch,
   phonesFor,
   twinOf,
+  type EarlierQuote,
   type Twin,
 } from "@/lib/assistant/quote-twin";
 import type { ModelItem, ModelPort, ModelToolSpec } from "./model.server";
@@ -252,7 +253,12 @@ export async function assistantTurn(
    * quote this one says it replaces. `since`: only quotes emailed from then on
    * count. Throws when either record can't be read: then nothing is sent.
    */
-  const twinFor = async (h: HeldAction, since: number | null): Promise<Twin | null> => {
+  const twinFor = async (
+    h: HeldAction,
+    since: number | null,
+    /** New quotes already held in this same message: two for one person in one request are twins too. */
+    beside: readonly HeldAction[] = [],
+  ): Promise<Twin | null> => {
     const tool = tools.find((t) => t.name === h.tool);
     if (tool?.permission !== "confirm" || tool.quote !== "new") return null;
     const plan = (h.plan && typeof h.plan === "object" ? h.plan : {}) as Record<string, unknown>;
@@ -264,12 +270,34 @@ export async function assistantTurn(
     const skip = new Set<string>(own.flatMap((r) => (r.waveId ? [r.waveId] : [])));
     const replaced = planText(plan["replaces"], "id");
     if (replaced) skip.add(replaced);
-    const earlier = earlierQuotes(
-      [...books.quotes, ...books.testQuotes].filter((b) => !skip.has(b.id)),
-      sends.filter((r) => !own.includes(r) && !(r.waveId && skip.has(r.waveId))),
-      now,
-      STALE_START_MS,
-    );
+    const here = beside.flatMap((b): EarlierQuote[] => {
+      const bt = tools.find((t) => t.name === b.tool);
+      const bp = (b.plan && typeof b.plan === "object" ? b.plan : {}) as Record<string, unknown>;
+      const cents = bp["totalCents"];
+      if (bt?.permission !== "confirm" || bt.quote !== "new" || typeof cents !== "number")
+        return [];
+      return [
+        {
+          id: null,
+          number: null,
+          names: [planText(bp, "name")],
+          email: planText(bp, "email"),
+          phone: null,
+          totalCents: cents,
+          at: now,
+          state: "here",
+        },
+      ];
+    });
+    const earlier = [
+      ...here,
+      ...earlierQuotes(
+        [...books.quotes, ...books.testQuotes].filter((b) => !skip.has(b.id)),
+        sends.filter((r) => !own.includes(r) && !(r.waveId && skip.has(r.waveId))),
+        now,
+        STALE_START_MS,
+      ),
+    ];
     const check = { ...q, totalCents: total };
     const twin = twinOf(check, earlier, now, since);
     if (twin || !phoneCouldMatch(check, earlier, now, since)) return twin;
@@ -389,6 +417,15 @@ export async function assistantTurn(
             try {
               // And a different quote for what looks like the same person, sent since he was asked.
               twin = await twinFor(action, Date.parse(open.askedAt));
+              // The other quote in this same question, which his "send it anyway" covered, has just gone.
+              const toldOf = action.twin;
+              if (
+                twin &&
+                toldOf?.state === "here" &&
+                twin.email.trim().toLowerCase() === toldOf.email.trim().toLowerCase() &&
+                twin.totalCents === toldOf.totalCents
+              )
+                twin = null;
             } catch (e) {
               console.error(
                 `[assistant] recent quotes not read: ${e instanceof Error ? e.message : e}`,
@@ -404,6 +441,9 @@ export async function assistantTurn(
             continue;
           }
           const ran = await runHeld(action, turn, ports, store, tools);
+          // What has gone is read afresh for the next thing held: it is checked against this one too.
+          quoteSends = null;
+          wave = null;
           if (ran.ok) did.push(ran.line);
           else lines.push(ran.line);
         }
@@ -538,7 +578,7 @@ export async function assistantTurn(
           let unread = false;
           if (done.held && !gone)
             try {
-              twin = await twinFor(done.held, null);
+              twin = await twinFor(done.held, null, held);
             } catch (e) {
               console.error(
                 `[assistant] recent quotes not read: ${e instanceof Error ? e.message : e}`,

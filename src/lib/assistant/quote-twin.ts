@@ -23,7 +23,8 @@ export type EarlierQuote = {
   totalCents: number | null;
   /** When it was emailed, in milliseconds. */
   at: number;
-  state: "sent" | "unsure" | "started";
+  /** "here": not sent at all; it is another quote held in the same request. */
+  state: "sent" | "unsure" | "started" | "here";
 };
 
 /** The earlier quote he is told about, kept on the question as plain JSON. */

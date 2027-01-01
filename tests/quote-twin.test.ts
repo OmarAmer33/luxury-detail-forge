@@ -227,6 +227,8 @@ describe("what sends a likely second quote, and what never does", () => {
     "send it again",
     "no",
     "is it a different customer?",
+    "a different customer?",
+    "send it anyway?",
   ];
   for (const said of YES)
     test(`"${said}" is the go-ahead`, () => {
@@ -453,6 +455,45 @@ describe("real business is not blocked", () => {
     expect(r.text).toContain("Reply yes and");
     await ask("yes", { ...deps, ...scripted() }, r.conversationId);
     expect(sends.log).toHaveLength(1);
+  });
+});
+
+describe("two quotes in one request", () => {
+  const both = (second: Record<string, unknown>) =>
+    scripted(
+      {
+        text: "",
+        calls: [quote({ name: "Mrs. Goode", email: "Vgoode916@gmail.com" }), quote(second)].map(
+          (c, i) => ({ ...c.calls[0]!, id: `c${i}` }),
+        ),
+      },
+      say("ignored"),
+    );
+  test("for what looks like the same person: asked about as that, a yes sends neither, 'send it anyway' sends both", async () => {
+    const store = memory();
+    const sends = fakeSends();
+    const deps = { store, sends, reads: reads() };
+    const r = await ask("quote them both", { ...deps, ...both({}) });
+    expect(r.asked).toBe(true);
+    expect(r.text).toContain("to Mrs. Goode at Vgoode916@gmail.com is in this same request.");
+    expect(r.text).not.toContain("Reply yes");
+    await ask("yes", { ...deps, ...scripted() }, r.conversationId);
+    await ask("Send", { ...deps, ...scripted() }, r.conversationId);
+    expect(sends.log).toEqual([]);
+    await ask("send it anyway", { ...deps, ...scripted() }, r.conversationId);
+    expect(sends.log).toHaveLength(2);
+  });
+  test("for two different customers: one plain yes sends both", async () => {
+    const store = memory();
+    const sends = fakeSends();
+    const deps = { store, sends, reads: reads() };
+    const r = await ask("quote them both", {
+      ...deps,
+      ...both({ name: "Mike Torres", email: "mike@example.com" }),
+    });
+    expect(r.text).toContain("Reply yes and all 2 go ahead.");
+    await ask("yes", { ...deps, ...scripted() }, r.conversationId);
+    expect(sends.log).toHaveLength(2);
   });
 });
 

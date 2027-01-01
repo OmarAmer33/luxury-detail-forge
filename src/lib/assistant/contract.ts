@@ -330,6 +330,8 @@ const ANYWAY_ONLY = whole(`${ANYWAY_PART}|${DIFFERENT_PART}|${YES}`);
  */
 export function saysAnyway(said: string): boolean {
   const p = plain(said);
+  // A question is a question: "a different customer?" sends nothing.
+  if (said.trim().endsWith("?")) return false;
   return ANYWAY_ONLY.test(p) && !YES_ONLY.test(p);
 }
 
@@ -346,11 +348,13 @@ export function twinFact(t: Twin, now: number): string {
   const ago = agoWords(now - Date.parse(t.at));
   const number = t.number ? ` (quote ${t.number})` : "";
   const head =
-    t.state === "started"
-      ? `${what} to ${to} is going out right now${number}.`
-      : t.state === "unsure"
-        ? `${what} to ${to} may already have gone ${ago}${number}: no clear answer came back at the time.`
-        : `${what} went to ${to} ${ago}${number}.`;
+    t.state === "here"
+      ? `${what} to ${to} is in this same request.`
+      : t.state === "started"
+        ? `${what} to ${to} is going out right now${number}.`
+        : t.state === "unsure"
+          ? `${what} to ${to} may already have gone ${ago}${number}: no clear answer came back at the time.`
+          : `${what} went to ${to} ${ago}${number}.`;
   const why =
     t.why === "address"
       ? "This one is for the same email address"
