@@ -108,6 +108,9 @@ const text = (value: unknown): string => {
   }
 };
 
+/** After this long a send still marked as started is taken as unfinished, not as going out. */
+const STALE_START_MS = 5 * 60 * 1000;
+
 /** One message in, one reply out. Throws only when his message could not be saved at all. */
 export async function assistantTurn(
   incoming: AssistantIncoming,
@@ -195,18 +198,29 @@ export async function assistantTurn(
     if (tool?.permission !== "confirm" || !tool.quote) return null;
     const earlier = repeatOf(tool, h.plan, await sentQuotes());
     const age = earlier ? now - Date.parse(earlier.at) : null;
-    const line = (state?: QuoteSend["outcome"]) =>
+    // A send left "started" for minutes did not finish being recorded: whether it went is not known.
+    const state: QuoteSend["outcome"] =
+      earlier?.outcome === "started" && (age ?? 0) > STALE_START_MS
+        ? "unsure"
+        : (earlier?.outcome ?? "sent");
+    const line = () =>
       alreadyWent({
         name: planText(h.plan, "name") || earlier?.recipientName || "the customer",
         email: planText(h.plan, "email") || earlier?.recipient || "their address",
         agoMs: age,
-        state: state ?? earlier?.outcome ?? "sent",
+        state,
       });
     if (since !== null) return earlier && Date.parse(earlier.at) >= since ? line() : null;
     const recent = age !== null && age <= REPEAT_WINDOW_MS;
-    if (tool.quote === "new") return recent ? line() : null;
-    if (asksAgain(said)) return earlier?.outcome === "started" ? line() : null;
-    return recent || bareGoAhead(said) ? line(earlier ? undefined : "sent") : null;
+    // Asked for again in so many words: only one going out this minute is refused.
+    // A quote that went for certain is emailed again by the "again" tool, never rebuilt;
+    // one that may not have gone can be built again, and is asked about first.
+    if (asksAgain(said)) {
+      if (!earlier || state === "started") return earlier ? line() : null;
+      return tool.quote === "new" && state === "sent" && recent ? line() : null;
+    }
+    if (tool.quote === "new") return earlier && (recent || bareGoAhead(said)) ? line() : null;
+    return recent || bareGoAhead(said) ? line() : null;
   };
   /** What took the place of a send this message, in the app's words. */
   const repeats: string[] = [];

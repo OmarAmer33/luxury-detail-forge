@@ -547,6 +547,66 @@ describe("a quote that has gone is not sent again on a bare word", () => {
     expect(sends.log).toHaveLength(1);
   });
 
+  test("one that may not have gone can be sent when he asks for it again in so many words, with its own yes", async () => {
+    const store = memory();
+    let n = 0;
+    const sends = fakeSends({
+      quote: () =>
+        n++ === 0
+          ? { state: "unsure", why: "no clear answer" }
+          : { state: "sent", waveId: "e", number: "1" },
+    });
+    const deps = { store, sends, reads: reads() };
+    const first = await ask(FIRST, { ...deps, ...scripted(quote(), say("x")) });
+    const id = first.conversationId;
+    await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    // A bare word is still refused.
+    expect((await ask("Send", { ...deps, ...rebuilds(1) }, id)).asked).toBe(false);
+    // The words he was told to say get the quote built and asked about, not sent.
+    store.clock = () => NOW + 60_000;
+    const again = await ask("send it again", { ...deps, ...rebuilds(1), now: NOW + 60_000 }, id);
+    expect(again.asked).toBe(true);
+    expect(sends.log).toHaveLength(1);
+    await ask("yes", { ...deps, ...scripted(say("never")), now: NOW + 70_000 }, id);
+    expect(sends.log).toHaveLength(2);
+  });
+
+  test("a send left unfinished on the record stops a bare word, but not him asking for it again", async () => {
+    const { store, sends, deps, id } = await open();
+    await ask("no", { ...deps, ...scripted(say("never")) }, id);
+    await store.startSend({
+      conversationId: id,
+      messageId: null,
+      ownerId: store.conversations[0]!.ownerId,
+      kind: "quote",
+      channel: "email",
+      recipientName: "vanessa",
+      recipient: "Vgoode916@gmail.com",
+      body: "",
+      basis: "owner_sent_quote",
+      detail: (asked(store)[0]!.actions[0]!.plan as { detail: unknown }).detail,
+      outcome: "started",
+      reason: null,
+    });
+    const later = NOW + 10 * MIN;
+    const bare = await ask("Send", { ...deps, ...rebuilds(1), now: later }, id);
+    expect(bare.asked).toBe(false);
+    expect(bare.text).toContain("may already have gone, 10 minutes ago");
+    const again = await ask("send it again", { ...deps, ...rebuilds(1), now: later }, id);
+    expect(again.asked).toBe(true);
+    expect(sends.log).toEqual([]);
+  });
+
+  test("a bare word never rebuilds a quote that went, however long ago the record shows it", async () => {
+    const { sends, deps, id } = await open();
+    await ask("Send", { ...deps, ...scripted(say("never")) }, id);
+    const days = NOW + 3 * REPEAT_WINDOW_MS;
+    const r = await ask("send", { ...deps, ...rebuilds(1), now: days }, id);
+    expect(r.asked).toBe(false);
+    expect(r.text).toContain("already went to vanessa at Vgoode916@gmail.com, 3 days ago");
+    expect(sends.log).toHaveLength(1);
+  });
+
   test("one still going out (two taps a second apart) is not started a second time", async () => {
     const { store, sends, deps, id } = await open();
     // The first yes has been recorded and its send is in flight: started, not finished.
