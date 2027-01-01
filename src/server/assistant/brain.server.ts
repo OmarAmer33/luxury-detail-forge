@@ -16,6 +16,9 @@
 //   person (the same address in the last day, or the same total to the same
 //   name or number) is not sent on a yes; he is told what already went, and
 //   only "send it anyway" in so many words sends it
+// - when he says he has dealt with something himself ("I booked it") and the
+//   calendar still has it unconfirmed, he is told what the calendar shows, in
+//   the app's words; the model is never left to take his word for it
 // - what was changed is said in the app's words, not the model's
 // - a dollar amount no lookup returned for this message is never sent
 // - a turn-down is never left as that: it is written down as a request
@@ -62,6 +65,14 @@ import {
 } from "@/lib/assistant/contract";
 import { PASS_ON, assistantInstructions } from "@/lib/assistant/instructions";
 import {
+  CANT_CHECK_CALENDAR,
+  agreesItsHandled,
+  namesWhole,
+  recordShows,
+  saysHandled,
+  stillOpenFor,
+} from "@/lib/assistant/handled";
+import {
   earlierQuotes,
   phoneCouldMatch,
   phonesFor,
@@ -69,6 +80,7 @@ import {
   type EarlierQuote,
   type Twin,
 } from "@/lib/assistant/quote-twin";
+import { whenText } from "./tools/when";
 import type { ModelItem, ModelPort, ModelToolSpec } from "./model.server";
 import {
   AuditError,
@@ -192,7 +204,9 @@ export async function assistantTurn(
     return { conversationId, text: reply, noted, lookups, changes: did.length, asked };
   };
   /** The model's words, then what was changed, in the app's words. */
-  const withDid = (words: string) => [words, ...did].filter(Boolean).join("\n\n");
+  /** What the calendar shows against his saying he dealt with it; said after anything else. */
+  let record: string | null = null;
+  const withDid = (words: string) => [words, ...did, record].filter(Boolean).join("\n\n");
 
   /** Quote emails on the record, read once a turn and only when a quote is held. Throws when unreadable. */
   let quoteSends: Promise<QuoteSend[]> | null = null;
@@ -400,6 +414,8 @@ export async function assistantTurn(
       }
       /** Quotes another one went out beside since he was asked: they are not sent, and he is told. */
       const beside: HeldAction[] = [];
+      /** Bookings and moves the calendar did not take, as he was shown them. */
+      const notBooked: string[] = [];
       try {
         for (const action of open.actions) {
           // Sent since he was asked (from another conversation, say): it does not go twice.
@@ -445,7 +461,12 @@ export async function assistantTurn(
           quoteSends = null;
           wave = null;
           if (ran.ok) did.push(ran.line);
-          else lines.push(ran.line);
+          else {
+            lines.push(ran.line);
+            const tool = tools.find((t) => t.name === action.tool);
+            if (tool?.permission === "confirm" && (tool.verb === "book" || tool.verb === "move"))
+              notBooked.push(action.line);
+          }
         }
       } catch (e) {
         if (!(e instanceof AuditError)) throw e;
@@ -474,9 +495,70 @@ export async function assistantTurn(
         }
         lines.push(twinSinceAsked(twins, now));
       }
+      if (notBooked.length)
+        // A booking that failed is not left at "Not done": if that customer has a
+        // request still unconfirmed in the calendar, he is told it is still there.
+        try {
+          const unconfirmed = await reads.unconfirmed(now);
+          const still = unconfirmed.filter((r) => notBooked.some((l) => namesWhole(l, r.name)));
+          if (still.length) record = recordShows(still, whenText);
+        } catch (e) {
+          console.error(`[assistant] calendar not read: ${e instanceof Error ? e.message : e}`);
+        }
       return finish(withDid(lines.join("\n")));
     }
     // Anything else is a new instruction and the message is handled as usual.
+  }
+
+  // He says he has dealt with it himself. That is checked against the
+  // calendar before anything is said back: a request still unconfirmed there
+  // is said to be unconfirmed, once, in the app's words. "I booked it" gets
+  // that and nothing else; "I called them" changes no record, so the rest of
+  // his message is still answered and the record is said after it.
+  const claim = saysHandled(said);
+  if (claim) {
+    let about: Awaited<ReturnType<AssistantReads["unconfirmed"]>> | null = null;
+    try {
+      const [unconfirmed, history] = await Promise.all([
+        reads.unconfirmed(now),
+        store.history(conversationId, HISTORY_MESSAGES),
+      ]);
+      const last = history[history.length - 1];
+      const earlier = last?.role === "owner" && last.body === said ? history.slice(0, -1) : history;
+      about = stillOpenFor(said, earlier, unconfirmed, now);
+    } catch (e) {
+      console.error(`[assistant] calendar not read: ${e instanceof Error ? e.message : e}`);
+    }
+    if (about === null || about.length) {
+      lookups++;
+      try {
+        await store.recordToolCall({
+          ...turn,
+          tool: "record_check",
+          permission: "unknown",
+          arguments: { claim },
+          outcome: about ? "ok" : "error",
+          result: about ? { stillUnconfirmed: about.map((r) => r.id) } : null,
+          error: about ? null : "The calendar could not be read.",
+          durationMs: 0,
+        });
+      } catch (e) {
+        console.error(`[assistant] ${new AuditError(e).message}`);
+        return finish(NO_RECORD);
+      }
+    }
+    if (about === null && claim === "booked") {
+      if (!(await letGo())) return finish(NO_RECORD);
+      return finish(CANT_CHECK_CALENDAR);
+    }
+    if (about?.length) {
+      record = recordShows(about, whenText);
+      if (claim === "booked") {
+        // A booking he was being asked about is dropped: he says he made it himself.
+        if (!(await letGo())) return finish(NO_RECORD);
+        return finish(withDid(""));
+      }
+    }
   }
 
   let reply = "";
@@ -656,6 +738,8 @@ export async function assistantTurn(
       }
     }
     if (!answered) reply = "";
+    // Never "Got it" over a record that says otherwise: the record is the reply.
+    if (record && agreesItsHandled(reply)) reply = "";
   } catch (e) {
     await letGo();
     if (e instanceof AuditError) {
@@ -778,7 +862,9 @@ export async function assistantTurn(
   // No answer at all (or it kept asking for lookups): what was changed is
   // still said; otherwise it is noted, not dropped.
   if (!reply)
-    return finish(did.length ? withDid("") : (await note(null, "safety_net")) ? NOTED : NOT_NOTED);
+    return finish(
+      did.length || record ? withDid("") : (await note(null, "safety_net")) ? NOTED : NOT_NOTED,
+    );
 
   // A figure no lookup returned for this message is never sent. The draft is
   // kept in the audit so the miss can be seen from outside.
